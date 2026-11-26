@@ -1,8 +1,8 @@
 import { requireOptionalNativeModule } from 'expo';
 
 interface CastProxyModule {
-  start: () => string;
-  register: (url: string, headersJson: string) => string;
+  start: () => Promise<string>;
+  register: (url: string, headersJson: string) => Promise<string>;
   stop: () => void;
 }
 
@@ -13,5 +13,5 @@ interface CastProxyModule {
 export const castProxyModule = requireOptionalNativeModule<CastProxyModule>('CastProxyModule');
 
 /** A URL a Cast receiver can play: the proxy fetches `url` with the provider's headers and adds CORS */
-export const castUrl = (url: string, headers?: Record<string, string>) =>
+export const castUrl = async (url: string, headers?: Record<string, string>) =>
   castProxyModule?.register(url, JSON.stringify(headers ?? {}));

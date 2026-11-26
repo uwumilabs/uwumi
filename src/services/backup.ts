@@ -283,7 +283,8 @@ export const supportsBackupFolder = () => Platform.OS === 'android' || (Platform
 export const pickBackupFolder = async () => {
   if (!supportsBackupFolder()) throw new Error('Update uwumi to choose a backup location');
   const folder = await Directory.pickDirectoryAsync();
-  const saved = Platform.OS === 'ios' && backupFolderModule ? backupFolderModule.bookmark(folder.uri) : folder.uri;
+  const saved =
+    Platform.OS === 'ios' && backupFolderModule ? await backupFolderModule.bookmark(folder.uri) : folder.uri;
   usePreferencesStore.getState().setBackupFolderUri(saved);
 };
 
@@ -333,8 +334,8 @@ interface BackupTarget {
   /** Writes the backup; returns the name it got, numbered when the name was taken */
   write: (name: string, json: string) => Promise<string>;
   /** The automatic backups there, by name */
-  autoBackups: () => string[];
-  remove: (name: string) => void;
+  autoBackups: () => Promise<string[]>;
+  remove: (name: string) => Promise<void>;
 }
 
 /** A folder expo-file-system can reach: uwumi's own, or one picked on Android */
@@ -345,8 +346,8 @@ const directoryTarget = (folder: Directory): BackupTarget => ({
     await file.write(json);
     return file.name;
   },
-  autoBackups: () => folder.list().flatMap((entry) => (AUTO_BACKUP_NAME.test(entry.name) ? [entry.name] : [])),
-  remove: (name) =>
+  autoBackups: async () => folder.list().flatMap((entry) => (AUTO_BACKUP_NAME.test(entry.name) ? [entry.name] : [])),
+  remove: async (name) =>
     folder
       .list()
       .find((entry) => entry.name === name)
@@ -355,8 +356,8 @@ const directoryTarget = (folder: Directory): BackupTarget => ({
 
 /** iOS: a folder picked outside uwumi, reached through its bookmark */
 const bookmarkTarget = (bookmark: string): BackupTarget => ({
-  write: async (name, json) => backupFolderModule!.write(bookmark, name, json),
-  autoBackups: () => backupFolderModule!.list(bookmark).filter((name) => AUTO_BACKUP_NAME.test(name)),
+  write: (name, json) => backupFolderModule!.write(bookmark, name, json),
+  autoBackups: async () => (await backupFolderModule!.list(bookmark)).filter((name) => AUTO_BACKUP_NAME.test(name)),
   remove: (name) => backupFolderModule!.remove(bookmark, name),
 });
 
@@ -421,8 +422,8 @@ export const runAutoBackupIfDue = async () => {
   try {
     const target = backupTarget();
     await target.write(backupFileName(new Date(), true), JSON.stringify(createBackup()));
-    const autoBackups = target.autoBackups().sort((a, b) => b.localeCompare(a));
-    for (const old of autoBackups.slice(KEEP_AUTO_BACKUPS)) target.remove(old);
+    const autoBackups = (await target.autoBackups()).sort((a, b) => b.localeCompare(a));
+    for (const old of autoBackups.slice(KEEP_AUTO_BACKUPS)) await target.remove(old);
   } catch (error) {
     // Due again at the next launch
     setLastAutoBackupAt(lastAutoBackupAt);

@@ -67,24 +67,26 @@ export const useCastPlayback = ({
   const client = useRemoteMediaClient();
   const { toast } = useToast();
 
-  const load = useEffectEvent((remote: NonNullable<typeof client>) => {
-    const contentUrl = castUrl(url, headers);
-    if (!contentUrl) return;
-    const mediaTracks = subtitles
-      .filter((track) => track.format !== 'srt')
-      .map(
+  const load = useEffectEvent(async (remote: NonNullable<typeof client>) => {
+    const castable = subtitles.filter((track) => track.format !== 'srt');
+    try {
+      const [contentUrl, ...trackUrls] = await Promise.all([
+        castUrl(url, headers),
+        ...castable.map((track) => castUrl(track.uri, track.headers)),
+      ]);
+      if (!contentUrl) return;
+      const mediaTracks = castable.map(
         (track, index): MediaTrack => ({
           id: index + 1,
           type: 'text',
           subtype: 'subtitles',
           name: track.title,
           language: track.language,
-          contentId: castUrl(track.uri, track.headers),
+          contentId: trackUrls[index],
           contentType: 'text/vtt',
         }),
       );
-    remote
-      .loadMedia({
+      await remote.loadMedia({
         mediaInfo: {
           contentUrl,
           contentType: hls ? 'application/x-mpegURL' : 'video/mp4',
@@ -93,21 +95,27 @@ export const useCastPlayback = ({
         },
         startTime: startAt(),
         autoplay: true,
-      })
-      .then(onCasting)
-      .catch((error: CastError) => {
-        console.warn('Casting failed:', error);
-        const code = error.nativeCode === undefined ? error.code : `${error.code} ${error.nativeCode}`;
-        toast.show({
-          variant: 'danger',
-          label: "Couldn't play it on the TV",
-          description: error.message ? `${error.message} (${code})` : code,
-        });
       });
+      onCasting();
+    } catch (error) {
+      // The proxy's errors are plain ones; the receiver's carry Cast codes
+      console.warn('Casting failed:', error);
+      const { code, nativeCode, message } = error as Partial<CastError>;
+      const codes = code === undefined ? undefined : nativeCode === undefined ? code : `${code} ${nativeCode}`;
+      toast.show({
+        variant: 'danger',
+        label: "Couldn't play it on the TV",
+        description: message && codes ? `${message} (${codes})` : (message ?? codes),
+      });
+    }
   });
 
   // A new session, or a new episode or server while connected
   useEffect(() => {
     if (client && url) load(client);
   }, [client, url]);
+  // The proxy listens on the network for the receiver; once the session ends, nothing needs it
+  useEffect(() => {
+    if (!client) castProxyModule?.stop();
+  }, [client]);
 };

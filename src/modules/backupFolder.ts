@@ -1,11 +1,11 @@
 import { requireOptionalNativeModule } from 'expo';
 
 interface BackupFolderModule {
-  bookmark: (uri: string) => string;
+  bookmark: (uri: string) => Promise<string>;
   name: (bookmark: string) => string;
-  write: (bookmark: string, name: string, contents: string) => string;
-  list: (bookmark: string) => string[];
-  remove: (bookmark: string, name: string) => void;
+  write: (bookmark: string, name: string, contents: string) => Promise<string>;
+  list: (bookmark: string) => Promise<string[]>;
+  remove: (bookmark: string, name: string) => Promise<void>;
 }
 
 /**

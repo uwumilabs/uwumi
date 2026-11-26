@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { requireOptionalNativeModule } from 'expo';
 
 /** LaunchAnimationModule.kt and .swift beside this file. Missing from builds made before it, which have no animation. */
-const launchAnimation = requireOptionalNativeModule<{ finish: () => void }>('LaunchAnimationModule');
+const launchAnimation = requireOptionalNativeModule<{ finish: () => Promise<void> }>('LaunchAnimationModule');
 
 // From the app's first render, how long the animation may wait for it to be ready; offline or slow, the app shows anyway
 const MAX_WAIT_MS = 2750;
