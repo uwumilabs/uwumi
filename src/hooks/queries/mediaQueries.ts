@@ -2,6 +2,7 @@ import { MediaFeedType, MediaType } from '@/constants/types';
 import { useInfiniteQuery, useIsFetching, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { ISearch, META } from 'react-native-consumet';
 import { TMDB_API_KEY } from '@/constants/config';
+import { PERSIST_MAX_AGE } from '@/constants/queryClient';
 
 type Feed = Exclude<MediaFeedType, 'search'>;
 
@@ -41,6 +42,9 @@ export function useMediaFeed<T, TData = InfiniteData<ISearch<T>, number>>(
     },
     getNextPageParam: nextPage,
     initialPageParam: 1,
+    // Saved on disk (queryClient.ts): kept as long as the saved copy, and refreshed in the background once stale
+    gcTime: PERSIST_MAX_AGE,
+    refetchOnMount: true,
     enabled: options?.enabled ?? true,
     select: options?.select,
   });

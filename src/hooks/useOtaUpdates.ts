@@ -33,10 +33,10 @@ export const useCanRestartForUpdate = () => !useHasActiveDownloads();
  * binary, reporting progress to useOtaUpdateStore (shown by OtaUpdateToast). It takes effect on the next
  * launch unless the user restarts from the toast, so playback or reading is never interrupted.
  */
-export function useOtaUpdates(isAppReady: boolean) {
+export function useOtaUpdates() {
   useEffect(() => {
     // Dev builds load JS from Metro
-    if (__DEV__ || !isAppReady) return;
+    if (__DEV__) return;
     // The binary's version, not package.json's, which an OTA bundle could change
     const appVersion = Application.nativeApplicationVersion;
     if (!appVersion) return;
@@ -81,5 +81,5 @@ export function useOtaUpdates(isAppReady: boolean) {
       cancelled = true;
       unsubscribe();
     };
-  }, [isAppReady]);
+  }, []);
 }

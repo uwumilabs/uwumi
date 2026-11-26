@@ -21,6 +21,15 @@ import android.content.res.Configuration
 import com.orientationdirector.implementation.ConfigurationChangedBroadcastReceiver
 // React Native Orientation Director @generated end @react-native-orientation-director/library-import
 class MainActivity : ReactActivity() {
+// @generated begin uwumi-launch-animation - expo prebuild (DO NOT MODIFY) sync-9ab2b3385b4502e98681105b175c62405c4f4738
+  override fun onPostCreate(savedInstanceState: android.os.Bundle?) {
+    super.onPostCreate(savedInstanceState)
+    com.x2004durgesh.uwumi.modules.LaunchAnimation.show(this)
+    // The animation covers the window now, so the system splash, which holds the first frame back until it's
+    // hidden, can go at once (expo-splash-screen's plugin imports SplashScreenManager)
+    SplashScreenManager.hide()
+  }
+// @generated end uwumi-launch-animation
   override fun onCreate(savedInstanceState: Bundle?) {
     // Set the theme to AppTheme BEFORE onCreate to support
     // coloring the background, status bar, and navigation bar.

@@ -38,3 +38,10 @@ allprojects {
 
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"
+// @generated begin uwumi-launch-animation - expo prebuild (DO NOT MODIFY) sync-0f7fc78e48b371882125480b386875100787ed67
+project(':expo') {
+  pluginManager.withPlugin('com.android.library') {
+    dependencies { implementation("com.airbnb.android:lottie:6.7.1") }
+  }
+}
+// @generated end uwumi-launch-animation

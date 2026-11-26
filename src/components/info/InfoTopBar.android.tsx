@@ -10,7 +10,7 @@ import Animated, {
 import { Stack, useRouter } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useQuery } from '@tanstack/react-query';
 import { Host, Icon, IconButton, RNHostView, TopAppBar } from '@expo/ui/jetpack-compose';
 import { testID as testTag } from '@expo/ui/jetpack-compose/modifiers';

@@ -225,8 +225,9 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(({ open, on
   const openDownload = async () => {
     if (!downloadedUri) return;
     onOpenChange(false);
+    const title = episode?.title;
     try {
-      await openVideoInOtherApp(downloadedUri, episode?.title);
+      await openVideoInOtherApp(downloadedUri, title);
     } catch (e) {
       toast.show({
         variant: 'danger',

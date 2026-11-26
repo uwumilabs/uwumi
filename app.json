@@ -173,6 +173,7 @@
         }
       ],
       "./plugins/withCastDialogTheme",
+      "./plugins/withLaunchAnimation",
       "expo-document-picker",
       "expo-status-bar"
     ],

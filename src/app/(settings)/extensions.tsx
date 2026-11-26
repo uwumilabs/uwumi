@@ -344,7 +344,9 @@ export default function Extensions() {
   const installed = useExtensionStore((state) => state.installed);
   const isLoading = useExtensionStore((state) => state.isLoading);
   const error = useExtensionStore((state) => state.error);
-  const { updateRegistry, installExtension, uninstallExtension } = useExtensionStore.getState();
+  const updateRegistry = useExtensionStore((state) => state.updateRegistry);
+  const installExtension = useExtensionStore((state) => state.installExtension);
+  const uninstallExtension = useExtensionStore((state) => state.uninstallExtension);
   const { toast } = useToast();
   const currentTheme = useCurrentTheme();
 

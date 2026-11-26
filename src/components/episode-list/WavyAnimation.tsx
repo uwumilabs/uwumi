@@ -21,10 +21,12 @@ const styles = css.create({
 });
 const BARS = [styles.outer, styles.inner, styles.middle, styles.inner, styles.outer];
 
-const WavyAnimationView = () => (
+const PAUSED = { animationPlayState: 'paused' } as const;
+
+const WavyAnimationView = ({ paused = false }: { paused?: boolean }) => (
   <HUXStack className="h-3 gap-0.5">
     {BARS.map((style, index) => (
-      <Animated.View key={index} className="h-full w-0.5 rounded-full bg-default" style={style} />
+      <Animated.View key={index} className="h-full w-0.5 rounded-full bg-default" style={[style, paused && PAUSED]} />
     ))}
   </HUXStack>
 );

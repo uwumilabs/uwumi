@@ -1,0 +1,140 @@
+const fs = require('fs');
+const path = require('path');
+const {
+  IOSConfig,
+  withDangerousMod,
+  withMainActivity,
+  withProjectBuildGradle,
+  withXcodeProject,
+} = require('@expo/config-plugins');
+const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode');
+
+// The launch animation plays natively from the first frame (src/modules/LaunchAnimationModule.kt and .swift) instead
+// of once the JS bundle has loaded. This bundles the Lottie file with each app and shows the animation as MainActivity
+// and the scene start. The Lottie libraries come with lottie-react-native, which the app no longer imports from JS.
+const ANIMATION = 'assets/animations/uwumi-splash.json';
+const FILE = path.basename(ANIMATION);
+const TAG = 'uwumi-launch-animation';
+
+// lottie-react-native's own version, so the app and the library link one Lottie
+const lottieAndroidVersion = (projectRoot) => {
+  const gradle = fs.readFileSync(
+    path.join(projectRoot, 'node_modules/lottie-react-native/android/build.gradle'),
+    'utf8',
+  );
+  const version = gradle.match(/com\.airbnb\.android:lottie:([\d.]+)/)?.[1];
+  if (!version) throw new Error("withLaunchAnimation: couldn't read lottie-react-native's Lottie version");
+  return version;
+};
+
+const withAndroid = (config) => {
+  // Kotlin inline modules compile in the expo project, which lottie-react-native's dependency doesn't reach
+  config = withProjectBuildGradle(config, (config) => {
+    const lottie = `com.airbnb.android:lottie:${lottieAndroidVersion(config.modRequest.projectRoot)}`;
+    config.modResults.contents = mergeContents({
+      tag: TAG,
+      src: config.modResults.contents,
+      newSrc: [
+        "project(':expo') {",
+        "  pluginManager.withPlugin('com.android.library') {",
+        `    dependencies { implementation("${lottie}") }`,
+        '  }',
+        '}',
+      ].join('\n'),
+      anchor: /^apply plugin: "com\.facebook\.react\.rootproject"$/m,
+      offset: 1,
+      comment: '//',
+    }).contents;
+    return config;
+  });
+
+  // Its own method, so it can't interleave with the blocks other plugins add to onCreate; onPostCreate still runs
+  // before the first frame
+  config = withMainActivity(config, (config) => {
+    config.modResults.contents = mergeContents({
+      tag: TAG,
+      src: config.modResults.contents,
+      newSrc: [
+        '  override fun onPostCreate(savedInstanceState: android.os.Bundle?) {',
+        '    super.onPostCreate(savedInstanceState)',
+        `    ${config.android.package}.modules.LaunchAnimation.show(this)`,
+        "    // The animation covers the window now, so the system splash, which holds the first frame back until it's",
+        "    // hidden, can go at once (expo-splash-screen's plugin imports SplashScreenManager)",
+        '    SplashScreenManager.hide()',
+        '  }',
+      ].join('\n'),
+      anchor: /^class MainActivity : ReactActivity\(\) \{$/m,
+      offset: 1,
+      comment: '//',
+    }).contents;
+    return config;
+  });
+
+  return withDangerousMod(config, [
+    'android',
+    (config) => {
+      const assets = path.join(config.modRequest.platformProjectRoot, 'app/src/main/assets');
+      fs.mkdirSync(assets, { recursive: true });
+      fs.copyFileSync(path.join(config.modRequest.projectRoot, ANIMATION), path.join(assets, FILE));
+      return config;
+    },
+  ]);
+};
+
+const withIos = (config) => {
+  config = withXcodeProject(config, (config) => {
+    const projectName = IOSConfig.XcodeUtils.getProjectName(config.modRequest.projectRoot);
+    fs.copyFileSync(
+      path.join(config.modRequest.projectRoot, ANIMATION),
+      path.join(config.modRequest.platformProjectRoot, projectName, FILE),
+    );
+    config.modResults = IOSConfig.XcodeUtils.addResourceFileToGroup({
+      filepath: path.join(projectName, FILE),
+      groupName: projectName,
+      project: config.modResults,
+      isBuildFile: true,
+    });
+    return config;
+  });
+
+  // The scene creates the window (ExpoAppSceneDelegate); Expo has no mod for SceneDelegate.swift
+  return withDangerousMod(config, [
+    'ios',
+    (config) => {
+      const projectName = IOSConfig.XcodeUtils.getProjectName(config.modRequest.projectRoot);
+      const file = path.join(config.modRequest.platformProjectRoot, projectName, 'SceneDelegate.swift');
+      let contents = fs.readFileSync(file, 'utf8');
+      contents = mergeContents({
+        tag: `${TAG}-import`,
+        src: contents,
+        newSrc: 'import UIKit',
+        anchor: /^internal import Expo$/m,
+        offset: 1,
+        comment: '//',
+      }).contents;
+      contents = mergeContents({
+        tag: TAG,
+        src: contents,
+        newSrc: [
+          '  override func scene(',
+          '    _ scene: UIScene,',
+          '    willConnectTo session: UISceneSession,',
+          '    options connectionOptions: UIScene.ConnectionOptions',
+          '  ) {',
+          '    super.scene(scene, willConnectTo: session, options: connectionOptions)',
+          '    if let window {',
+          '      LaunchAnimation.show(in: window)',
+          '    }',
+          '  }',
+        ].join('\n'),
+        anchor: /^class SceneDelegate: ExpoAppSceneDelegate \{$/m,
+        offset: 1,
+        comment: '//',
+      }).contents;
+      fs.writeFileSync(file, contents);
+      return config;
+    },
+  ]);
+};
+
+module.exports = (config) => withIos(withAndroid(config));

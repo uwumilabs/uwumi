@@ -3,7 +3,7 @@ import { episodeWatchHref, useInfoParams } from '@/utils/routes';
 import { FlashListRef } from '@shopify/flash-list';
 import React, { useRef, useState, useCallback, useContext, useMemo, memo, ReactNode } from 'react';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import ReanimatedSwipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import Animated, {
@@ -118,11 +118,14 @@ ListPressable.displayName = 'ListPressable';
 
 const releaseDateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 
+// The episode playing is marked while the player is open over the info screen, so it only animates in view
+const NowPlayingWave = () => <WavyAnimation paused={!useIsFocused()} />;
+
 // Rows subscribe to their own episode's progress, so a progress write re-renders one row, not the list
 const EpisodeProgress = memo(({ uniqueId, isCurrent }: { uniqueId?: string; isCurrent: boolean }) => {
   const progress = useWatchProgressStore((state) => (uniqueId ? state.progresses[uniqueId] : undefined));
 
-  if (isCurrent) return <WavyAnimation />;
+  if (isCurrent) return <NowPlayingWave />;
   if (progress?.isCompleted) return <IoniconsIcon name="eye-off-outline" color="white" size={15} />;
   if (progress?.currentTime && progress.progress > 0) {
     return (

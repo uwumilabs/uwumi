@@ -1,6 +1,7 @@
 import React from 'react';
 import { withUniwind } from 'uniwind';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 export type IoniconProps = React.ComponentProps<typeof Ionicons>;
 export type IoniconsIconProps = IoniconProps & { className?: string };

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0777B1C4D97E4AF6B0A686FC /* uwumi-splash.json in Resources */ = {isa = PBXBuildFile; fileRef = 9C14EFA852DB4A4FBF1BFBA0 /* uwumi-splash.json */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		19855B4605B65CA2CB2E1D38 /* Pods_uwumi.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6A2E72E3CAEA0209DD3D9CD3 /* Pods_uwumi.framework */; };
 		3D391F0E1F4543F89D249197 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E513C41F017B4A71A24663FD /* PrivacyInfo.xcprivacy */; };
@@ -24,6 +25,7 @@
 		63FE3D3540CDDCFF989C0E77 /* Pods-uwumi.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-uwumi.release.xcconfig"; path = "Target Support Files/Pods-uwumi/Pods-uwumi.release.xcconfig"; sourceTree = "<group>"; };
 		6A2E72E3CAEA0209DD3D9CD3 /* Pods_uwumi.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_uwumi.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		724A384B724B019399F5653E /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-uwumi/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		9C14EFA852DB4A4FBF1BFBA0 /* uwumi-splash.json */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "uwumi-splash.json"; path = "uwumi/uwumi-splash.json"; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = uwumi/SplashScreen.storyboard; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
 		E513C41F017B4A71A24663FD /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = PrivacyInfo.xcprivacy; path = uwumi/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -33,6 +35,20 @@
 		F11748442D0722820044C1D9 /* uwumi-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "uwumi-Bridging-Header.h"; path = "uwumi/uwumi-Bridging-Header.h"; sourceTree = "<group>"; };
 		F56569DB7F8309E6EE188610 /* Pods-uwumi.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-uwumi.debug.xcconfig"; path = "Target Support Files/Pods-uwumi/Pods-uwumi.debug.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		8CA519A55BF74222BF449BE2 /* ../src/modules */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = ../src/modules;
+			sourceTree = SOURCE_ROOT;
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		13B07F8C1A680F5B00A75B9A /* Frameworks */ = {
@@ -57,6 +73,7 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
 				E513C41F017B4A71A24663FD /* PrivacyInfo.xcprivacy */,
+				9C14EFA852DB4A4FBF1BFBA0 /* uwumi-splash.json */,
 			);
 			name = uwumi;
 			sourceTree = "<group>";
@@ -96,7 +113,7 @@
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				792A71C95E602724E7C7BB64 /* Pods */,
 				B883EB6B6F9F7E26730E8C35 /* ExpoModulesProviders */,
-				8CA519A55BF74222BF449BE2 /* src/modules */,
+				8CA519A55BF74222BF449BE2 /* ../src/modules */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -157,13 +174,13 @@
 			);
 			dependencies = (
 			);
+			fileSystemSynchronizedGroups = (
+				8CA519A55BF74222BF449BE2 /* ../src/modules */,
+			);
 			name = uwumi;
 			productName = uwumi;
 			productReference = 13B07F961A680F5B00A75B9A /* uwumi.app */;
 			productType = "com.apple.product-type.application";
-			fileSystemSynchronizedGroups = (
-				8CA519A55BF74222BF449BE2 /* src/modules */,
-			);
 		};
 /* End PBXNativeTarget section */
 
@@ -205,6 +222,7 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
 				3D391F0E1F4543F89D249197 /* PrivacyInfo.xcprivacy in Resources */,
+				0777B1C4D97E4AF6B0A686FC /* uwumi-splash.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -678,19 +696,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin PBXFileSystemSynchronizedRootGroup section */
-		8CA519A55BF74222BF449BE2 = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
-			name = src/modules;
-			path = ../src/modules;
-			sourceTree = SOURCE_ROOT;
-		};
-/* End PBXFileSystemSynchronizedRootGroup section */
 	};
 	rootObject = 83CBB9F71A601CBA00E9B192 /* Project object */;
 }

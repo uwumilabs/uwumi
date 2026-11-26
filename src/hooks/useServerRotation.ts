@@ -70,7 +70,8 @@ function useServerRotation(key: string, servers: IEpisodeServer[], remembered: s
   }, []);
   const pick = useCallback((name: string) => {
     setState((current) => {
-      const { [name]: _picked, ...failed } = current.failed;
+      const failed = { ...current.failed };
+      delete failed[name];
       return { ...current, failed, manual: name, tries: current.tries + 1, reloads: 0 };
     });
   }, []);
