@@ -16,7 +16,7 @@ import { episodeNumber, episodeTitle, type EpisodeContext, type EpisodeItem } fr
 import { episodeWatchHref } from '@/utils/routes';
 import type { PlayableSource } from '@/hooks/queries/watchQueries';
 import { downloadArgs, failureReason, probeStream } from './ffmpeg';
-import { canRetry, isActive, type DownloadProgress, type DownloadStatus, type EpisodeDownload } from './model';
+import { canRetry, isActive, type DownloadRun, type DownloadStatus, type EpisodeDownload } from './model';
 import { deleteOutputFile, ensureDownloadsFolder, outputPathFor, relativeOutputFile, resolveOutputFile } from './files';
 import { saveThumbnails } from './thumbnails';
 import { showDownloadInNotification, startDownloadService, stopDownloadService } from './service';
@@ -71,16 +71,21 @@ interface DownloadState {
   clearAll: () => Promise<void>;
 }
 
-const NO_PROGRESS: DownloadProgress = {
-  percentage: 0,
-  currentTime: 0,
-  totalDuration: 0,
-  speed: 0,
-  bitrate: 0,
-  size: 0,
-};
 const THROTTLE_MS = 300;
 const THROTTLE_PCT = 1;
+// A progress bar in the notification doesn't need more
+const NOTIFY_MS = 1000;
+
+/** Each running download's FFmpeg session and progress (model.ts's DownloadRun), apart from the saved records */
+export const useDownloadRunStore = create<Record<string, DownloadRun>>(() => ({}));
+const runOf = (id: string): DownloadRun | undefined => useDownloadRunStore.getState()[id];
+const setRun = (id: string, patch: DownloadRun) =>
+  useDownloadRunStore.setState((runs) => ({ [id]: { ...runs[id], ...patch } }));
+const endRun = (id: string) =>
+  useDownloadRunStore.setState((runs) => {
+    const { [id]: _ended, ...rest } = runs;
+    return rest;
+  }, true);
 
 let initializing: Promise<boolean> | undefined;
 
@@ -106,6 +111,7 @@ export const useDownloadStore = create<DownloadState>()(
         if (!anyActive()) await stopDownloadService();
       };
       const lastProgress = new Map<string, { time: number; pct: number }>();
+      const lastNotified = new Map<string, number>();
       // A failed or cancelled try can leave a partial file; another try starts without it
       const discardPartialFile = (download: EpisodeDownload | undefined) => {
         if (download?.outputFile && canRetry(download.status)) deleteOutputFile(download.outputFile);
@@ -127,24 +133,26 @@ export const useDownloadStore = create<DownloadState>()(
 
       const onStatistics = (id: string, duration: number) => (statistics: Statistics) => {
         const download = get().downloads[id];
-        if (!download || download.sessionId !== statistics.getSessionId()) return;
+        const run = runOf(id);
+        if (!download || run?.sessionId !== statistics.getSessionId()) return;
         const currentTime = statistics.getTime() / 1000;
         const percentage = duration > 0 ? Math.min(Math.max(Math.round((currentTime / duration) * 100), 0), 100) : 0;
         const now = Date.now();
         const last = lastProgress.get(id);
         if (last && Math.abs(percentage - last.pct) < THROTTLE_PCT && now - last.time < THROTTLE_MS) return;
         lastProgress.set(id, { time: now, pct: percentage });
-        update(id, {
-          progress: {
-            percentage,
-            currentTime,
-            totalDuration: duration,
-            speed: statistics.getSpeed(),
-            bitrate: statistics.getBitrate() * 1000,
-            size: statistics.getSize() || (download.progress?.size ?? 0),
-          },
-        });
-        showDownloadInNotification(get().downloads[id]);
+        const progress = {
+          percentage,
+          currentTime,
+          totalDuration: duration,
+          speed: statistics.getSpeed(),
+          bitrate: statistics.getBitrate() * 1000,
+          size: statistics.getSize() || (run.progress?.size ?? 0),
+        };
+        setRun(id, { progress });
+        if (now - (lastNotified.get(id) ?? 0) < NOTIFY_MS) return;
+        lastNotified.set(id, now);
+        showDownloadInNotification({ ...download, progress });
       };
 
       const start = async (id: string) => {
@@ -154,7 +162,8 @@ export const useDownloadStore = create<DownloadState>()(
           await startDownloadService(anyActive);
           // Cancelled or removed while the service started
           if (get().downloads[id]?.status !== 'pending') return void (await syncService());
-          update(id, { status: 'downloading', progress: NO_PROGRESS, error: undefined, sessionId: undefined });
+          endRun(id);
+          update(id, { status: 'downloading', error: undefined });
           await showDownloadInNotification(get().downloads[id]);
 
           let probed: Awaited<ReturnType<typeof probeStream>>;
@@ -181,6 +190,8 @@ export const useDownloadStore = create<DownloadState>()(
             async (completed) => {
               const returnCode = await completed.getReturnCode();
               lastProgress.delete(id);
+              lastNotified.delete(id);
+              endRun(id);
               if (ReturnCode.isSuccess(returnCode)) {
                 const file = fsFile(outputFile);
                 if (file.exists) {
@@ -212,7 +223,8 @@ export const useDownloadStore = create<DownloadState>()(
             onStatistics(id, stream.duration),
           );
           // Recorded now, not on completion, so removing an unfinished download also deletes its partial file
-          update(id, { sessionId: session.getSessionId(), outputFile: relativeOutputFile(outputFile) });
+          setRun(id, { sessionId: session.getSessionId() });
+          update(id, { outputFile: relativeOutputFile(outputFile) });
         } catch (error) {
           update(id, { status: 'failed', error: error instanceof Error ? error.message : 'Unknown error' });
           await syncService();
@@ -274,7 +286,9 @@ export const useDownloadStore = create<DownloadState>()(
           const download = get().downloads[id];
           if (!download) return false;
           try {
-            if (download.sessionId) await FFmpegKit.cancel(download.sessionId);
+            const sessionId = runOf(id)?.sessionId;
+            if (sessionId) await FFmpegKit.cancel(sessionId);
+            endRun(id);
             update(id, { status: 'cancelled' });
             await syncService();
             return true;
@@ -288,18 +302,20 @@ export const useDownloadStore = create<DownloadState>()(
           const download = get().downloads[id];
           if (!canRetry(download?.status)) return;
           discardPartialFile(download);
-          update(id, { status: 'pending', error: undefined, progress: undefined, outputFile: undefined });
+          update(id, { status: 'pending', error: undefined, outputFile: undefined });
           await start(id);
         },
 
         removeDownload: async (id) => {
           const download = get().downloads[id];
           // Stop FFmpeg first so it isn't still writing the file about to be deleted
-          if (download?.sessionId && download.status === 'downloading') {
-            await FFmpegKit.cancel(download.sessionId).catch((err) =>
-              console.error(`Failed to cancel session ${download.sessionId}:`, err),
+          const sessionId = runOf(id)?.sessionId;
+          if (sessionId && download?.status === 'downloading') {
+            await FFmpegKit.cancel(sessionId).catch((err) =>
+              console.error(`Failed to cancel session ${sessionId}:`, err),
             );
           }
+          endRun(id);
           if (download?.outputFile) deleteOutputFile(download.outputFile);
           set((state) => {
             const { [id]: _, ...rest } = state.downloads;
@@ -320,15 +336,18 @@ export const useDownloadStore = create<DownloadState>()(
         clearAll: async () => {
           const all = Object.values(get().downloads);
           await Promise.all(
-            all
-              .filter((d) => d.sessionId && d.status === 'downloading')
-              .map((d) =>
-                FFmpegKit.cancel(d.sessionId).catch((err) =>
-                  console.error(`Failed to cancel session ${d.sessionId}:`, err),
+            all.flatMap(({ id, status }) => {
+              const sessionId = runOf(id)?.sessionId;
+              if (!sessionId || status !== 'downloading') return [];
+              return [
+                FFmpegKit.cancel(sessionId).catch((err) =>
+                  console.error(`Failed to cancel session ${sessionId}:`, err),
                 ),
-              ),
+              ];
+            }),
           );
           for (const download of all) if (download.outputFile) deleteOutputFile(download.outputFile);
+          useDownloadRunStore.setState({}, true);
           set({ downloads: {} });
           await stopDownloadService();
         },
@@ -339,7 +358,7 @@ export const useDownloadStore = create<DownloadState>()(
       storage: persistStorage,
       partialize: (state) => ({
         downloads: Object.fromEntries(
-          Object.entries(state.downloads).map(([id, { progress: _progress, sessionId: _sessionId, ...download }]) => [
+          Object.entries(state.downloads).map(([id, download]) => [
             id,
             { ...download, outputFile: download.outputFile || undefined },
           ]),

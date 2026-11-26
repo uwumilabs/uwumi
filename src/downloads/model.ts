@@ -51,15 +51,25 @@ export interface EpisodeDownload {
   /** The saved sprite list, relative to the downloads folder like `outputFile` */
   thumbnailsFile?: string;
   status: DownloadStatus;
-  progress?: DownloadProgress;
   outputFile?: string;
   fileSize?: number;
-  /** The FFmpeg session, once it runs: kept in memory only */
-  sessionId?: number;
   error?: string;
   createdAt: number;
   completedAt?: number;
 }
+
+/**
+ * A running download's live state, apart from its saved record: progress changes several times a second, and saving
+ * or re-reading the whole list on each change was the cost. Kept in memory only (useDownloadRunStore).
+ */
+export interface DownloadRun {
+  /** The FFmpeg session, once it runs */
+  sessionId?: number;
+  progress?: DownloadProgress;
+}
+
+/** What a download's progress reads from: its status and its run's progress */
+type ProgressSource = Pick<EpisodeDownload, 'status'> & Pick<DownloadRun, 'progress'>;
 
 /** Running or queued: restarting the app would stop it */
 export const isActive = (status?: DownloadStatus) => status === 'downloading' || status === 'pending';
@@ -73,14 +83,14 @@ export type DownloadSection = 'downloading' | 'pending' | 'completed' | 'failed'
 export const downloadSection = (status: DownloadStatus): DownloadSection => (canRetry(status) ? 'failed' : status);
 
 /** Started, with nothing downloaded yet: the stream is being probed, or FFmpeg hasn't reported */
-export const isPreparing = (download?: Pick<EpisodeDownload, 'status' | 'progress'>) =>
+export const isPreparing = (download?: ProgressSource) =>
   download?.status === 'downloading' && !download.progress?.currentTime;
 
 export const PREPARING_TEXT = 'Getting ready…';
 
 /** A download's progress in words: `caption` (percent and speed, or "Getting ready…") and `detail` (how much of the video) */
 export const downloadProgressText = (
-  download?: Pick<EpisodeDownload, 'status' | 'progress'>,
+  download?: ProgressSource,
 ): { preparing: boolean; caption: string; detail?: string } => {
   if (isPreparing(download)) return { preparing: true, caption: PREPARING_TEXT };
   const progress = download?.progress;

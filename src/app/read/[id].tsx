@@ -12,6 +12,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 import type { IMangaChapter, IMangaChapterPage } from 'react-native-consumet';
 import { HUYStack, ThemedView } from '@/components/ui-primitives';
 import { ListEmptyState } from '@/components/ListEmptyState';
@@ -45,6 +46,19 @@ type ReaderItem = { kind: 'start' } | { kind: 'page'; page: IMangaChapterPage; n
 
 // An item covering at least half the screen counts as on screen, so the topmost one is the page being read
 const VIEWABILITY = { viewAreaCoveragePercentThreshold: 50 };
+// Pages download this far ahead of the one being read, so turning to them doesn't wait on the network. A long-strip
+// page is taller than FlashList's draw distance, so without this each one only starts loading as it scrolls in.
+const PREFETCH_PAGES = 4;
+
+const prefetchPages = (upcoming: IMangaChapterPage[], done: Set<string>) => {
+  for (const { img, headerForImage } of upcoming) {
+    if (done.has(img)) continue;
+    done.add(img);
+    // To disk, not memory, so a long chapter doesn't hold decoded pages it isn't showing. A page that fails here
+    // loads, and reports its error, when it's shown.
+    Image.prefetch(img, { headers: headerForImage, cachePolicy: 'disk' }).catch(() => {});
+  }
+};
 
 /**
  * A chapter's pages, in the reading mode from the reader settings. `id` is the AniList manga; `chapter` and
@@ -79,6 +93,7 @@ const Read = () => {
   const listRef = useRef<FlashListRef<ReaderItem>>(null);
   // The item on screen in the paged modes, for the tap zones to turn from
   const currentIndex = useRef(0);
+  const prefetched = useRef(new Set<string>());
   // The paged modes size each page to the list exactly, so its snapping lands on whole pages
   const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
 
@@ -223,8 +238,9 @@ const Read = () => {
       const page = !paged && numbers.includes(pageCount) ? pageCount : Math.min(...numbers);
       setPillPage(chapterId, page);
       useMangaProgressStore.getState().setPage(progressKey, chapterId, page, pageCount);
+      prefetchPages(pages.data?.slice(page, page + PREFETCH_PAGES) ?? [], prefetched.current);
     },
-    [paged, pageCount, chapterId, progressKey],
+    [paged, pageCount, chapterId, progressKey, pages.data],
   );
 
   let body: React.ReactNode;

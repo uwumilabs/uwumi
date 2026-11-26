@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { isTV } from '@/utils/tv';
 
 interface CardGridDimensions {
@@ -15,7 +15,7 @@ interface CardGridDimensions {
 }
 
 export function useCardGridDimensions(): CardGridDimensions {
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useShownWindowDimensions();
 
   return useMemo(() => {
     if (isTV) {

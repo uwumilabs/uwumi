@@ -1,16 +1,23 @@
-import { useActiveProvider } from '@/hooks/stores/useProviderStore';
 import { useInfoParams, useShowParams } from '@/utils/routes';
 import { infoTitle } from '@/utils/media';
 import { TMDB_API_KEY } from '@/constants/config';
 import { MediaType } from '@/constants/types';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IAnimeInfo, IMovieInfo, MediaFormat, META, TvType, IMetaAnimeEpisode } from 'react-native-consumet';
 import { loadAnimeProvider, loadMovieProvider } from '@/hooks/stores/useExtensionStore';
 
-// A TMDB title's info carries its seasons' episodes on the provider, so the info page and the episode list share it
-const tmdbInfoKey = (id: string, type: MediaFormat | TvType, provider: string) => ['tmdb', 'info', id, type, provider];
-const fetchTmdbInfo = async (id: string, type: MediaFormat | TvType, provider: string) =>
-  new META.TMDB(TMDB_API_KEY, await loadMovieProvider(provider)).fetchMediaInfo(id, type);
+// TMDB's info alone, without the provider's search and scrape, so the info page shows it as soon as TMDB answers.
+// The episode list adds the provider's ids to it.
+const tmdbInfoQuery = (id: string, type: MediaFormat | TvType) => ({
+  queryKey: ['tmdb', 'info', id, type],
+  queryFn: () => new META.TMDB(TMDB_API_KEY).fetchTmdbInfo(id, type),
+});
+
+/** AniList's info for an anime or manga; manga chapters are matched from it */
+export const anilistInfoQuery = (mediaType: MediaType, id: string) => ({
+  queryKey: [mediaType, 'info', id],
+  queryFn: async () => (await new META.Anilist().fetchAnilistInfoById(id)) as unknown as IAnimeInfo,
+});
 
 /**
  * The current route's show info. The info page, its episode sheet and the watch screen all read it through the query
@@ -18,16 +25,9 @@ const fetchTmdbInfo = async (id: string, type: MediaFormat | TvType, provider: s
  */
 export function useMediaInfo() {
   const { mediaType, id, type } = useShowParams();
-  const provider = useActiveProvider(mediaType);
   const isMovie = mediaType === MediaType.MOVIE;
-  return useQuery<IAnimeInfo | IMovieInfo>({
-    // AniList info is the same whichever provider plays it
-    queryKey: isMovie ? tmdbInfoKey(id, type!, provider) : [mediaType, 'info', id],
-    queryFn: async () =>
-      isMovie
-        ? fetchTmdbInfo(id, type!, provider)
-        : ((await new META.Anilist().fetchAnilistInfoById(id)) as unknown as IAnimeInfo),
-  });
+  // Neither depends on the provider that plays the title
+  return useQuery<IAnimeInfo | IMovieInfo>(isMovie ? tmdbInfoQuery(id, type!) : anilistInfoQuery(mediaType, id));
 }
 
 /** The title and poster the info screen shows: the card's until the info loads, as a shared link may carry neither */
@@ -64,9 +64,17 @@ export function useMoviesEpisodes({
   provider: string;
   enabled?: boolean;
 }) {
+  const queryClient = useQueryClient();
   return useQuery<IMovieInfo>({
-    queryKey: tmdbInfoKey(id, type, provider),
-    queryFn: () => fetchTmdbInfo(id, type, provider),
+    queryKey: ['tmdb', 'episodes', id, type, provider],
+    // The info page's TMDB info, with the provider's ids for its episodes
+    queryFn: async () => {
+      const [info, movieProvider] = await Promise.all([
+        queryClient.ensureQueryData(tmdbInfoQuery(id, type)),
+        loadMovieProvider(provider),
+      ]);
+      return new META.TMDB(TMDB_API_KEY, movieProvider).matchProviderEpisodes(info);
+    },
     enabled: enabled && !!id,
   });
 }

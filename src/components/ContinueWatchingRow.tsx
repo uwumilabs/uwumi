@@ -9,7 +9,8 @@ import {
   type MangaHistoryEntry,
 } from '@/hooks/useHistory';
 import React, { memo, useCallback, useMemo } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Text, View } from 'react-native';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { CardRow, ROW, rowCardWidth } from './TVRow';
 import { haptics } from '@/utils/haptics';
 import { isMovieType } from '@/utils/media';
@@ -137,7 +138,7 @@ export const ContinueWatchingRow = memo(({ mediaType }: { mediaType: MediaType }
       .map((entry) => entry.uniqueId)
       .join('|'),
   );
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useShownWindowDimensions();
   const cardWidth = rowCardWidth(screenWidth, CARDS_PER_SCREEN);
 
   // Nothing left to continue after a finished movie or an anime's last episode
@@ -201,7 +202,7 @@ ContinueReadingCard.displayName = 'ContinueReadingCard';
 /** The manga home's row: each manga's last chapter, opening at the page it was left on. Hidden when there are none. */
 export const ContinueReadingRow = memo(() => {
   const history = useMangaHistory();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useShownWindowDimensions();
   const cardWidth = rowCardWidth(screenWidth, MANGA_CARDS_PER_SCREEN);
   const items = history.slice(0, ROW.maxItems);
 

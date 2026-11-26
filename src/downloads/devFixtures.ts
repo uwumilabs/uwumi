@@ -3,7 +3,7 @@
 import { MediaFormat, TvType } from 'react-native-consumet';
 import { MediaType } from '@/constants/types';
 import type { EpisodeDownload } from './model';
-import { useDownloadStore } from './useDownloadStore';
+import { useDownloadRunStore, useDownloadStore } from './useDownloadStore';
 
 const FAKE_ID_PREFIX = 'fake-';
 const FAKE_URL = 'https://example.invalid/fake.m3u8';
@@ -88,7 +88,6 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     },
     episode: 2,
     status: 'downloading',
-    progress: { percentage: 42.5, currentTime: 612, totalDuration: 1440, speed: 3.2, bitrate: 2500000, size: 191 * MB },
     createdAt: now - 120000,
   },
   {
@@ -182,6 +181,18 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
 export const addFakeDownloads = () => {
   const fakes = Object.fromEntries(fakeDownloads(Date.now()).map((download) => [download.id, download]));
   useDownloadStore.setState((state) => ({ downloads: { ...state.downloads, ...fakes } }));
+  useDownloadRunStore.setState({
+    [`${FAKE_ID_PREFIX}episode-downloading`]: {
+      progress: {
+        percentage: 42.5,
+        currentTime: 612,
+        totalDuration: 1440,
+        speed: 3.2,
+        bitrate: 2500000,
+        size: 191 * MB,
+      },
+    },
+  });
 };
 
 export const removeFakeDownloads = () =>

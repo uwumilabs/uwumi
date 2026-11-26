@@ -16,6 +16,7 @@ import { Separator } from '@/components/native/separator/Separator';
 import {
   downloadedFileUri,
   useDownloadEntries,
+  useDownloadRunStore,
   useDownloadStore,
   useDownloadsSize,
 } from '@/downloads/useDownloadStore';
@@ -65,7 +66,7 @@ const removeAction = (title: string, onRemove: () => void) => ({
 // The only rows that re-render on progress ticks
 const ActiveRow = ({ id, onRemove, onCancel }: RowProps) => {
   const download = useDownloadRow(id);
-  const progress = useDownloadStore((state) => state.downloads[id]?.progress);
+  const progress = useDownloadRunStore((runs) => runs[id]?.progress);
   const labels = downloadLabels(download);
   const text = downloadProgressText({ status: download.status, progress });
   return (

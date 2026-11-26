@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, Text, TextProps, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, Text, TextProps } from 'react-native';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { episodeWatchHref, useInfoParams } from '@/utils/routes';
 import { FlashListRef } from '@shopify/flash-list';
 import React, { useRef, useState, useCallback, useContext, useMemo, memo, ReactNode } from 'react';
@@ -382,7 +383,7 @@ const WINDOW_CHROME = 120;
 const EpisodeListView = ({ header, footer, scroll }: EpisodeListProps) => {
   const { mediaType, type, id, episode: sharedEpisode, season: sharedSeason } = useInfoParams();
   const isMovie = isMovieType(type);
-  const { height: screenHeight } = useWindowDimensions();
+  const { height: screenHeight } = useShownWindowDimensions();
   const windowRows = Math.max(
     WINDOW_MIN_ROWS,
     Math.min(WINDOW_MAX_ROWS, Math.floor((screenHeight - WINDOW_CHROME) / EPISODE_ROW_HEIGHT)),

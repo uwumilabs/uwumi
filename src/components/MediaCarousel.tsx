@@ -1,6 +1,7 @@
 import React, { memo, useCallback, useMemo } from 'react';
 import { browseHref } from '@/utils/routes';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Text, View } from 'react-native';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { CardRow, ROW, rowCardWidth } from './TVRow';
 import { useRouter } from 'expo-router';
 import type { InfiniteData } from '@tanstack/react-query';
@@ -34,7 +35,7 @@ export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
   ({ title, browseTitle, feed, items: staticItems, mediaType, isFirstRow = false }) => {
     const router = useRouter();
     const currentTheme = useCurrentTheme();
-    const { width: screenWidth } = useWindowDimensions();
+    const { width: screenWidth } = useShownWindowDimensions();
     const cardWidth = rowCardWidth(screenWidth, CARDS_PER_SCREEN);
 
     const isStatic = staticItems !== undefined;

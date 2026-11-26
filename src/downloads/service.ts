@@ -1,6 +1,6 @@
 import BackgroundService from 'react-native-background-actions';
 import { DOWNLOADS_LINK } from '@/utils/routes';
-import { downloadLabels, downloadProgressText, PREPARING_TEXT, type EpisodeDownload } from './model';
+import { downloadLabels, downloadProgressText, PREPARING_TEXT, type EpisodeDownload, type DownloadRun } from './model';
 
 // The library counts as running only once its native start resolves, so downloads starting together share one start
 let starting: Promise<void> | undefined;
@@ -48,7 +48,8 @@ export const stopDownloadService = async () => {
 };
 
 export const showDownloadInNotification = async (
-  download: Pick<EpisodeDownload, 'name' | 'showName' | 'season' | 'episode' | 'watchParams' | 'progress' | 'status'>,
+  download: Pick<EpisodeDownload, 'name' | 'showName' | 'season' | 'episode' | 'watchParams' | 'status'> &
+    Pick<DownloadRun, 'progress'>,
 ) => {
   if (!BackgroundService.isRunning()) return;
   const text = downloadProgressText(download);
