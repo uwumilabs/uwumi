@@ -209,6 +209,26 @@ yarn dash                   # Next.js site in dash/ (own yarn install, excluded 
 
 ## Testing on devices
 
+- **Argent does all device work, unasked:** running, driving, checking, testing and profiling the app on the Pixel, the iOS simulator and the TV emulator.
+  - Before the first argent step of a kind in a session, load its skill yourself:
+
+    | Task | Skill |
+    |---|---|
+    | Start, reload or debug the app; Metro; build failures | `argent-react-native-app-workflow` |
+    | Boot or connect a device | `argent-android-emulator-setup`, `argent-ios-simulator-setup` |
+    | Tap, type, scroll or screenshot on the phone or simulator | `argent-device-interact` |
+    | Android TV (D-pad only, never taps) | `argent-tv-interact` |
+    | Check a change on screen | `argent-test-ui-flow` |
+    | Before/after visual check | `argent-screenshot-diff` |
+    | Write, run or fix a test in `.argent/e2e/` | `argent-create-e2e` (`argent-qa-e2e` for regression tests from acceptance criteria) |
+    | JS logs, evaluate JS, component tree, network requests | `argent-metro-debugger` |
+    | Perf | `argent-react-native-optimization` first (it measures with `argent-react-native-profiler`) |
+    | Native CPU, hangs, memory, iOS launch time | `argent-native-profiler` |
+    | Screen video | `argent-screen-recording` |
+    | App permissions | `argent-settings-permissions` |
+
+  - When the `mcp__argent__*` tools aren't loaded (as in VS Code sessions so far), call the same tools through the CLI: `argent run <tool> --udid <id> --x 0.5 --y 0.5` or `--args '<json>'`. `argent tools describe <tool>` lists a tool's flags. The skills' steps apply unchanged.
+  - Use argent rather than raw `adb input`, `simctl` or osascript for taps and gestures. adb stays for what argent has no tool for: logcat, `reverse`, installs, deep links.
 - **Android emulators:**
   - `Pixel_10` (phone) and `Android_TV_14` (D-pad on the Mac keyboard).
   - Emulators can't receive a cast, so Cast needs a real Chromecast or Google TV. Google TV images include the Cast receiver, and with `sudo emulator -avd <tv> -vmnet-bridged en0 -no-snapshot` a real phone finds it on the Wi-Fi. But the receiver has no device credentials ("Cannot get device credentials"), so senders drop it at the authentication step. Without bridging, phones can't even discover it: TV emulators only network over Ethernet, and Android TV refuses Wi-Fi while Ethernet is plugged in.
@@ -220,7 +240,7 @@ yarn dash                   # Next.js site in dash/ (own yarn install, excluded 
 - **LogBox toasts** sit over the bottom of the screen and swallow taps. Dismiss them.
 - **zsh** expands `ReactNativeJS:*` as a file pattern. Quote logcat filters: `adb logcat -s 'ReactNativeJS:*'`.
 - **TV emulator stale clock:** a quick-booted TV can resume with an old clock, which breaks providers' TLS. Fix with `adb -s <serial> shell cmd alarm set-time $(($(date +%s) * 1000))`.
-- **iOS simulator:** you can't tap it. Take screenshots with `xcrun simctl io booted screenshot` and ask the user to navigate.
+- **iOS simulator:** drive it with argent (`gesture-tap`, `describe`, `screenshot`). Ask the user to navigate only if argent can't reach it.
   - If reload fails with "no permission to save ReactNativeDevBundle.js", delete that file from the app container's `tmp/` and relaunch.
 - **Sharing devices:** one session drives an emulator at a time. If the user is tapping, stop driving it, and capture logs instead. A logcat dump can run in the background; logcat keeps its buffer from the last `-c`.
 - **Cast proxy from another device:** the work Mac's firewall drops inbound connections to its Wi-Fi IP, so the URL `register()` returns can't be reached from a sim or emulator. Instead:
