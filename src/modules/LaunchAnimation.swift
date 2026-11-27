@@ -3,7 +3,8 @@ import UIKit
 
 /// The launch animation, drawn from the window's first frame instead of once the JS bundle has loaded. SceneDelegate
 /// shows it (plugins/withLaunchAnimation.js); JS finishes it (LaunchAnimationModule) when the app is ready, and it
-/// leaves once it has played. Everything here runs on the main thread, which owns its state.
+/// leaves once it has played. Everything here runs on the main thread, which owns its state, apart from decoding the
+/// file.
 final class LaunchAnimation {
   // Bundled by plugins/withLaunchAnimation.js from assets/animations
   private static let name = "uwumi-splash"
@@ -30,24 +31,17 @@ final class LaunchAnimation {
     view.isAccessibilityElement = true
     view.accessibilityIdentifier = "splash-overlay"
     view.accessibilityLabel = "uwumi"
-
-    let side = min(min(window.bounds.width, window.bounds.height) * 0.8, 420)
-    let animation = LottieAnimationView(name: name)
-    animation.frame = CGRect(x: 0, y: 0, width: side, height: side)
-    animation.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
-    animation.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin, .flexibleTopMargin, .flexibleBottomMargin]
-    animation.animationSpeed = speed
-    view.addSubview(animation)
+    // VoiceOver stays on it rather than reading the app mounting underneath
+    view.accessibilityViewIsModal = true
     // Over the root view controller's view, where React Native draws
     window.addSubview(view)
     overlay = view
-    animation.play { _ in
-      played = true
-      if finishRequested {
-        exit()
-      } else {
-        DispatchQueue.main.asyncAfter(deadline: .now() + unfinishedExitDelay) { exit() }
-      }
+
+    // Decoded off the main thread, which React Native is starting on: the animation's first frames are black, so it
+    // can join the overlay a moment later without a visible change
+    DispatchQueue.global(qos: .userInteractive).async {
+      let decoded = LottieAnimation.named(name)
+      DispatchQueue.main.async { play(decoded, in: view) }
     }
   }
 
@@ -55,6 +49,33 @@ final class LaunchAnimation {
     finishRequested = true
     if played {
       exit()
+    }
+  }
+
+  private static func play(_ decoded: LottieAnimation?, in view: UIView) {
+    guard overlay === view, let decoded else {
+      // Nothing to play: the overlay only covers the start
+      return onPlayed()
+    }
+    let side = min(min(view.bounds.width, view.bounds.height) * 0.8, 420)
+    // The Core Animation engine plays it on the system's render server, so it stays smooth while React Native starts
+    // on the main thread (`.automatic` picks it for every animation that engine can draw, this one included)
+    let animation = LottieAnimationView(animation: decoded, configuration: LottieConfiguration(renderingEngine: .automatic))
+    animation.backgroundBehavior = .pauseAndRestore
+    animation.frame = CGRect(x: 0, y: 0, width: side, height: side)
+    animation.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+    animation.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin, .flexibleTopMargin, .flexibleBottomMargin]
+    animation.animationSpeed = speed
+    view.addSubview(animation)
+    animation.play { _ in onPlayed() }
+  }
+
+  private static func onPlayed() {
+    played = true
+    if finishRequested {
+      exit()
+    } else {
+      DispatchQueue.main.asyncAfter(deadline: .now() + unfinishedExitDelay) { exit() }
     }
   }
 

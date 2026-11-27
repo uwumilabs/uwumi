@@ -4,14 +4,16 @@ const {
   IOSConfig,
   withDangerousMod,
   withMainActivity,
+  withMainApplication,
   withProjectBuildGradle,
   withXcodeProject,
 } = require('@expo/config-plugins');
 const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode');
 
 // The launch animation plays natively from the first frame (src/modules/LaunchAnimationModule.kt and .swift) instead
-// of once the JS bundle has loaded. This bundles the Lottie file with each app and shows the animation as MainActivity
-// and the scene start. The Lottie libraries come with lottie-react-native, which the app no longer imports from JS.
+// of once the JS bundle has loaded. This bundles the Lottie file with each app, parses it as Android's process starts
+// (MainApplication) and shows the animation as MainActivity and the iOS scene start. The Lottie libraries come with
+// lottie-react-native, which the app no longer imports from JS.
 const ANIMATION = 'assets/animations/uwumi-splash.json';
 const FILE = path.basename(ANIMATION);
 const TAG = 'uwumi-launch-animation';
@@ -42,6 +44,18 @@ const withAndroid = (config) => {
         '}',
       ].join('\n'),
       anchor: /^apply plugin: "com\.facebook\.react\.rootproject"$/m,
+      offset: 1,
+      comment: '//',
+    }).contents;
+    return config;
+  });
+
+  config = withMainApplication(config, (config) => {
+    config.modResults.contents = mergeContents({
+      tag: TAG,
+      src: config.modResults.contents,
+      newSrc: `    ${config.android.package}.modules.LaunchAnimation.preload(this)`,
+      anchor: /^\s*super\.onCreate\(\)$/m,
       offset: 1,
       comment: '//',
     }).contents;

@@ -32,6 +32,9 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+// @generated begin uwumi-launch-animation - expo prebuild (DO NOT MODIFY) sync-275f3b1bda391d1853476a10cfbfd4f69c8941f4
+    com.x2004durgesh.uwumi.modules.LaunchAnimation.preload(this)
+// @generated end uwumi-launch-animation
     DefaultNewArchitectureEntryPoint.releaseLevel = try {
       ReleaseLevel.valueOf(BuildConfig.REACT_NATIVE_RELEASE_LEVEL.uppercase())
     } catch (e: IllegalArgumentException) {
