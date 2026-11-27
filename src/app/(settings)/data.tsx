@@ -1,25 +1,25 @@
 import React, { useState } from 'react';
-import { DialogContent } from '@/components/DialogContent';
+import { DialogContent } from '@/components/ui/DialogContent';
 import { SETTINGS_SCREENS } from '@/utils/routes';
-import { clearWatchHistory } from '@/hooks/useHistory';
+import { clearWatchHistory } from '@/features/history/hooks/useHistory';
 import { Platform, ScrollView, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Paths } from 'expo-file-system';
-import { choiceLabel } from '@/components/ChoiceDialog';
-import { ChoiceRow, ChoiceRowHost } from '@/components/ChoiceRow';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { HUXStack, HUYStack, SectionTitle, ThemedView } from '@/components/ui-primitives';
+import { choiceLabel } from '@/components/ui/ChoiceDialog';
+import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { HUXStack, HUYStack, SectionTitle, ThemedView } from '@/components/ui/ui-primitives';
 import { List as NativeList } from '@/components/native/list/List';
 import { Progress } from '@/components/native/progress/Progress';
-import { Dialog, Input, useToast } from '@/components/heroui';
-import { Button } from '@/components/Button';
-import { useDownloadsSize } from '@/downloads/useDownloadStore';
-import { usePreferencesStore } from '@/hooks/stores/usePreferencesStore';
-import { useRecentSearchesStore } from '@/hooks/stores/useRecentSearchesStore';
-import { useWatchProgressStore } from '@/hooks/stores/useWatchProgressStore';
+import { Dialog, Input, useToast } from '@/components/ui/heroui';
+import { Button } from '@/components/ui/Button';
+import { useDownloadsSize } from '@/features/downloads/stores/useDownloadStore';
+import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { useRecentSearchesStore } from '@/stores/useRecentSearchesStore';
+import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { formatBytes } from '@/utils/format';
-import { cacheSize, clearCache } from '@/services/cache';
+import { cacheSize, clearCache } from '@/features/data/cache';
 import {
   type Backup,
   AUTO_PREFIX,
@@ -35,7 +35,7 @@ import {
   restoreBackup,
   saveBackup,
   supportsBackupFolder,
-} from '@/services/backup';
+} from '@/features/data/backup';
 
 type ClearTarget = 'history' | 'progress' | 'searches';
 

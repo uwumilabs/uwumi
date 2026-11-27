@@ -6,12 +6,12 @@ import { useShallow } from 'zustand/react/shallow';
 import { isTV } from '@/utils/tv';
 import { watchHref } from '@/utils/routes';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { ThemedView, HUXStack, HUYStack } from '@/components/ui-primitives';
-import { HorizontalTabs } from '@/components/HorizontalTabs';
-import { Button } from '@/components/Button';
-import { IoniconsIcon, type IoniconProps } from '@/components/Icons';
-import { DownloadList } from '@/components/downloads/DownloadList';
-import { DownloadThumbnail } from '@/components/downloads/DownloadThumbnail';
+import { ThemedView, HUXStack, HUYStack } from '@/components/ui/ui-primitives';
+import { HorizontalTabs } from '@/components/ui/HorizontalTabs';
+import { Button } from '@/components/ui/Button';
+import { IoniconsIcon, type IoniconProps } from '@/components/ui/Icons';
+import { DownloadList } from '@/features/downloads/components/DownloadList';
+import { DownloadThumbnail } from '@/features/downloads/components/DownloadThumbnail';
 import { Separator } from '@/components/native/separator/Separator';
 import {
   downloadedFileUri,
@@ -19,12 +19,17 @@ import {
   useDownloadRunStore,
   useDownloadStore,
   useDownloadsSize,
-} from '@/downloads/useDownloadStore';
-import { downloadLabels, downloadProgressText, downloadSection, type DownloadSection } from '@/downloads/model';
+} from '@/features/downloads/stores/useDownloadStore';
+import {
+  downloadLabels,
+  downloadProgressText,
+  downloadSection,
+  type DownloadSection,
+} from '@/features/downloads/model';
 import { formatBytes, formatShortDate, joinDetails } from '@/utils/format';
-import { openVideoInOtherApp } from '@/utils/share';
-import { Chip, useToast } from '@/components/heroui';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { openVideoInOtherApp } from '@/lib/share';
+import { Chip, useToast } from '@/components/ui/heroui';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 const PAGE_GUTTER = 16;
 

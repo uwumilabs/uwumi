@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import { MEDIA_TABS } from '@/utils/media';
 import { ScrollView, Text } from 'react-native';
-import { HorizontalTabs } from '@/components/HorizontalTabs';
-import { HUXStack, HUYStack, ThemedView } from '@/components/ui-primitives';
-import { IoniconsIcon, type IoniconProps } from '@/components/Icons';
-import { useContinueWatchingStore } from '@/hooks/stores/useContinueWatchingStore';
+import { HorizontalTabs } from '@/components/ui/HorizontalTabs';
+import { HUXStack, HUYStack, ThemedView } from '@/components/ui/ui-primitives';
+import { IoniconsIcon, type IoniconProps } from '@/components/ui/Icons';
+import { useContinueWatchingStore } from '@/stores/useContinueWatchingStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { useDownloadStore } from '@/downloads/useDownloadStore';
-import { useFavoriteStore } from '@/hooks/stores/useFavoriteStore';
-import { parseMangaProgressKey, useMangaProgressStore } from '@/hooks/stores/useMangaProgressStore';
+import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
+import { useFavoriteStore } from '@/stores/useFavoriteStore';
+import { parseMangaProgressKey, useMangaProgressStore } from '@/stores/useMangaProgressStore';
 import { titleOfUniqueId } from '@/utils/episodes';
-import { useWatchProgressStore } from '@/hooks/stores/useWatchProgressStore';
+import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { MediaType } from '@/constants/types';
-import { getProviders } from '@/hooks/stores/useProviderStore';
+import { getProviders } from '@/stores/useProviderStore';
 
 type Stat = { label: string; value: string | number; icon?: IoniconProps['name'] };
 type Section = { title: string; stats: Stat[] };

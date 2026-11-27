@@ -1,6 +1,6 @@
 import { RefObject, useCallback, useMemo, useState } from 'react';
 import type { FlashListRef, ViewToken } from '@shopify/flash-list';
-import { haptics } from '@/utils/haptics';
+import { haptics } from '@/lib/haptics';
 import {
   type ScrollEvent,
   useAnimatedReaction,

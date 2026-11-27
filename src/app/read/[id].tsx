@@ -14,22 +14,22 @@ import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-lis
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import type { IMangaChapter, IMangaChapterPage } from 'react-native-consumet';
-import { HUYStack, ThemedView } from '@/components/ui-primitives';
-import { ListEmptyState } from '@/components/ListEmptyState';
-import { Button } from '@/components/Button';
-import { ChapterNav } from '@/components/reader/ChapterNav';
-import { KeepAwake } from '@/components/reader/KeepAwake';
-import { PagePill, setPillPage } from '@/components/reader/PagePill';
-import { ReaderPage } from '@/components/reader/ReaderPage';
-import { TapZonesOverlay, tapActionAt } from '@/components/reader/TapZones';
-import { TransitionPage } from '@/components/reader/TransitionPage';
-import { ZoomablePage } from '@/components/ZoomablePage';
+import { HUYStack, ThemedView } from '@/components/ui/ui-primitives';
+import { ListEmptyState } from '@/components/ui/ListEmptyState';
+import { Button } from '@/components/ui/Button';
+import { ChapterNav } from '@/features/reader/components/ChapterNav';
+import { KeepAwake } from '@/features/reader/components/KeepAwake';
+import { PagePill, setPillPage } from '@/features/reader/components/PagePill';
+import { ReaderPage } from '@/features/reader/components/ReaderPage';
+import { TapZonesOverlay, tapActionAt } from '@/features/reader/components/TapZones';
+import { TransitionPage } from '@/features/reader/components/TransitionPage';
+import { ZoomablePage } from '@/components/ui/ZoomablePage';
 import { isTV } from '@/utils/tv';
-import { useProviderName } from '@/hooks/stores/useProviderStore';
+import { useProviderName } from '@/stores/useProviderStore';
 import { MediaType } from '@/constants/types';
-import { mangaProgressKey, resumePage, useMangaProgressStore } from '@/hooks/stores/useMangaProgressStore';
-import { READING_MODES, type ReaderBackground, useReaderSettingsStore } from '@/hooks/stores/useReaderSettingsStore';
-import { useChapterPages, useMangaChapters } from '@/hooks/queries/mangaQueries';
+import { mangaProgressKey, resumePage, useMangaProgressStore } from '@/stores/useMangaProgressStore';
+import { READING_MODES, type ReaderBackground, useReaderSettingsStore } from '@/stores/useReaderSettingsStore';
+import { useChapterPages, useMangaChapters } from '@/api/mangaQueries';
 import { adjacentChapters, chapterNumbers, chapterTitle } from '@/utils/manga';
 
 const BACKGROUNDS: Record<Exclude<ReaderBackground, 'theme'>, string> = {

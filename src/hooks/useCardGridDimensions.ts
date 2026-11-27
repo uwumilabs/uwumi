@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
+import { useShownWindowDimensions } from './useShownWindowDimensions';
 import { isTV } from '@/utils/tv';
 
 interface CardGridDimensions {

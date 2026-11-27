@@ -14,7 +14,7 @@ baseConfig.resolver.blockList = [
 ];
 const reanimatedConfig = wrapWithReanimatedMetroConfig(baseConfig);
 
-// The themes the CSS in src/themes defines, one `@variant <name>` each (src/scripts/generate-themes.ts reads them too)
+// The themes the CSS in src/themes defines, one `@variant <name>` each (scripts/generate-themes.ts reads them too)
 const themesDir = path.join(__dirname, 'src/themes');
 const extraThemes = fs
   .readdirSync(themesDir)

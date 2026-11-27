@@ -1,9 +1,9 @@
 import React from 'react';
 import { ScrollView } from 'react-native';
-import type { ChoiceOption } from '@/components/ChoiceDialog';
-import { ChoiceRow, ChoiceRowHost } from '@/components/ChoiceRow';
+import type { ChoiceOption } from '@/components/ui/ChoiceDialog';
+import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { List as NativeList } from '@/components/native/list/List';
-import { SectionTitle, ThemedView } from '@/components/ui-primitives';
+import { SectionTitle, ThemedView } from '@/components/ui/ui-primitives';
 import { isTV } from '@/utils/tv';
 import {
   type InvertTapZones,
@@ -12,7 +12,7 @@ import {
   type TapZonesLayout,
   READING_MODES,
   useReaderSettingsStore,
-} from '@/hooks/stores/useReaderSettingsStore';
+} from '@/stores/useReaderSettingsStore';
 
 const READING_MODE_OPTIONS = Object.entries(READING_MODES).map(([value, { label }]) => ({
   label,

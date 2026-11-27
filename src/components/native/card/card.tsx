@@ -2,8 +2,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import { RNHostView } from '@expo/ui';
-import { IoniconsIcon, type IoniconProps } from '../../Icons';
-import { SeparatorLine } from '../separator/Separator';
+import { IoniconsIcon, type IoniconProps } from '@/components/ui/Icons';
+import { SeparatorLine } from '@/components/native/separator/Separator';
 
 // heroui ListGroup's look: a rounded card, dividers inset 16 from the edges
 export const RADIUS = 24;

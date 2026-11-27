@@ -2,8 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useBrowseParams } from '@/utils/routes';
-import { CardList } from '@/components/CardList';
-import { ThemedView } from '@/components/ui-primitives';
+import { CardList } from '@/components/media/CardList';
+import { ThemedView } from '@/components/ui/ui-primitives';
 import { useNativeHeaderOptions } from '@/hooks/useNativeHeaderOptions';
 
 const Browse = () => {

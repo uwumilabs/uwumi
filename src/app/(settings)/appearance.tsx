@@ -1,10 +1,10 @@
 import React, { memo, useCallback, useMemo } from 'react';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { isDarkTheme, themeBase, useThemeStore, usePureBlackBackground } from '@/hooks/stores/useThemeStore';
+import { isDarkTheme, themeBase, useThemeStore, usePureBlackBackground } from '@/stores/useThemeStore';
 import { isTV } from '@/utils/tv';
-import TVFocusWrapper from '@/components/TVFocusWrapper';
-import { ThemedView, HUYStack, HUXStack } from '@/components/ui-primitives';
-import { IoniconsIcon } from '@/components/Icons';
+import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
+import { ThemedView, HUYStack, HUXStack } from '@/components/ui/ui-primitives';
+import { IoniconsIcon } from '@/components/ui/Icons';
 import { Separator } from '@/components/native/separator/Separator';
 import { Switch } from '@/components/native/switch/Switch';
 import { StyleProp, ViewStyle, View, Text, FlatList } from 'react-native';

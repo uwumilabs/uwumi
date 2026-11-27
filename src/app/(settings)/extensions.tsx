@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { isCompatibleEntry, type ExtensionManifest, type ProviderType } from 'react-native-consumet';
-import { installedExtensions, updateAvailable, useExtensionStore } from '@/hooks/stores/useExtensionStore';
+import { installedExtensions, updateAvailable, useExtensionStore } from '@/stores/useExtensionStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { isTV } from '@/utils/tv';
-import { Avatar, Card, Chip, useToast } from '@/components/heroui';
-import { Button } from '@/components/Button';
-import TVFocusWrapper from '@/components/TVFocusWrapper';
-import { Image } from '@/components/Image';
+import { Avatar, Card, Chip, useToast } from '@/components/ui/heroui';
+import { Button } from '@/components/ui/Button';
+import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
+import { Image } from '@/components/ui/Image';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
-import { HUXStack, HUYStack, RippleButton } from '@/components/ui-primitives';
-import { IoniconsIcon, type IoniconsIconProps } from '@/components/Icons';
+import { HUXStack, HUYStack, RippleButton } from '@/components/ui/ui-primitives';
+import { IoniconsIcon, type IoniconsIconProps } from '@/components/ui/Icons';
 import { Separator } from '@/components/native/separator/Separator';
-import { HorizontalTabs } from '@/components/HorizontalTabs';
+import { HorizontalTabs } from '@/components/ui/HorizontalTabs';
 import { Switch } from '@/components/native/switch/Switch';
 
 function ActionButton({

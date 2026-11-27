@@ -5,11 +5,11 @@ import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { List as NativeList } from '@/components/native/list/List';
 import { Separator } from '@/components/native/separator/Separator';
-import { ThemedView } from '@/components/ui-primitives';
-import { usePreferencesStore } from '@/hooks/stores/usePreferencesStore';
-import { useRemainingDownloadsCount } from '@/downloads/useDownloadStore';
+import { ThemedView } from '@/components/ui/ui-primitives';
+import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { useRemainingDownloadsCount } from '@/features/downloads/stores/useDownloadStore';
 import { isTV } from '@/utils/tv';
-import { setEpisodeAlerts } from '@/services/episodeAlerts';
+import { setEpisodeAlerts } from '@/features/favorites/episodeAlerts';
 import { PerfProfiler } from '@/perf/perfHarness';
 
 const LOGO = require('../../../assets/images/icon.png');

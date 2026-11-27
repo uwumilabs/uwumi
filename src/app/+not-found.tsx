@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text } from 'react-native';
-import { ThemedView } from '@/components/ui-primitives';
+import { ThemedView } from '@/components/ui/ui-primitives';
 
 export default function NotFoundScreen() {
   return (

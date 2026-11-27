@@ -12,12 +12,12 @@ Anime, movie/TV and manga info screens: the episode list and its display modes, 
 
 | Found | Bug | Where | Found by |
 |---|---|---|---|
-| 2026-11-14 | **Share says "Watch <title> on uwumi" for manga too.** | `src/utils/share.ts:54` | `manga-info-android` (header Share on a manga) |
-| 2026-11-14 | **The episode display-mode toggle has no accessibility label or role**: an icon-only hand-rolled `Pressable`, read as nothing by TalkBack and VoiceOver. | `src/components/episode-list/EpisodeList.tsx:552-566` | `anime-info-android`, `anime-info-ios` |
-| 2026-11-14 | **The episode actions sheet's Close/Back button has no accessibility label.** | `src/components/episode-list/EpisodeActionsSheet.tsx:310-318` | `anime-info-android`, `anime-info-ios` |
-| 2026-11-14 | **Episode rows' accessibility labels contain icon-font glyphs** between the parts: "EP 1, , , , Oct 20, 1999". | `src/components/episode-list/EpisodeList.tsx:90-99` (the row aggregates Ionicons glyph text) | `anime-info-*` |
-| 2026-11-14 | **The cover preview doesn't hide the screen behind it from screen readers**: the info screen, the episode rows and the header's Share and favorite stay reachable. | `src/components/ImagePreview.tsx:47-52` | `anime-info-android` |
-| 2026-11-14 | **The hidden "Back to top" button stays in the accessibility tree** (opacity 0, `pointerEvents` none, still focusable). | `src/components/ListJumpBar.tsx:30-33` | `manga-info-android` |
+| 2026-11-14 | **Share says "Watch <title> on uwumi" for manga too.** | `src/lib/share.ts:54` | `manga-info-android` (header Share on a manga) |
+| 2026-11-14 | **The episode display-mode toggle has no accessibility label or role**: an icon-only hand-rolled `Pressable`, read as nothing by TalkBack and VoiceOver. | `src/features/info/components/EpisodeList.tsx:552-566` | `anime-info-android`, `anime-info-ios` |
+| 2026-11-14 | **The episode actions sheet's Close/Back button has no accessibility label.** | `src/features/info/components/EpisodeActionsSheet.tsx:310-318` | `anime-info-android`, `anime-info-ios` |
+| 2026-11-14 | **Episode rows' accessibility labels contain icon-font glyphs** between the parts: "EP 1, , , , Oct 20, 1999". | `src/features/info/components/EpisodeList.tsx:90-99` (the row aggregates Ionicons glyph text) | `anime-info-*` |
+| 2026-11-14 | **The cover preview doesn't hide the screen behind it from screen readers**: the info screen, the episode rows and the header's Share and favorite stay reachable. | `src/components/ui/ImagePreview.tsx:47-52` | `anime-info-android` |
+| 2026-11-14 | **The hidden "Back to top" button stays in the accessibility tree** (opacity 0, `pointerEvents` none, still focusable). | `src/components/ui/ListJumpBar.tsx:30-33` | `manga-info-android` |
 
 ## Quirks
 

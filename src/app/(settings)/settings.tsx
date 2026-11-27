@@ -3,7 +3,7 @@ import { SETTINGS_SCREENS, type SettingsScreen } from '@/utils/routes';
 import { ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { List as NativeList } from '@/components/native/list/List';
-import { ThemedView } from '@/components/ui-primitives';
+import { ThemedView } from '@/components/ui/ui-primitives';
 
 const Settings = () => {
   const router = useRouter();

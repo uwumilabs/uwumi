@@ -1,7 +1,7 @@
 // Shared by List.android/ios; it can't live in List.tsx, which those files would resolve back to themselves
 import React from 'react';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import type { IoniconProps } from '../../Icons';
+import type { IoniconProps } from '@/components/ui/Icons';
 
 export interface ListItemProps {
   title: string;

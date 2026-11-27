@@ -1,13 +1,13 @@
-import { InfoHeader, InfoRecommendations } from '@/components/info/InfoHeader';
-import { InfoTopBar } from '@/components/info/InfoTopBar';
+import { InfoHeader, InfoRecommendations } from '@/features/info/components/InfoHeader';
+import { InfoTopBar } from '@/features/info/components/InfoTopBar';
 import { useShowParams } from '@/utils/routes';
-import { EpisodeList } from '@/components/episode-list/EpisodeList';
-import { ThemedView } from '@/components/ui-primitives';
+import { EpisodeList } from '@/features/info/components/EpisodeList';
+import { ThemedView } from '@/components/ui/ui-primitives';
 import React from 'react';
 import { MediaType } from '@/constants/types';
 import { isTV } from '@/utils/tv';
-import Chapters from '@/components/info/Chapters';
-import { usePageScroll } from '@/components/info/pageScroll';
+import Chapters from '@/features/info/components/Chapters';
+import { usePageScroll } from '@/features/info/hooks/pageScroll';
 
 const Info = () => {
   const { mediaType } = useShowParams();

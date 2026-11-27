@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { themes } from '@/themes/theme';
-import { isDarkTheme, usePureBlackBackground, useThemeStore } from './stores/useThemeStore';
+import { isDarkTheme, usePureBlackBackground, useThemeStore } from '@/stores/useThemeStore';
 
 const AMOLED_SURFACE = '#0c0c0c';
 

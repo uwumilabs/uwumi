@@ -1,17 +1,17 @@
 import React, { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSearchRouteParams } from '@/utils/routes';
-import { SearchField } from '@/components/heroui';
-import { Button } from '@/components/Button';
-import { CardList } from '@/components/CardList';
-import { HUXStack, HUYStack, ThemedView } from '@/components/ui-primitives';
-import { IoniconsIcon } from '@/components/Icons';
+import { SearchField } from '@/components/ui/heroui';
+import { Button } from '@/components/ui/Button';
+import { CardList } from '@/components/media/CardList';
+import { HUXStack, HUYStack, ThemedView } from '@/components/ui/ui-primitives';
+import { IoniconsIcon } from '@/components/ui/Icons';
 import { List as NativeList } from '@/components/native/list/List';
 import { mediaTypeLabel } from '@/utils/media';
 import { isTV } from '@/utils/tv';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useRecentSearchesStore } from '@/hooks/stores/useRecentSearchesStore';
+import { useRecentSearchesStore } from '@/stores/useRecentSearchesStore';
 
 const DEBOUNCE_MS = 400;
 const MIN_QUERY_LENGTH = 2;

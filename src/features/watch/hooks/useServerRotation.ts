@@ -1,0 +1,156 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
+import type { IEpisodeServer } from 'react-native-consumet';
+import { NoSourcesError, useEpisodeServers, useEpisodeSources, type EpisodeTarget } from '@/api/watchQueries';
+import { lastServerKey, useLastServerStore } from '@/stores/useLastServerStore';
+
+/** Why a server was skipped. */
+export type ServerFailure = 'unavailable' | 'no-video' | 'playback';
+
+/** One try of one server. Results from any other try are ignored, so a late error can't skip the next server. */
+interface ServerAttempt {
+  key: string;
+  tries: number;
+  server: string;
+  reloads: number;
+}
+
+interface RotationState {
+  key: string;
+  failed: Record<string, ServerFailure>;
+  manual: string | null;
+  // Bumped by a pick or "try again", so a server tried before fetches fresh instead of reusing its failed query
+  tries: number;
+  reloads: number;
+}
+
+const initialState = (key: string): RotationState => ({ key, failed: {}, manual: null, tries: 0, reloads: 0 });
+
+const isCurrent = (state: RotationState, attempt: ServerAttempt) =>
+  state.key === attempt.key &&
+  state.tries === attempt.tries &&
+  state.reloads === attempt.reloads &&
+  !state.failed[attempt.server];
+
+/**
+ * Picks the server to play and moves on when one fails: a picked server first, then the last one that played, then
+ * the provider's order. `key` names the episode, provider and dub setting; a new key starts over.
+ */
+function useServerRotation(key: string, servers: IEpisodeServer[], remembered: string | undefined) {
+  const [stored, setState] = useState(() => initialState(key));
+  // Reset while rendering, so a new episode never renders with the last one's failures
+  let state = stored;
+  if (stored.key !== key) {
+    state = initialState(key);
+    setState(state);
+  }
+
+  const order = useMemo(() => {
+    const names = servers.map((server) => server.name);
+    const preferred = [state.manual, remembered].filter((name): name is string => !!name && names.includes(name));
+    return [...new Set([...preferred, ...names])];
+  }, [servers, state.manual, remembered]);
+
+  const serverName = order.find((name) => !state.failed[name]);
+  const server = servers.find((candidate) => candidate.name === serverName);
+  const attempt = useMemo<ServerAttempt | undefined>(
+    () => (serverName ? { key, tries: state.tries, server: serverName, reloads: state.reloads } : undefined),
+    [key, state.tries, state.reloads, serverName],
+  );
+
+  const fail = useCallback((failed: ServerAttempt, reason: ServerFailure) => {
+    setState((current) =>
+      isCurrent(current, failed)
+        ? { ...current, failed: { ...current.failed, [failed.server]: reason }, reloads: 0 }
+        : current,
+    );
+  }, []);
+  // The same server again, for a stream that played and then broke
+  const reload = useCallback((broken: ServerAttempt) => {
+    setState((current) => (isCurrent(current, broken) ? { ...current, reloads: current.reloads + 1 } : current));
+  }, []);
+  const pick = useCallback((name: string) => {
+    setState((current) => {
+      const failed = { ...current.failed };
+      delete failed[name];
+      return { ...current, failed, manual: name, tries: current.tries + 1, reloads: 0 };
+    });
+  }, []);
+  const retryAll = useCallback(() => {
+    setState((current) => ({ ...current, failed: {}, manual: null, tries: current.tries + 1, reloads: 0 }));
+  }, []);
+
+  return {
+    server,
+    attempt,
+    attemptKey: attempt ? `${key}|${attempt.tries}|${attempt.server}|${attempt.reloads}` : key,
+    order,
+    failed: state.failed,
+    exhausted: servers.length > 0 && !server,
+    switched: Object.keys(state.failed).length > 0,
+    fail,
+    reload,
+    pick,
+    retryAll,
+  };
+}
+
+const NO_SERVERS: IEpisodeServer[] = [];
+// A failure after this much playback is a broken stream rather than a bad server, so that server gets one reload
+const MID_PLAYBACK_MS = 10_000;
+
+/**
+ * Playing an episode from its provider's servers: each try of a server (an attempt) gets fresh sources and its own
+ * native player, the last server that played is tried first, and a server that fails moves on to the next. A stream
+ * that played a while and broke gets one reload. A reload or a switch picks up where playback was.
+ */
+export function useServerPlayback(target: EpisodeTarget, enabled: boolean) {
+  const serversQuery = useEpisodeServers(target, enabled);
+  const servers = serversQuery.data ?? NO_SERVERS;
+  const rememberKey = lastServerKey(target.mediaType, target.provider);
+  const remembered = useLastServerStore((state) => state.servers[rememberKey]);
+  const remember = useLastServerStore((state) => state.remember);
+  const key = useMemo(() => JSON.stringify(target), [target]);
+  const rotation = useServerRotation(key, servers, remembered);
+  const sourcesQuery = useEpisodeSources(target, rotation.server, rotation.attemptKey);
+  // Recorded while rendering: the query is keyed by the attempt, so this error is the current server's
+  if (sourcesQuery.isError && rotation.attempt && !rotation.failed[rotation.attempt.server]) {
+    rotation.fail(rotation.attempt, sourcesQuery.error instanceof NoSourcesError ? 'no-video' : 'unavailable');
+  }
+
+  const [loadedAttempt, setLoadedAttempt] = useState<string | null>(null);
+  const loaded = loadedAttempt === rotation.attemptKey;
+  const loadedAtRef = useRef(0);
+  // Where the next attempt picks up, when the one before it had been playing; for this episode only
+  const resumeRef = useRef<{ key: string; at: number } | null>(null);
+  const { attempt, attemptKey, reload, fail, pick: pickServer } = rotation;
+
+  /** Call as the attempt's video loads; returns where to resume, if this attempt took over a playing one */
+  const onLoad = useCallback(() => {
+    setLoadedAttempt(attemptKey);
+    loadedAtRef.current = Date.now();
+    if (attempt) remember(rememberKey, attempt.server);
+    const resume = resumeRef.current?.key === key ? resumeRef.current.at : undefined;
+    resumeRef.current = null;
+    return resume;
+  }, [attemptKey, attempt, remember, rememberKey, key]);
+
+  const onError = useCallback(
+    (playhead: number) => {
+      if (!attempt) return;
+      if (loaded) resumeRef.current = { key, at: playhead };
+      if (loaded && attempt.reloads === 0 && Date.now() - loadedAtRef.current > MID_PLAYBACK_MS) reload(attempt);
+      else fail(attempt, 'playback');
+    },
+    [attempt, loaded, key, reload, fail],
+  );
+
+  const pick = useCallback(
+    (name: string, playhead: number) => {
+      if (loaded) resumeRef.current = { key, at: playhead };
+      pickServer(name);
+    },
+    [loaded, key, pickServer],
+  );
+
+  return { serversQuery, servers, sources: sourcesQuery.data, rotation, loaded, onLoad, onError, pick };
+}

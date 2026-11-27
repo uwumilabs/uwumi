@@ -1,9 +1,9 @@
 // Development only (More lists it in dev builds): MMKV's keys, to inspect or wipe
 import React from 'react';
 import { ScrollView, Text } from 'react-native';
-import { ThemedView, HUYStack } from '@/components/ui-primitives';
-import { storage } from '@/hooks/stores/MMKV';
-import { Button } from '@/components/heroui';
+import { ThemedView, HUYStack } from '@/components/ui/ui-primitives';
+import { storage } from '@/lib/MMKV';
+import { Button } from '@/components/ui/heroui';
 
 const logAllKeys = () => {
   for (const key of storage.getAllKeys()) console.log(`Key: ${key}, Value: ${storage.getString(key)}`);
@@ -14,9 +14,9 @@ const deleteAllKeys = () => {
 };
 
 // Metro drops this require with the __DEV__ branch, so release bundles never include the fake downloads
-const devFixtures: typeof import('@/downloads/devFixtures') | undefined = __DEV__
+const devFixtures: typeof import('@/features/downloads/devFixtures') | undefined = __DEV__
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require('@/downloads/devFixtures')
+    require('@/features/downloads/devFixtures')
   : undefined;
 
 const Example = () => (

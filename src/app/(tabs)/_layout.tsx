@@ -3,8 +3,8 @@ import React from 'react';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { hexToRGB } from '@/utils/format';
 import { isTV } from '@/utils/tv';
-import { TVTabs } from '@/components/TVTabs';
-import { TABS } from '@/components/homeTabs';
+import { TVTabs } from '@/components/navigation/TVTabs';
+import { TABS } from '@/components/navigation/homeTabs';
 
 export const unstable_settings = {
   anchor: 'index',

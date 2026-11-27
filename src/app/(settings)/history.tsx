@@ -2,13 +2,13 @@ import React, { memo, useMemo, useState } from 'react';
 import { MEDIA_TABS } from '@/utils/media';
 import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import TVFocusWrapper from '@/components/TVFocusWrapper';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { HorizontalTabs } from '@/components/HorizontalTabs';
-import { HUXStack, HUYStack, NoResults, RippleButton, ThemedView } from '@/components/ui-primitives';
-import { Image } from '@/components/Image';
-import { IoniconsIcon } from '@/components/Icons';
-import { List } from '@/components/List';
+import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { HorizontalTabs } from '@/components/ui/HorizontalTabs';
+import { HUXStack, HUYStack, NoResults, RippleButton, ThemedView } from '@/components/ui/ui-primitives';
+import { Image } from '@/components/ui/Image';
+import { IoniconsIcon } from '@/components/ui/Icons';
+import { List } from '@/components/ui/List';
 import { Progress } from '@/components/native/progress/Progress';
 import {
   clearWatchHistory,
@@ -20,10 +20,10 @@ import {
   useEntryProgress,
   useMangaHistory,
   useWatchHistory,
-} from '@/hooks/useHistory';
-import { type ContinueWatchingEntry, useContinueWatchingStore } from '@/hooks/stores/useContinueWatchingStore';
+} from '@/features/history/hooks/useHistory';
+import { type ContinueWatchingEntry, useContinueWatchingStore } from '@/stores/useContinueWatchingStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { useMangaProgressStore } from '@/hooks/stores/useMangaProgressStore';
+import { useMangaProgressStore } from '@/stores/useMangaProgressStore';
 import { MediaType } from '@/constants/types';
 
 type Row<T> = { type: 'day'; key: string; label: string } | { type: 'entry'; key: string; entry: T };

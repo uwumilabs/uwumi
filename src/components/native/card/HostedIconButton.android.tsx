@@ -3,8 +3,8 @@ import { IconButton, RNHostView } from '@expo/ui/jetpack-compose';
 import { testID as testTag } from '@expo/ui/jetpack-compose/modifiers';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { isTV } from '@/utils/tv';
-import { Button } from '../../Button';
-import { IoniconsIcon } from '../../Icons';
+import { Button } from '@/components/ui/Button';
+import { IoniconsIcon } from '@/components/ui/Icons';
 import { HostedIcon, type HostedIconButtonProps } from './card';
 
 // Compose's buttons show TV focus only as a faint circle, so TV gets the app's Button with its focus ring

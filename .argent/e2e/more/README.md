@@ -19,7 +19,7 @@ Both platforms have each flow, passing twice in a row on 2026-11-14, except `tog
 | 2026-11-14 | **More's switches have no accessibility label on iOS**: VoiceOver reads only "0" or "1". | `src/components/native/list/List.ios.tsx` (the `Toggle` in `Item`'s toggle branch) | `toggles-ios` |
 | 2026-11-14 | **Turning Incognito on while on More leaves a status-bar-tall gap above More's content** on iOS, until you leave More and come back. | `src/app/_layout.tsx:63-85` (`IncognitoFrame`: a stale top inset) | `toggles-ios` |
 | 2026-11-14 | **The incognito banner has no testID**, so tests can only find it by its exact text, which More's row title shares on Android. | `src/app/_layout.tsx:72-81` | `toggles-*` |
-| 2026-11-14 | **HorizontalTabs' tabs aren't exposed as tabs and have no selected state** (History, Favorites, Statistics, Extensions). | `src/components/HorizontalTabs.tsx:24-31` | `history-ios` |
+| 2026-11-14 | **HorizontalTabs' tabs aren't exposed as tabs and have no selected state** (History, Favorites, Statistics, Extensions). | `src/components/ui/HorizontalTabs.tsx:24-31` | `history-ios` |
 
 ## Quirks
 

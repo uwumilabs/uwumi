@@ -2,17 +2,17 @@ import React from 'react';
 import { RefreshControl, ScrollView, Share, Text } from 'react-native';
 import * as Application from 'expo-application';
 import { reloadApp } from 'react-native-nitro-ota';
-import { Chip } from '@/components/heroui';
-import { Button } from '@/components/Button';
-import { HUXStack, HUYStack, ThemedView } from '@/components/ui-primitives';
-import { Image } from '@/components/Image';
-import { IoniconProps, IoniconsIcon } from '@/components/Icons';
+import { Chip } from '@/components/ui/heroui';
+import { Button } from '@/components/ui/Button';
+import { HUXStack, HUYStack, ThemedView } from '@/components/ui/ui-primitives';
+import { Image } from '@/components/ui/Image';
+import { IoniconProps, IoniconsIcon } from '@/components/ui/Icons';
 import { List as NativeList } from '@/components/native/list/List';
-import { APP_VERSION, isPreRelease, useUpdateChecker } from '@/hooks/useUpdateChecker';
-import { pendingOtaVersion, runningOtaVersion, useCanRestartForUpdate } from '@/hooks/useOtaUpdates';
-import { useOtaUpdateStore } from '@/hooks/stores/useOtaUpdateStore';
+import { APP_VERSION, isPreRelease, useUpdateChecker } from '@/features/updates/hooks/useUpdateChecker';
+import { pendingOtaVersion, runningOtaVersion, useCanRestartForUpdate } from '@/features/updates/hooks/useOtaUpdates';
+import { useOtaUpdateStore } from '@/features/updates/stores/useOtaUpdateStore';
 import { EXTERNAL_LINKS, DASH_HOST } from '@/constants/config';
-import { openBrowser } from '@/utils/share';
+import { openBrowser } from '@/lib/share';
 
 const COMMUNITY_LINKS: { label: string; description: string; icon: IoniconProps['name']; url: string }[] = [
   {

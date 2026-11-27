@@ -3,30 +3,30 @@ import { useWindowDimensions, View } from 'react-native';
 import { BufferingStrategyType, OnLoadData, TextTrackType } from 'react-native-video';
 import { MediaType, SubtitleTrack } from '@/constants/types';
 import { IAnimeInfo } from 'react-native-consumet';
-import { HUXStack, ThemedView } from '@/components/ui-primitives';
-import { MaterialIconsIcon } from '@/components/Icons';
-import { PlayerOverlay, SkipSlot, type UpNext } from '@/components/watch/PlayerOverlay';
-import { PlayerCastButton, useCastPlayback } from '@/components/watch/Cast';
-import { EpisodesPanel } from '@/components/watch/EpisodesPanel';
+import { HUXStack, ThemedView } from '@/components/ui/ui-primitives';
+import { MaterialIconsIcon } from '@/components/ui/Icons';
+import { PlayerOverlay, SkipSlot, type UpNext } from '@/features/watch/components/PlayerOverlay';
+import { PlayerCastButton, useCastPlayback } from '@/features/watch/components/Cast';
+import { EpisodesPanel } from '@/features/watch/components/EpisodesPanel';
 import {
   AddSubtitlesItem,
   AddSubtitlesViews,
   type SubtitleLanguage,
   type SubtitleSearchResult,
-} from '@/components/watch/AddSubtitles';
+} from '@/features/watch/components/AddSubtitles';
 import { isSubtitleFile, subtitleFormat, SUBTITLE_FILE_TYPES } from '@/utils/subtitles';
 import {
   ServerStatusScreen,
   ServerLoadingOverlay,
   type ServerChip,
   type ServerPhase,
-} from '@/components/watch/ServerStatus';
-import { ServerMenuItem, ServerMenuView } from '@/components/watch/ServerMenu';
-import { SubtitleStyleItem, SubtitleStyleViews } from '@/components/watch/SubtitleStyleMenu';
-import ProviderSelection from '@/components/watch/ProviderSelection';
+} from '@/features/watch/components/ServerStatus';
+import { ServerMenuItem, ServerMenuView } from '@/features/watch/components/ServerMenu';
+import { SubtitleStyleItem, SubtitleStyleViews } from '@/features/watch/components/SubtitleStyleMenu';
+import ProviderSelection from '@/features/watch/components/ProviderSelection';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useNavigation, useRouter } from 'expo-router';
-import { useNowPlayingStore } from '@/hooks/stores/useEpisodesStore';
+import { useNowPlayingStore } from '@/stores/useEpisodesStore';
 import {
   episodeLabel,
   episodeNumber as numberOf,
@@ -43,19 +43,19 @@ import {
   useExternalSubtitles,
   externalSubtitlesQuery,
   canSearchExternalSubtitles,
-} from '@/hooks/queries/watchQueries';
-import { isWatchedPercent, resumeAt, useWatchProgressStore } from '@/hooks/stores/useWatchProgressStore';
-import { useServerPlayback } from '@/hooks/useServerRotation';
+} from '@/api/watchQueries';
+import { isWatchedPercent, resumeAt, useWatchProgressStore } from '@/stores/useWatchProgressStore';
+import { useServerPlayback } from '@/features/watch/hooks/useServerRotation';
 import { useBackHandler } from '@/hooks/useBackHandler';
-import { useMediaInfo } from '@/hooks/queries/infoQueries';
-import { useContinueWatchingStore } from '@/hooks/stores/useContinueWatchingStore';
-import { useExternalSubtitleStore } from '@/hooks/stores/useExternalSubtitleStore';
-import { usePlayerSettingsStore } from '@/hooks/stores/usePlayerSettingsStore';
-import { useDownloadedFileUri, useDownloadedThumbnailsUri } from '@/downloads/useDownloadStore';
-import { useSeekPreviewStore } from '@/hooks/stores/useSeekPreviewStore';
-import { useToast } from '@/components/heroui';
+import { useMediaInfo } from '@/api/infoQueries';
+import { useContinueWatchingStore } from '@/stores/useContinueWatchingStore';
+import { useExternalSubtitleStore } from '@/stores/useExternalSubtitleStore';
+import { usePlayerSettingsStore } from '@/stores/usePlayerSettingsStore';
+import { useDownloadedFileUri, useDownloadedThumbnailsUri } from '@/features/downloads/stores/useDownloadStore';
+import { useSeekPreviewStore } from '@/features/watch/stores/useSeekPreviewStore';
+import { useToast } from '@/components/ui/heroui';
 import * as DocumentPicker from 'expo-document-picker';
-import { useActiveProvider, useProviderName, useProviderSelectionStore } from '@/hooks/stores/useProviderStore';
+import { useActiveProvider, useProviderName, useProviderSelectionStore } from '@/stores/useProviderStore';
 import { isTV } from '@/utils/tv';
 import { PerfProfiler, PerfRun } from '@/perf/perfHarness';
 import {

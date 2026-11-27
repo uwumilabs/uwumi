@@ -1,15 +1,11 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { CaptionsPreview, useVideoSelector } from 'react-native-video-toolkit';
-import { Button } from '@/components/Button';
-import { ChoiceRow, ChoiceRowHost } from '@/components/ChoiceRow';
+import { Button } from '@/components/ui/Button';
+import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { List as NativeList } from '@/components/native/list/List';
-import { SectionTitle, ThemedView } from '@/components/ui-primitives';
-import {
-  resetSubtitleStyle,
-  useIsDefaultSubtitleStyle,
-  useSubtitleSetting,
-} from '@/hooks/stores/usePlayerSettingsStore';
+import { SectionTitle, ThemedView } from '@/components/ui/ui-primitives';
+import { resetSubtitleStyle, useIsDefaultSubtitleStyle, useSubtitleSetting } from '@/stores/usePlayerSettingsStore';
 import {
   SUBTITLE_STYLE_ROWS,
   SUBTITLE_STYLE_SECTIONS,

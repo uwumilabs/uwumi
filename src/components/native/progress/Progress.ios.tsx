@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { cn } from '../../heroui';
+import { cn } from '@/components/ui/heroui';
 import { Host, ProgressView } from '@expo/ui/swift-ui';
 import { background, controlSize, progressViewStyle, shapes, tint } from '@expo/ui/swift-ui/modifiers';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';

@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import { useShowParams } from '@/utils/routes';
 import { MediaType } from '@/constants/types';
-import { useActiveProvider } from '@/hooks/stores/useProviderStore';
-import { useAnimeEpisodes, useMoviesEpisodes } from '@/hooks/queries/infoQueries';
-import { useSeasonStore } from './stores/useEpisodesStore';
+import { useActiveProvider } from '@/stores/useProviderStore';
+import { useAnimeEpisodes, useMoviesEpisodes } from '@/api/infoQueries';
+import { useSeasonStore } from '@/stores/useEpisodesStore';
 import type { EpisodeContext, EpisodeItem } from '@/utils/episodes';
 
 /**

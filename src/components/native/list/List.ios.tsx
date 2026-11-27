@@ -15,10 +15,10 @@ import {
   accessibilityLabel,
 } from '@expo/ui/swift-ui/modifiers';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { toggleModifiers } from '../switch/Switch.ios';
-import { HostedIcon, INSET, listItems } from '../card/card';
-import { HostedIconButton } from '../card/HostedIconButton';
-import { NativeCard } from '../card/NativeCard';
+import { toggleModifiers } from '@/components/native/switch/Switch.ios';
+import { HostedIcon, INSET, listItems } from '@/components/native/card/card';
+import { HostedIconButton } from '@/components/native/card/HostedIconButton';
+import { NativeCard } from '@/components/native/card/NativeCard';
 import { createTrailing, FlatListContext, type ListItemProps, type ListProps } from './shared';
 
 const Trailing = createTrailing({

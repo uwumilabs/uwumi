@@ -17,7 +17,7 @@ Both phone platforms have each flow (`<flow>-android.yaml`, `<flow>-ios.yaml`), 
 | Found | Bug | Where | Found by |
 |---|---|---|---|
 | 2026-11-14 | **The search screen has no way back on iOS** except the edge swipe: no header and no back button. | `src/app/_layout.tsx:183` (`search/[mediaType]` takes the stack's `headerShown: false`), `src/app/search/[mediaType].tsx:59-76` | `search-ios` |
-| 2026-11-14 | **Icon-font glyphs leak into accessibility labels**: "See more, ", ", Trailer", ", Webview". Screen readers read the private-use glyphs. | e.g. `src/components/MediaCarousel.tsx:87` (`feed-see-more`) | `browse-android` |
+| 2026-11-14 | **Icon-font glyphs leak into accessibility labels**: "See more, ", ", Trailer", ", Webview". Screen readers read the private-use glyphs. | e.g. `src/components/media/MediaCarousel.tsx:87` (`feed-see-more`) | `browse-android` |
 
 ## Quirks
 

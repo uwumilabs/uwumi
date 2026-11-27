@@ -1,10 +1,10 @@
-import { ThemedView, NoResults } from '@/components/ui-primitives';
-import { CardList } from '@/components/CardList';
-import { HorizontalTabs } from '@/components/HorizontalTabs';
+import { ThemedView, NoResults } from '@/components/ui/ui-primitives';
+import { CardList } from '@/components/media/CardList';
+import { HorizontalTabs } from '@/components/ui/HorizontalTabs';
 import { MediaType } from '@/constants/types';
-import { useDownloadedOnlyFilter } from '@/downloads/useDownloadStore';
-import { useFavoriteStore } from '@/hooks/stores/useFavoriteStore';
-import { useUnwatchedCounts } from '@/hooks/queries/favoriteQueries';
+import { useDownloadedOnlyFilter } from '@/features/downloads/stores/useDownloadStore';
+import { useFavoriteStore } from '@/stores/useFavoriteStore';
+import { useUnwatchedCounts } from '@/api/favoriteQueries';
 import { infoTitle, MEDIA_TABS } from '@/utils/media';
 import React from 'react';
 import { View } from 'react-native';

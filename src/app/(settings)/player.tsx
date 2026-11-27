@@ -1,13 +1,13 @@
 import React from 'react';
 import { ScrollView } from 'react-native';
-import { choiceLabel, type ChoiceOption } from '@/components/ChoiceDialog';
-import { ChoiceRow, ChoiceRowHost } from '@/components/ChoiceRow';
+import { choiceLabel, type ChoiceOption } from '@/components/ui/ChoiceDialog';
+import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { List as NativeList } from '@/components/native/list/List';
-import { SectionTitle, ThemedView } from '@/components/ui-primitives';
+import { SectionTitle, ThemedView } from '@/components/ui/ui-primitives';
 import { SUBTITLE_LANGUAGES } from '@/constants/config';
 import { isTV } from '@/utils/tv';
-import { PLAYBACK_RATES, usePlayerSettingsStore, useSubtitleStyle } from '@/hooks/stores/usePlayerSettingsStore';
-import { useExternalSubtitleStore } from '@/hooks/stores/useExternalSubtitleStore';
+import { PLAYBACK_RATES, usePlayerSettingsStore, useSubtitleStyle } from '@/stores/usePlayerSettingsStore';
+import { useExternalSubtitleStore } from '@/stores/useExternalSubtitleStore';
 import { subtitleStyleSummary } from '@/utils/subtitleStyle';
 import { SETTINGS_SCREENS } from '@/utils/routes';
 import { useRouter } from 'expo-router';

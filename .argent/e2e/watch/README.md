@@ -15,7 +15,7 @@ The player: an episode from anime info, playback, the controls, the settings men
 |---|---|---|---|
 | 2026-11-14 | **The player's settings menu shows the raw view id as a title** ("PlaybackRate"), and its Back and Close buttons have no accessibility labels. | react-native-video-toolkit (Menu), not uwumi's `src/` | `anime-watch-android`, `anime-watch-ios` |
 | 2026-11-14 | **The hidden up-next card and the hidden controls stay in the accessibility tree** from the first second of an episode ("UP NEXT … Playing in 5s"). | react-native-video-toolkit (UpNext, controls) | `anime-watch-android` |
-| 2026-11-14 | On Android TV the player sometimes has no focus, and Back in a settings submenu closes the whole menu: see `../tv/README.md`. | toolkit `src/tv/TVPlayerFocus.tsx`; `src/components/watch/AppVideoProvider.tsx:12-18` | TV pass |
+| 2026-11-14 | On Android TV the player sometimes has no focus, and Back in a settings submenu closes the whole menu: see `../tv/README.md`. | toolkit `src/tv/TVPlayerFocus.tsx`; `src/features/watch/components/AppVideoProvider.tsx:12-18` | TV pass |
 
 ## Quirks
 
