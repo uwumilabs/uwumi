@@ -1,7 +1,7 @@
 import '../../global.css';
 import '@/bootstrap';
 import { SETTINGS_SCREENS } from '@/utils/routes';
-import { useFinishLaunchAnimation } from '@/modules/launchAnimation';
+import { useFinishLaunchAnimation } from '@/modules/launch-animation/launchAnimation';
 import { useHomeFeedSettled } from '@/hooks/queries/mediaQueries';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';

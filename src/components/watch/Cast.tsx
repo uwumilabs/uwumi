@@ -10,8 +10,8 @@ import { useToast } from '@/components/heroui';
 import { MaterialIconsIcon } from '@/components/Icons';
 import type { SubtitleTrack } from '@/constants/types';
 import { useThemeStore } from '@/hooks/stores/useThemeStore';
-import { themeCastDialog } from '@/modules/castDialog';
-import { castProxyModule, castUrl } from '@/modules/castProxy';
+import { themeCastDialog } from '@/modules/cast-dialog/castDialog';
+import { castProxyModule, castUrl } from '@/modules/cast-proxy/castProxy';
 import { isTV } from '@/utils/tv';
 
 type MediaTrack = NonNullable<NonNullable<MediaLoadRequest['mediaInfo']>['mediaTracks']>[number];

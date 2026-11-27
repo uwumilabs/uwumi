@@ -4,7 +4,7 @@ const { withDangerousMod } = require('@expo/config-plugins');
 
 // Google's Cast dialogs (androidx.mediarouter) take their colours from the style in the activity theme's
 // mediaRouteTheme, and a style can't be built at runtime. So this writes one per uwumi theme, from
-// src/themes/theme.ts, and src/modules/CastDialogModule.kt applies the current theme's before the dialog opens.
+// src/themes/theme.ts, and src/modules/cast-dialog/CastDialogModule.kt applies the current theme's before the dialog opens.
 // Themes added after a build fall back to the last style applied.
 
 const BACKGROUND = `<?xml version="1.0" encoding="utf-8"?>
@@ -22,7 +22,7 @@ const readThemes = (projectRoot) => {
       if (!value) throw new Error(`withCastDialogTheme: theme ${name} has no hex ${key}`);
       return value;
     };
-    // The same colours as castDialogColors in src/modules/castDialog.ts, which iOS uses
+    // The same colours as castDialogColors in src/modules/cast-dialog/castDialog.ts, which iOS uses
     return {
       name: name.replace(/-/g, '_'),
       dark: name.endsWith('-dark'),

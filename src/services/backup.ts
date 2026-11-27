@@ -17,7 +17,7 @@ import { useProviderStore } from '@/hooks/stores/useProviderStore';
 import { UWUMI_DIR, ensureDirectory } from '@/utils/files';
 import { MediaType } from '@/constants/types';
 import type { ThemeName } from '@/themes/theme';
-import { backupFolderModule } from '@/modules/backupFolder';
+import { backupFolderModule } from '@/modules/backup-folder/backupFolder';
 
 const FORMAT = 1;
 export const AUTO_PREFIX = 'uwumi_auto_';

@@ -1,6 +1,6 @@
 import type { Directory } from 'expo-file-system';
 import { DOWNLOADS_DIR, ensureDirectory, fsDirectory, fsFile } from '@/utils/files';
-import { excludeFromBackup } from '@/modules/excludeFromBackup';
+import { excludeFromBackup } from '@/modules/exclude-from-backup/excludeFromBackup';
 
 /** Downloads store their file relative to the downloads folder, which iOS moves with the app container */
 export const resolveOutputFile = (file: string) => (file.startsWith('/') ? file : `${DOWNLOADS_DIR}/${file}`);

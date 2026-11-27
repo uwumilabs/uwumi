@@ -4,7 +4,7 @@ import { BottomSheet as NativeBottomSheet, RNHostView, type SnapPoint } from '@e
 import { LayoutAnimationConfig } from 'react-native-reanimated';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { isTV } from '@/utils/tv';
-import { SheetWidthLimit } from '@/modules/sheetWidth';
+import { SheetWidthLimit } from '@/modules/sheet-width/sheetWidth';
 import { sheetContentLayout, sheetPlatformProps } from './sheetPlatform';
 
 const SHEET_MAX_WIDTH = 640;

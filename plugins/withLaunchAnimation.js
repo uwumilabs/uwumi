@@ -10,8 +10,8 @@ const {
 } = require('@expo/config-plugins');
 const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode');
 
-// The launch animation plays natively from the first frame (src/modules/LaunchAnimationModule.kt and .swift) instead
-// of once the JS bundle has loaded. This bundles the Lottie file with each app, parses it as Android's process starts
+// The launch animation plays natively from the first frame (src/modules/launch-animation) instead of once the JS
+// bundle has loaded. This bundles the Lottie file with each app, parses it as Android's process starts
 // (MainApplication) and shows the animation as MainActivity and the iOS scene start. The Lottie libraries come with
 // lottie-react-native, which the app no longer imports from JS.
 const ANIMATION = 'assets/animations/uwumi-splash.json';
