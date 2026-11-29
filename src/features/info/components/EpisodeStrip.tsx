@@ -66,7 +66,10 @@ const RangeChips = ({
 export interface EpisodeStripProps {
   tab: 'episodes' | 'about';
   onTabChange: (tab: 'episodes' | 'about') => void;
+  /** The episodes listed (a show's season) */
   episodes: EpisodeItem[];
+  /** Every episode of the show, for the tab's count; the listed ones by default */
+  total?: number;
   /** The episode controls under the tabs, on the Episodes tab */
   controls?: {
     query: string;
@@ -79,6 +82,10 @@ export interface EpisodeStripProps {
     /** Where the episodes come from, at the end of the "watched" line */
     source: ReactNode;
     seasons?: { label: string; selected: boolean; onPress: () => void }[];
+    /** Before the watched count: when the season aired ("2012–2013") */
+    period?: string;
+    /** The search and filter row; a show's seasons are short enough to scroll */
+    searchable: boolean;
     ranges: EpisodeRange[];
     rangeIndex: number;
     onPickRange: (range: EpisodeRange) => void;
@@ -89,7 +96,8 @@ export interface EpisodeStripProps {
  * The tabs, then on the Episodes tab the search and filter, the watched count and source, and the season and range
  * chips: in the list under the header, and pinned under the bar once the page scrolls past it
  */
-export const EpisodeStrip = ({ tab, onTabChange, episodes, controls }: EpisodeStripProps) => {
+export const EpisodeStrip = ({ tab, onTabChange, episodes, total, controls }: EpisodeStripProps) => {
+  const count = total ?? episodes.length;
   const theme = useCurrentTheme();
   return (
     <View style={{ backgroundColor: theme.screenBackground }}>
@@ -101,7 +109,7 @@ export const EpisodeStrip = ({ tab, onTabChange, episodes, controls }: EpisodeSt
             {
               key: 'episodes',
               label: 'Episodes',
-              badge: episodes.length ? episodes.length.toLocaleString() : undefined,
+              badge: count ? count.toLocaleString() : undefined,
             },
             { key: 'about', label: 'About' },
           ]}
@@ -111,41 +119,6 @@ export const EpisodeStrip = ({ tab, onTabChange, episodes, controls }: EpisodeSt
       </View>
       {controls && (
         <HUYStack className="gap-2 pb-2 pt-2.5">
-          <HUXStack className="gap-2 px-4">
-            <SearchField value={controls.query} onChange={controls.onQueryChange} className="flex-1">
-              <SearchField.Group>
-                <SearchField.SearchIcon />
-                <SearchField.Input
-                  testID="episode-search"
-                  placeholder="Episode number or title"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="go"
-                  onSubmitEditing={controls.onQuerySubmit}
-                />
-                <SearchField.ClearButton />
-              </SearchField.Group>
-            </SearchField>
-            <Button
-              testID="episode-filter"
-              isIconOnly
-              variant="secondary"
-              // The search field's size, corners and fill, so the two read as one row
-              className="size-12 rounded-field bg-field"
-              accessibilityLabel={controls.filtersActive ? 'Filters, some on' : 'Filters'}
-              onPress={controls.onOpenFilters}>
-              <IoniconsIcon name="filter" size={20} color={theme.foreground} />
-              {controls.filtersActive && <View className="absolute right-2 top-2 size-2 rounded-full bg-accent" />}
-            </Button>
-          </HUXStack>
-          <HUXStack className="min-h-7 items-center justify-between pl-4 pr-1">
-            <Text className="text-[13px] text-subtle" style={{ fontVariant: ['tabular-nums'] }}>
-              {episodes.length
-                ? `${controls.watched.toLocaleString()} of ${episodes.length.toLocaleString()} watched`
-                : ''}
-            </Text>
-            {controls.source}
-          </HUXStack>
           {!!controls.seasons?.length && (
             <ScrollView
               horizontal
@@ -168,6 +141,48 @@ export const EpisodeStrip = ({ tab, onTabChange, episodes, controls }: EpisodeSt
               ))}
             </ScrollView>
           )}
+          {controls.searchable && (
+            <HUXStack className="gap-2 px-4">
+              <SearchField value={controls.query} onChange={controls.onQueryChange} className="flex-1">
+                <SearchField.Group>
+                  <SearchField.SearchIcon />
+                  <SearchField.Input
+                    testID="episode-search"
+                    placeholder="Episode number or title"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="go"
+                    onSubmitEditing={controls.onQuerySubmit}
+                  />
+                  <SearchField.ClearButton />
+                </SearchField.Group>
+              </SearchField>
+              <Button
+                testID="episode-filter"
+                isIconOnly
+                variant="secondary"
+                // The search field's size, corners and fill, so the two read as one row
+                className="size-12 rounded-field bg-field"
+                accessibilityLabel={controls.filtersActive ? 'Filters, some on' : 'Filters'}
+                onPress={controls.onOpenFilters}>
+                <IoniconsIcon name="filter" size={20} color={theme.foreground} />
+                {controls.filtersActive && <View className="absolute right-2 top-2 size-2 rounded-full bg-accent" />}
+              </Button>
+            </HUXStack>
+          )}
+          <HUXStack className="min-h-7 items-center justify-between pl-4 pr-1">
+            <Text className="text-[13px] text-subtle" style={{ fontVariant: ['tabular-nums'] }}>
+              {episodes.length
+                ? [
+                    controls.period,
+                    `${controls.watched.toLocaleString()} of ${episodes.length.toLocaleString()} watched`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : ''}
+            </Text>
+            {controls.source}
+          </HUXStack>
           {controls.ranges.length > 0 && (
             <RangeChips
               ranges={controls.ranges}

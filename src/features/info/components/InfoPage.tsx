@@ -58,6 +58,8 @@ type Row =
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as unknown as typeof FlashList;
 
 const NO_RANGES: EpisodeRange[] = [];
+// Lists longer than this get the search field (a show's season is short enough to scroll)
+const SEARCH_MIN = 30;
 // Lists this long get the fast-scroll thumb
 const SCRUBBER_MIN = 50;
 const airingFormat = new Intl.DateTimeFormat(undefined, {
@@ -143,6 +145,19 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const showDuration = data?.duration ? Number(data.duration) : undefined;
   const hasSeasons = !!movieSeasons && !isMovie && movieSeasons.length > 1;
   const shownEpisodes = useShownEpisodes(episodes, query);
+  // A show counts every season's episodes; its strip says when the season shown aired
+  const totalEpisodes = hasSeasons
+    ? movieSeasons!.reduce((sum, season) => sum + (season.episodes?.length ?? 0), 0)
+    : undefined;
+  const seasonPeriod = useMemo(() => {
+    if (!hasSeasons) return undefined;
+    const years = episodes
+      .map((episode) => (episode.releaseDate ? new Date(episode.releaseDate).getFullYear() : NaN))
+      .filter((year) => !Number.isNaN(year));
+    if (!years.length) return undefined;
+    const [first, last] = [Math.min(...years), Math.max(...years)];
+    return first === last ? String(first) : `${first}–${last}`;
+  }, [hasSeasons, episodes]);
   const listsAll = shownEpisodes.length === episodes.length && order === 'oldest';
 
   // Every range, for the "Go to episode" sheet; the strip's chips only while the list shows every episode in order
@@ -325,6 +340,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
       tab={tab}
       onTabChange={changeTab}
       episodes={episodes}
+      total={totalEpisodes}
       controls={
         tab === 'episodes'
           ? {
@@ -335,6 +351,8 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
               onOpenFilters: () => setFiltersOpen(true),
               watched,
               source,
+              searchable: episodes.length > SEARCH_MIN,
+              period: seasonPeriod,
               seasons: hasSeasons
                 ? movieSeasons!.map((season, index) => ({
                     label: `${index === activeSeason ? 'Season ' : 'S'}${index + 1}${season.episodes?.length ? ` · ${season.episodes.length}` : ''}`,

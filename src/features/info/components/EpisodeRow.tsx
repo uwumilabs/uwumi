@@ -278,7 +278,8 @@ export const EpisodeRow = memo(
               {thumbnails && minutesLeft ? <Text className="text-xs text-muted">{minutesLeft} min left</Text> : null}
             </HUYStack>
           </HUXStack>
-          {!selecting && (
+          {/* The next episode's row with a still says "Up next" already, and plays on a tap */}
+          {!selecting && !(thumbnails && highlighted) && (
             <View className="w-10 items-center">
               <RowStatus
                 uniqueId={uniqueId}
