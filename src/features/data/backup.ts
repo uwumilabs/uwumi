@@ -18,6 +18,7 @@ import { UWUMI_DIR, ensureDirectory } from '@/lib/files';
 import { MediaType } from '@/constants/types';
 import type { ThemeName } from '@/themes/theme';
 import { backupFolderModule } from '@/modules/backup-folder/backupFolder';
+import { useChapterFilterStore, useEpisodeFilterStore, type FilterStore } from '@/stores/useEpisodeFilterStore';
 
 const FORMAT = 1;
 export const AUTO_PREFIX = 'uwumi_auto_';
@@ -53,6 +54,11 @@ const field = <T>(read: () => T, write: (value: T) => void, check: (value: unkno
   write,
   check,
 });
+
+const listFilters = (store: FilterStore) => {
+  const { order, rows, shows } = store.getState();
+  return { order, rows, shows };
+};
 
 // Restored in this order
 const LIBRARY = {
@@ -113,6 +119,17 @@ const SETTINGS = {
     () => useExternalSubtitleStore.getState().language,
     (language) => useExternalSubtitleStore.getState().setLanguage(language),
     (value) => value === null || typeof value === 'string',
+  ),
+  // The episode and chapter lists' order, rows and each show's filters
+  episodeFilters: field(
+    () => listFilters(useEpisodeFilterStore),
+    (filters) => useEpisodeFilterStore.setState(filters),
+    isObject,
+  ),
+  chapterFilters: field(
+    () => listFilters(useChapterFilterStore),
+    (filters) => useChapterFilterStore.setState(filters),
+    isObject,
   ),
   providers: field<Partial<Record<MediaType, string>>>(
     () => useProviderStore.getState().providers,

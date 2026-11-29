@@ -18,7 +18,7 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import type { PageScroll } from '@/features/info/hooks/pageScroll';
 import { usePinnedStrip } from '@/features/info/hooks/usePinnedStrip';
-import { useChapterFilterStore, useFiltersActive } from '@/features/info/stores/useEpisodeFilterStore';
+import { useChapterFilterStore, useShowFilters } from '@/stores/useEpisodeFilterStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 import { useContinueWatchingStore } from '@/stores/useContinueWatchingStore';
@@ -213,8 +213,8 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
   const chapters = useMemo(() => data ?? [], [data]);
   const progress = useMangaProgressStore((state) => state.progress[mangaProgressKey(id, provider)]);
   const { title: mangaTitle, image: mangaImage } = useShownTitle();
-  const { unwatchedOnly: unreadOnly, order } = useChapterFilterStore();
-  const filtersActive = useFiltersActive(useChapterFilterStore);
+  const filters = useShowFilters(useChapterFilterStore, MediaType.MANGA, id);
+  const { unwatchedOnly: unreadOnly, order, active: filtersActive } = filters;
 
   const [tab, setTab] = useState<Tab>('episodes');
   const [query, setQuery] = useState('');
@@ -360,7 +360,7 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
             icon="search-outline"
             title={query ? `No chapter matches “${query}”` : 'No chapters with these filters'}>
             {filtersActive && (
-              <Button size="sm" variant="ghost" onPress={useChapterFilterStore.getState().reset}>
+              <Button size="sm" variant="ghost" onPress={filters.reset}>
                 <Button.Label className="text-accent">Clear filters</Button.Label>
               </Button>
             )}
@@ -466,7 +466,7 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
         defaultRows="compact"
         hasFiller={false}
         chapters
-        store={useChapterFilterStore}
+        filters={filters}
       />
     </>
   );

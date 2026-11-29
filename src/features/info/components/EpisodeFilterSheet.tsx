@@ -12,9 +12,8 @@ import {
   type EpisodeOrder,
   type EpisodeRows,
   type FillerFilter,
-  useEpisodeFilterStore,
-  type FilterStore,
-} from '@/features/info/stores/useEpisodeFilterStore';
+  type ShowFilterControls,
+} from '@/stores/useEpisodeFilterStore';
 import { useProviders, useProviderStore } from '@/stores/useProviderStore';
 import type { EpisodeContext } from '@/utils/episodes';
 import { isTV } from '@/utils/tv';
@@ -81,7 +80,8 @@ interface EpisodeFilterSheetProps {
   hasFiller: boolean;
   /** A manga's chapters: unread only, the order and the source */
   chapters?: boolean;
-  store?: FilterStore;
+  /** The show's filters (`useShowFilters`) */
+  filters: ShowFilterControls;
 }
 
 /** The episode list's filters, order, row style and source, in one sheet */
@@ -92,9 +92,8 @@ export const EpisodeFilterSheet = ({
   defaultRows,
   hasFiller,
   chapters = false,
-  store = useEpisodeFilterStore,
+  filters,
 }: EpisodeFilterSheetProps) => {
-  const filters = store();
   const providers = useProviders()[context.mediaType];
   const setProvider = useProviderStore((state) => state.setProvider);
   const statusOf = useSourceStatus(context);

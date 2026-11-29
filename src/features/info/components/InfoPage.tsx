@@ -15,7 +15,7 @@ import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
 import { continueLabel, useContinueTarget, useWatchedCount } from '@/features/info/hooks/useContinueTarget';
 import type { PageScroll } from '@/features/info/hooks/pageScroll';
 import { usePinnedStrip } from '@/features/info/hooks/usePinnedStrip';
-import { useEpisodeFilterStore, useEpisodeFiltersActive } from '@/features/info/stores/useEpisodeFilterStore';
+import { useEpisodeFilterStore, useShowFilters, type EpisodeFilters } from '@/stores/useEpisodeFilterStore';
 import { useEpisodeSelectionStore, useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { episodeKey } from '@/features/info/hooks/useSelectionActions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
@@ -64,8 +64,11 @@ const airingFormat = new Intl.DateTimeFormat(undefined, {
 });
 
 /** The episodes the filters leave, in the chosen order, then those matching the search */
-const useShownEpisodes = (episodes: EpisodeItem[], query: string) => {
-  const { unwatchedOnly, downloadedOnly, filler, order } = useEpisodeFilterStore();
+const useShownEpisodes = (
+  episodes: EpisodeItem[],
+  query: string,
+  { unwatchedOnly, downloadedOnly, filler, order }: EpisodeFilters,
+) => {
   // As strings, so progress saves and download ticks don't re-filter unless the answer changes
   const watchedKey = useWatchProgressStore((state) =>
     unwatchedOnly
@@ -105,9 +108,8 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const setProvider = useProviderStore((state) => state.setProvider);
   const { target, sharedKey } = useContinueTarget({ episodes, movieSeasons });
   const watched = useWatchedCount(episodes);
-  const filtersActive = useEpisodeFiltersActive();
-  const rowsSetting = useEpisodeFilterStore((state) => state.rows);
-  const order = useEpisodeFilterStore((state) => state.order);
+  const filters = useShowFilters(useEpisodeFilterStore, mediaType, nav.id);
+  const { active: filtersActive, rows: rowsSetting, order } = filters;
   const selecting = useIsSelecting();
 
   const [tab, setTab] = useState<Tab>('episodes');
@@ -133,7 +135,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const thumbnails = (rowsSetting ?? defaultRows) === 'thumbnails';
   const showDuration = data?.duration ? Number(data.duration) : undefined;
   const hasSeasons = !!movieSeasons && !isMovie && movieSeasons.length > 1;
-  const shownEpisodes = useShownEpisodes(episodes, query);
+  const shownEpisodes = useShownEpisodes(episodes, query, filters);
   // A show counts every season's episodes; its strip says when the season shown aired
   const totalEpisodes = hasSeasons
     ? movieSeasons!.reduce((sum, season) => sum + (season.episodes?.length ?? 0), 0)
@@ -400,11 +402,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
             icon="search-outline"
             title={query ? `No episode matches “${query}”` : 'No episodes with these filters'}>
             {filtersActive && (
-              <Button
-                testID="episode-filter-clear"
-                size="sm"
-                variant="ghost"
-                onPress={useEpisodeFilterStore.getState().reset}>
+              <Button testID="episode-filter-clear" size="sm" variant="ghost" onPress={filters.reset}>
                 <Button.Label className="text-accent">Clear filters</Button.Label>
               </Button>
             )}
@@ -509,6 +507,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
         context={nav}
         defaultRows={defaultRows}
         hasFiller={mediaType === MediaType.ANIME}
+        filters={filters}
       />
       <EpisodeActionsSheet
         open={sheet.open}
