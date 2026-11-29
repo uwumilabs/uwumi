@@ -45,3 +45,22 @@ const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 /** A compact date, with the year only when it isn't this one */
 export const formatShortDate = (time: number) =>
   (new Date(time).getFullYear() === new Date().getFullYear() ? thisYearDate : fullDate).format(time);
+
+/** Providers return the description as HTML (or, for some manga, keyed by language). */
+export const descriptionText = (description: unknown): string => {
+  const raw =
+    typeof description === 'string'
+      ? description
+      : description && typeof description === 'object'
+        ? String((description as Record<string, unknown>).en ?? Object.values(description)[0] ?? '')
+        : '';
+  return raw
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+};

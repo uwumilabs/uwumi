@@ -2,7 +2,7 @@ import { useInfoParams, useShowParams } from '@/utils/routes';
 import { infoTitle } from '@/utils/media';
 import { TMDB_API_KEY } from '@/constants/config';
 import { MediaType } from '@/constants/types';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IAnimeInfo, IMovieInfo, MediaFormat, META, TvType, IMetaAnimeEpisode } from 'react-native-consumet';
 import { loadAnimeProvider, loadMovieProvider } from '@/stores/useExtensionStore';
 
@@ -18,6 +18,17 @@ export const anilistInfoQuery = (mediaType: MediaType, id: string) => ({
   queryKey: [mediaType, 'info', id],
   queryFn: async () => (await new META.Anilist().fetchAnilistInfoById(id)) as unknown as IAnimeInfo,
 });
+
+/** A show's info if a screen already loaded it, without fetching */
+export const cachedMediaInfo = (
+  queryClient: QueryClient,
+  { mediaType, id, type }: { mediaType: MediaType; id: string; type?: string },
+) =>
+  queryClient.getQueryData<IAnimeInfo | IMovieInfo>(
+    mediaType === MediaType.MOVIE
+      ? tmdbInfoQuery(id, type as MediaFormat | TvType).queryKey
+      : anilistInfoQuery(mediaType, id).queryKey,
+  );
 
 /**
  * The current route's show info. The info page, its episode sheet and the watch screen all read it through the query

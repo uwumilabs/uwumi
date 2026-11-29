@@ -6,13 +6,24 @@ import { useQueryClient } from '@tanstack/react-query';
 import { SearchField } from '@/components/ui/heroui';
 import { MediaType } from '@/constants/types';
 import { mediaFeedKey, mediaFeeds } from '@/api/mediaQueries';
-import { mediaTypeLabel } from '@/utils/media';
+import { cardMeta, infoTitle, mediaTypeLabel, type MediaItem } from '@/utils/media';
+import { descriptionText } from '@/utils/format';
+import { cachedMediaInfo } from '@/api/infoQueries';
 import { isTV, tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
 import { MediaCarousel } from '@/components/media/MediaCarousel';
-import { ContinueWatchingRow, ContinueReadingRow } from '@/features/history/components/ContinueWatchingRow';
+import {
+  ContinueReadingRow,
+  ContinueWatchingRow,
+  useContinueWatchingItems,
+  type ContinueWatchingFocus,
+} from '@/features/history/components/ContinueWatchingRow';
+import { continueWatchingEpisodeLabel } from '@/features/history/hooks/useHistory';
 import { RippleButton, ThemedView } from '@/components/ui/ui-primitives';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { LazyTab } from './LazyTab';
+import { NewFromFavoritesRow } from './NewFromFavoritesRow';
+import { HomeHero } from './HomeHero';
+import { useHomeHeroStore } from '@/features/home/stores/useHomeHeroStore';
 import { PerfProfiler } from '@/perf/perfHarness';
 
 interface MediaBrowserProps {
@@ -28,6 +39,36 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
   const label = mediaTypeLabel(mediaType);
 
   const rows = useMemo(() => mediaFeeds(mediaType).map((feed) => ({ feed, title: FEED_TITLES[feed] })), [mediaType]);
+  // TV starts on the first Continue watching card when there is one, else on the first feed's
+  const hasContinueRow = useContinueWatchingItems(mediaType).length > 0;
+  const showHero = useHomeHeroStore((state) => state.show);
+
+  const heroFromCard = (kicker: string) => (item: MediaItem) =>
+    showHero(mediaType, {
+      kicker,
+      title: infoTitle(item) ?? '',
+      meta: [cardMeta(item), item.releaseDate && String(item.releaseDate).slice(0, 4)].filter(
+        (part): part is string => !!part,
+      ),
+      description: descriptionText(item.description),
+      image: (item.cover as string | undefined) || item.image,
+    });
+
+  const heroFromHistory: ContinueWatchingFocus = (entry, { isCompleted, minutesLeft }) => {
+    const info = cachedMediaInfo(queryClient, { ...entry.infoParams, mediaType: entry.mediaType });
+    showHero(mediaType, {
+      kicker: 'Continue watching',
+      title: entry.showTitle,
+      meta: isCompleted
+        ? ['Watched', 'next episode']
+        : [continueWatchingEpisodeLabel(entry), minutesLeft ? `${minutesLeft} min left` : undefined].filter(
+            (part): part is string => !!part,
+          ),
+      description: info ? descriptionText(info.description) : entry.watchParams.title,
+      image: info?.cover || entry.watchParams.poster || entry.showImage,
+      holdHint: 'Go to show, mark watched, remove',
+    });
+  };
 
   const openSearch = useCallback(() => {
     router.push(searchHref(mediaType));
@@ -39,7 +80,7 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
     setRefreshing(false);
   }, [queryClient, rows, mediaType]);
 
-  return (
+  const feed = (
     <ScrollView
       testID="home-feed"
       contentContainerClassName="gap-6 pb-32"
@@ -62,7 +103,17 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
         </RippleButton>
       </View>
 
-      {mediaType === MediaType.MANGA ? <ContinueReadingRow /> : <ContinueWatchingRow mediaType={mediaType} />}
+      {mediaType === MediaType.MANGA ? (
+        <ContinueReadingRow />
+      ) : (
+        <>
+          <ContinueWatchingRow mediaType={mediaType} onItemFocus={isTV ? heroFromHistory : undefined} />
+          <NewFromFavoritesRow
+            mediaType={mediaType}
+            onItemFocus={isTV ? heroFromCard('New from your favorites') : undefined}
+          />
+        </>
+      )}
 
       {rows.map(({ feed, title }, index) => (
         <MediaCarousel
@@ -71,10 +122,21 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
           browseTitle={`${title} ${label}`}
           feed={feed}
           mediaType={mediaType}
-          isFirstRow={index === 0}
+          isFirstRow={index === 0 && !hasContinueRow}
+          onItemFocus={isTV ? heroFromCard(title) : undefined}
         />
       ))}
     </ScrollView>
+  );
+
+  // TV: the focused card's details stay above the rows as they scroll
+  return isTV ? (
+    <View className="flex-1">
+      <HomeHero mediaType={mediaType} />
+      {feed}
+    </View>
+  ) : (
+    feed
   );
 };
 

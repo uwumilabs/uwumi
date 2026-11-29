@@ -21,7 +21,6 @@ export const MEDIA_TABS = [
   { mediaType: MediaType.MOVIE, label: 'Movies' },
 ] as const;
 
-/** A title's name, which providers give as a string or as romaji/english: romaji first, as AniList's cards show it */
 /**
  * When the next episode airs, in ms: AniList gives `airingTime` (Unix seconds), TMDB a `releaseDate` (yyyy-mm-dd).
  * Undefined when nothing is scheduled.
@@ -36,10 +35,35 @@ export const nextAiringTime = (info?: {
   return undefined;
 };
 
+/** A title's name, which providers give as a string or as romaji/english: romaji first, as AniList's cards show it */
 export const infoTitle = (info?: { title?: string | { english?: string; romaji?: string; native?: string } }) =>
   typeof info?.title === 'string'
     ? info.title
     : info?.title?.romaji || info?.title?.english || info?.title?.native || undefined;
+
+const FORMAT_LABELS: Record<string, string> = {
+  TV: 'TV',
+  TV_SHORT: 'TV short',
+  TV_SPECIAL: 'Special',
+  MOVIE: 'Movie',
+  SPECIAL: 'Special',
+  OVA: 'OVA',
+  ONA: 'ONA',
+  MUSIC: 'Music',
+  MANGA: 'Manga',
+  NOVEL: 'Novel',
+  ONE_SHOT: 'One shot',
+  [TvType.TVSERIES]: 'TV',
+  [TvType.MOVIE]: 'Movie',
+};
+
+/** A card's second line: what it is and its score out of 10 ("TV · ★ 7.9") */
+export const cardMeta = (item: { type?: string; rating?: number }) => {
+  const format = item.type ? (FORMAT_LABELS[item.type] ?? item.type) : undefined;
+  // AniList scores out of 100, TMDB out of 10
+  const score = item.rating ? (item.rating > 10 ? item.rating / 10 : item.rating).toFixed(1) : undefined;
+  return [format, score && `★ ${score}`].filter(Boolean).join(' · ');
+};
 
 /** A movie, rather than a show with episodes: a movie's one episode has no number to show */
 export const isMovieType = (type?: string) => type === MediaFormat.MOVIE || type === TvType.MOVIE;

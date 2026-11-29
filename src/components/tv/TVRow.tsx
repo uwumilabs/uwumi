@@ -49,6 +49,8 @@ interface CardRowProps<T> {
   footer?: React.ReactElement | null;
   /** In place of the cards, while they load or when they fail */
   placeholder?: React.ReactNode;
+  /** The cards are drawn: a TV card can take the focus from here on, as one that asks sooner loses it */
+  onLoad?: () => void;
 }
 
 /** A home row: its title, then the cards, scrolling sideways */
@@ -63,10 +65,11 @@ export const CardRow = <T,>({
   itemStyle,
   footer = null,
   placeholder,
+  onLoad,
 }: CardRowProps<T>) => (
   <View testID={testID} className="gap-2" scrollSnapAlign={TV_SNAP_CENTER}>
     <HUXStack className="items-center justify-between" style={{ paddingLeft: ROW.padding + 4 }}>
-      <Text className="text-foreground text-lg font-semibold">{title}</Text>
+      <Text className="text-xl font-bold text-foreground">{title}</Text>
       {action}
     </HUXStack>
     {placeholder ?? (
@@ -87,6 +90,7 @@ export const CardRow = <T,>({
             </View>
           )}
           ListFooterComponent={footer}
+          onLoad={onLoad}
         />
       </TVRow>
     )}

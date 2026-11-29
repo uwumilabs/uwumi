@@ -22,29 +22,11 @@ import { isTV } from '@/utils/tv';
 import { openBrowser } from '@/lib/share';
 import type { MediaItem } from '@/utils/media';
 import { AnimatedCountdown } from './AnimatedCountdown';
+import { descriptionText } from '@/utils/format';
 
 const DESCRIPTION_MAX_HEIGHT = 150;
 /** The artwork at the top, with the title and details over it */
 export const INFO_HERO_HEIGHT = 300;
-
-/** Providers return the description as HTML (or, for some manga, keyed by language). */
-const toPlainText = (description: unknown): string => {
-  const raw =
-    typeof description === 'string'
-      ? description
-      : description && typeof description === 'object'
-        ? String((description as Record<string, unknown>).en ?? Object.values(description)[0] ?? '')
-        : '';
-  return raw
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;/g, "'")
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-};
 
 interface InfoHeaderProps {
   /** "More like this" at the end; anime and movies show it after their episode window instead */
@@ -76,7 +58,7 @@ export const InfoHeader = ({ withRecommendations = true }: InfoHeaderProps) => {
   const currentProvider = useActiveProvider(mediaType);
   const { episodes } = useEpisodeList();
 
-  const description = useMemo(() => toPlainText(data?.description), [data?.description]);
+  const description = useMemo(() => descriptionText(data?.description), [data?.description]);
   const chips = useMemo(() => {
     const season = [data?.season, data?.releaseDate].filter(Boolean).join(' ');
     return [

@@ -1,6 +1,5 @@
 import React, { memo, useCallback, useMemo } from 'react';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from '@/components/ui/LinearGradient';
 import { AnimatedImage } from '@/components/ui/Image';
 import { MediaFeedType, MediaType } from '@/constants/types';
 import { ISearch } from 'react-native-consumet';
@@ -15,7 +14,7 @@ import { Button } from '@/components/ui/Button';
 import { useMediaFeed, useSearch } from '@/api/mediaQueries';
 import { useCardGridDimensions } from '@/hooks/useCardGridDimensions';
 import { infoHref, sharedTransitionTags } from '@/utils/routes';
-import { infoTitle, type MediaItem } from '@/utils/media';
+import { cardMeta, infoTitle, type MediaItem } from '@/utils/media';
 import { List } from '@/components/ui/List';
 import { Card, SkeletonGroup } from '@/components/ui/heroui';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
@@ -24,6 +23,8 @@ import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 export const CARD_ASPECT = isTV ? 3.2 / 2 : 3 / 2;
 export const CARD_ASPECT_CLASS = isTV ? 'aspect-[2/3.2]' : 'aspect-2/3';
 export const CARD_RADIUS = 10;
+/** The title and meta line under a poster */
+export const CARD_CAPTION_HEIGHT = 46;
 
 export interface CardListProps {
   staticData?: MediaItem[] | undefined;
@@ -45,6 +46,8 @@ export interface MediaCardProps {
   animateEntry?: boolean;
   sharedTag?: string;
   onPress?: (item: MediaItem) => void;
+  /** TV: the card took the D-pad focus */
+  onFocus?: (item: MediaItem) => void;
   badge?: number;
 }
 
@@ -101,9 +104,12 @@ const CardSkeleton = ({ isLoading, grid }: { isLoading: boolean; grid: ReturnTyp
 };
 
 export const MediaCard: React.FC<MediaCardProps> = memo(
-  ({ item, index, mediaType, isSearch, preferredFocus, animateEntry = true, sharedTag, onPress, badge }) => {
+  ({ item, index, mediaType, isSearch, preferredFocus, animateEntry = true, sharedTag, onPress, onFocus, badge }) => {
     const router = useRouter();
     const transitionTags = isSearch ? undefined : sharedTransitionTags(item.id, sharedTag);
+    const meta = cardMeta(item);
+    // AniList results carry the cover's main colour; consumet's result type leaves it out
+    const tint = 'color' in item && typeof item.color === 'string' ? item.color : undefined;
 
     const handlePress = useCallback(() => {
       onPress?.(item);
@@ -117,11 +123,14 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
         testID="media-card"
         className={isTV ? 'p-0' : 'p-0 rounded-none'}
         hasTVPreferredFocus={isTV && (preferredFocus ?? index === 0) ? true : undefined}
+        onFocus={onFocus && (() => onFocus(item))}
         onPress={handlePress}>
         <AnimatedStyledCard
           entering={animateEntry && !isSearch && index < 12 ? FadeInDown.delay(50 * index).duration(300) : undefined}
           // Height comes from the aspect ratio alone; flex-1 let FlashList's horizontal cells collapse it to 0
-          className={`w-full rounded-[10px] overflow-hidden p-0 ${CARD_ASPECT_CLASS}`}>
+          className={`w-full rounded-[10px] overflow-hidden p-0 ${CARD_ASPECT_CLASS}`}
+          // The title's own colour (AniList's) while its poster loads
+          style={tint ? { backgroundColor: tint } : undefined}>
           <Card.Body className="w-full h-full p-0 relative">
             <AnimatedImage
               source={{ uri: item.image }}
@@ -131,27 +140,27 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
               sharedTransitionTag={transitionTags?.image}
               className="absolute inset-0"
             />
-            <LinearGradient
-              className="w-full h-full absolute inset-0 z-10"
-              colors={['rgba(0,0,0,0.8)', 'transparent']}
-              start={[0, 1]}
-              end={[0, 0.3]}
-              style={{ borderRadius: CARD_RADIUS }}
-            />
-            <AnimatedStyledCardTitle
-              className="absolute bottom-0 left-0 right-0 z-20 py-2 px-2 text-sm font-medium m-0 text-white"
-              numberOfLines={2}
-              sharedTransitionTag={transitionTags?.title}
-              ellipsizeMode="tail">
-              {infoTitle(item)}
-            </AnimatedStyledCardTitle>
             {!!badge && (
-              <Text className="absolute left-2 top-2 z-20 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-black text-accent">
-                {badge}
+              <Text className="absolute left-2 top-2 z-20 rounded-md bg-success px-2 py-0.5 text-[11px] font-black text-success-foreground">
+                {`${badge} new`}
               </Text>
             )}
           </Card.Body>
         </AnimatedStyledCard>
+        <View className="gap-0.5 pt-1.5" style={{ height: CARD_CAPTION_HEIGHT }}>
+          <AnimatedStyledCardTitle
+            className="m-0 p-0 text-[15px] font-semibold text-foreground"
+            numberOfLines={1}
+            sharedTransitionTag={transitionTags?.title}
+            ellipsizeMode="tail">
+            {infoTitle(item)}
+          </AnimatedStyledCardTitle>
+          {!!meta && (
+            <Text className="text-[13px] text-muted" numberOfLines={1}>
+              {meta}
+            </Text>
+          )}
+        </View>
       </TVFocusWrapper>
     );
   },

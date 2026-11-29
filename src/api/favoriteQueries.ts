@@ -173,39 +173,46 @@ export const scheduleOf = (item: MediaItem, { anime, tv }: FavoriteSchedules): S
   return kind === 'anime' ? anime?.[String(item.id)] : kind === 'tv' ? tv[String(item.id)] : undefined;
 };
 
+const finishedCountsKey = (progresses: ReturnType<typeof useWatchProgressStore.getState>['progresses']) => {
+  const counts: Record<string, number> = {};
+  for (const [uniqueId, progress] of Object.entries(progresses)) {
+    if (!progress.isCompleted) continue;
+    const title = titleOfUniqueId(uniqueId);
+    const key =
+      title?.mediaType === MediaType.ANIME
+        ? `anime:${title.id}`
+        : title?.type === 'tv' && title.season >= 1
+          ? `tv:${title.id}`
+          : undefined;
+    if (key) counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return JSON.stringify(counts);
+};
+
 /**
  * Aniyomi's "unseen" count for the favorites grid: episodes aired so far minus the ones watched to the end, for
  * anime and TV shows. Watch progress is keyed per episode (`${anilistId}$ep=…`, `${tmdbId}-tv-s…-e…`), so the
- * finished ones are counted by that prefix. Shows with nothing left, or no count yet, are left out.
+ * finished ones are counted by that prefix. Shows with nothing left, or no count yet, are left out, and with
+ * `startedOnly` so are shows with no episode watched yet.
  */
-export const useUnwatchedCounts = (favorites: MediaItem[]) => {
+export const useUnwatchedCounts = (favorites: MediaItem[], { startedOnly = false }: { startedOnly?: boolean } = {}) => {
   const schedules = useFavoriteSchedules(favorites);
 
-  const progresses = useWatchProgressStore((state) => state.progresses);
-  const finished = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const [uniqueId, progress] of Object.entries(progresses)) {
-      if (!progress.isCompleted) continue;
-      const title = titleOfUniqueId(uniqueId);
-      const key =
-        title?.mediaType === MediaType.ANIME
-          ? `anime:${title.id}`
-          : title?.type === 'tv' && title.season >= 1
-            ? `tv:${title.id}`
-            : undefined;
-      if (key) counts[key] = (counts[key] ?? 0) + 1;
-    }
-    return counts;
-  }, [progresses]);
+  // As a string, so the progress saves while an episode plays don't re-render the screens reading it
+  const finishedKey = useWatchProgressStore((state) => finishedCountsKey(state.progresses));
+  const finished = useMemo(() => JSON.parse(finishedKey) as Record<string, number>, [finishedKey]);
 
   return useMemo(() => {
     const unwatched = new Map<MediaItem, number>();
     for (const item of favorites) {
       const aired = scheduleOf(item, schedules)?.aired;
       if (aired === undefined) continue;
-      const left = aired - (finished[`${favoriteKind(item)}:${item.id}`] ?? 0);
+      const watched = finished[`${favoriteKind(item)}:${item.id}`] ?? 0;
+      // A show never started has all its episodes left, which isn't news
+      if (startedOnly && watched === 0) continue;
+      const left = aired - watched;
       if (left > 0) unwatched.set(item, left);
     }
     return unwatched;
-  }, [favorites, schedules, finished]);
+  }, [favorites, schedules, finished, startedOnly]);
 };

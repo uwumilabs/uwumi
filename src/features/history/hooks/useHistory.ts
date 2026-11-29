@@ -22,12 +22,15 @@ export const clearWatchHistory = () => {
 };
 
 // A finished episode opens the show, where "Continue" points at the next one
+export const continueWatchingInfoHref = (entry: ContinueWatchingEntry) =>
+  infoHref({ ...entry.infoParams, mediaType: entry.mediaType });
+
+/** The episode where it was left, or the show's page once it's finished */
+export const continueWatchingHref = (entry: ContinueWatchingEntry, isCompleted: boolean) =>
+  isCompleted ? continueWatchingInfoHref(entry) : watchHref({ ...entry.watchParams, mediaType: entry.mediaType });
+
 export const openContinueWatchingEntry = (entry: ContinueWatchingEntry, isCompleted: boolean) =>
-  router.push(
-    isCompleted
-      ? infoHref({ ...entry.infoParams, mediaType: entry.mediaType })
-      : watchHref({ ...entry.watchParams, mediaType: entry.mediaType }),
-  );
+  router.push(continueWatchingHref(entry, isCompleted));
 
 /** One media type's watch history, most recent first, as "Downloaded only" allows */
 export const useWatchHistory = (mediaType: MediaType) => {
@@ -70,19 +73,27 @@ export const continueWatchingEpisodeLabel = ({ watchParams }: ContinueWatchingEn
 
 export type MangaHistoryEntry = { key: string; progress: MangaProgress };
 
-/** Reopens the last chapter read, at the page it was left on */
-export const openMangaProgress = ({ key, progress }: MangaHistoryEntry) => {
+/** The last chapter read, at the page it was left on */
+export const mangaProgressHref = ({ key, progress }: MangaHistoryEntry) => {
   const { anilistId, provider } = parseMangaProgressKey(key);
-  router.push(
-    readerHref({
-      id: anilistId,
-      chapter: progress.lastChapterId,
-      provider,
-      title: progress.title,
-      image: progress.image,
-    }),
-  );
+  return readerHref({
+    id: anilistId,
+    chapter: progress.lastChapterId,
+    provider,
+    title: progress.title,
+    image: progress.image,
+  });
 };
+
+export const mangaInfoHref = ({ key, progress }: MangaHistoryEntry) =>
+  infoHref({
+    id: parseMangaProgressKey(key).anilistId,
+    mediaType: MediaType.MANGA,
+    title: progress.title,
+    image: progress.image,
+  });
+
+export const openMangaProgress = (entry: MangaHistoryEntry) => router.push(mangaProgressHref(entry));
 
 export const mangaPageLabel = (progress: MangaProgress) => {
   const page = resumePage(progress, progress.lastChapterId);

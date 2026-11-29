@@ -12,7 +12,15 @@ import { MediaFeedType, MediaType } from '@/constants/types';
 import { isTV } from '@/utils/tv';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useMediaFeed } from '@/api/mediaQueries';
-import { CARD_ASPECT, CARD_ASPECT_CLASS, CARD_RADIUS, MediaCard, cardKey, toCardItems } from './CardList';
+import {
+  CARD_ASPECT,
+  CARD_ASPECT_CLASS,
+  CARD_CAPTION_HEIGHT,
+  CARD_RADIUS,
+  MediaCard,
+  cardKey,
+  toCardItems,
+} from './CardList';
 import type { MediaItem } from '@/utils/media';
 import { HUXStack } from '@/components/ui/ui-primitives';
 import { IoniconsIcon } from '@/components/ui/Icons';
@@ -29,17 +37,23 @@ interface MediaCarouselProps {
   browseTitle?: string;
   items?: MediaItem[];
   isFirstRow?: boolean;
+  /** A count of new episodes per card, as "N new" badges */
+  badges?: ReadonlyMap<MediaItem, number>;
+  /** For a row of `items`: where its "All" link leads */
+  onAll?: () => void;
+  /** TV: a card took the D-pad focus */
+  onItemFocus?: (item: MediaItem) => void;
 }
 
 export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
-  ({ title, browseTitle, feed, items: staticItems, mediaType, isFirstRow = false }) => {
+  ({ title, browseTitle, feed, items: staticItems, mediaType, isFirstRow = false, badges, onAll, onItemFocus }) => {
     const router = useRouter();
     const currentTheme = useCurrentTheme();
     const { width: screenWidth } = useShownWindowDimensions();
     const cardWidth = rowCardWidth(screenWidth, CARDS_PER_SCREEN);
 
     const isStatic = staticItems !== undefined;
-    const canBrowse = !isStatic && !!feed && !!browseTitle;
+    const canBrowse = (!isStatic && !!feed && !!browseTitle) || !!onAll;
     const tagPrefix = isStatic ? 'similar' : feed;
 
     const feedResult = useMediaFeed<MediaItem, ISearch<MediaItem>>(mediaType, feed ?? 'trending', {
@@ -54,8 +68,9 @@ export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
     );
 
     const openBrowse = useCallback(() => {
-      if (feed && browseTitle) router.push(browseHref({ mediaType, feed, title: browseTitle }));
-    }, [router, mediaType, feed, browseTitle]);
+      if (onAll) onAll();
+      else if (feed && browseTitle) router.push(browseHref({ mediaType, feed, title: browseTitle }));
+    }, [router, mediaType, feed, browseTitle, onAll]);
 
     const placeholder = isLoading ? (
       <SkeletonGroup isLoading animation={false}>
@@ -86,16 +101,15 @@ export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
           !isTV &&
           canBrowse && (
             <Button testID="feed-see-more" variant="ghost" size="sm" onPress={openBrowse}>
-              <Button.Label>See more</Button.Label>
-              <IoniconsIcon name="chevron-forward" size={16} color={currentTheme.defaultForeground} />
+              <Button.Label className="font-semibold text-accent">All</Button.Label>
             </Button>
           )
         }
         placeholder={placeholder}
-        cardHeight={cardWidth * CARD_ASPECT}
+        cardHeight={cardWidth * CARD_ASPECT + CARD_CAPTION_HEIGHT}
         items={items}
         keyExtractor={(item, index) => (item.id != null ? cardKey(item) : `fallback-${index}`)}
-        itemStyle={{ width: cardWidth, height: cardWidth * CARD_ASPECT }}
+        itemStyle={{ width: cardWidth, height: cardWidth * CARD_ASPECT + CARD_CAPTION_HEIGHT }}
         renderItem={(item, index) => (
           <MediaCard
             item={item}
@@ -103,6 +117,8 @@ export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
             mediaType={mediaType}
             preferredFocus={isFirstRow && index === 0}
             animateEntry={false}
+            badge={badges?.get(item)}
+            onFocus={onItemFocus}
             // The same title can sit in several rows; tags must stay unique on one screen
             sharedTag={`${tagPrefix}-${item.id}`}
           />
