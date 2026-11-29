@@ -1,204 +1,307 @@
-import { nextAiringTime } from '@/utils/media';
 import React, { useMemo, useState } from 'react';
-import { sharedTransitionTags, useInfoParams } from '@/utils/routes';
-import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { LinearGradient } from '@/components/ui/LinearGradient';
+import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
-import { Chip, ScrollShadow } from '@/components/ui/heroui';
-import { Button } from '@/components/ui/Button';
-import { AnimatedImage, Image } from '@/components/ui/Image';
-import { HUXStack, HUYStack, IconTitle, RippleButton } from '@/components/ui/ui-primitives';
-import { ImagePreview } from '@/components/ui/ImagePreview';
-import { IoniconsIcon } from '@/components/ui/Icons';
+import { MediaStatus } from 'react-native-consumet';
+import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
 import { MediaCarousel } from '@/components/media/MediaCarousel';
+import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
+import { Button } from '@/components/ui/Button';
+import { IoniconsIcon } from '@/components/ui/Icons';
+import { AnimatedImage, Image } from '@/components/ui/Image';
+import { ImagePreview } from '@/components/ui/ImagePreview';
+import { LinearGradient } from '@/components/ui/LinearGradient';
+import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
+import { MediaType } from '@/constants/types';
+import {
+  continueLabel,
+  useContinueTarget,
+  useMinutesLeft,
+  useWatchedCount,
+} from '@/features/info/hooks/useContinueTarget';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useEpisodeList } from '@/hooks/useEpisodeList';
+import { openBrowser } from '@/lib/share';
 import { useExtensionStore } from '@/stores/useExtensionStore';
 import { useActiveProvider } from '@/stores/useProviderStore';
-import { hexToRGB, normalizeRating } from '@/utils/format';
+import { descriptionText, hexToRGB } from '@/utils/format';
+import { countryName, formatLabel, isMovieType, nextAiringTime, type MediaItem } from '@/utils/media';
+import { episodeWatchHref, sharedTransitionTags, useInfoParams } from '@/utils/routes';
 import { isTV } from '@/utils/tv';
-import { openBrowser } from '@/lib/share';
-import type { MediaItem } from '@/utils/media';
-import { AnimatedCountdown } from './AnimatedCountdown';
-import { descriptionText } from '@/utils/format';
+import type { EpisodeItem } from '@/utils/episodes';
 
-const DESCRIPTION_MAX_HEIGHT = 150;
-/** The artwork at the top, with the title and details over it */
+/** The artwork at the top, which the details overlap */
 export const INFO_HERO_HEIGHT = 300;
+const POSTER_WIDTH = 104;
+const POSTER_HEIGHT = 148;
 
-interface InfoHeaderProps {
-  /** "More like this" at the end; anime and movies show it after their episode window instead */
-  withRecommendations?: boolean;
-}
+const STATUS_LABELS: Partial<Record<string, string>> = {
+  [MediaStatus.ONGOING]: 'Releasing',
+  [MediaStatus.COMPLETED]: 'Finished',
+  [MediaStatus.NOT_YET_AIRED]: 'Not yet released',
+  [MediaStatus.HIATUS]: 'On hiatus',
+  [MediaStatus.CANCELLED]: 'Cancelled',
+};
+const airingDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
-/** The "More like this" row, shown after the header (manga) or after the episode window */
+/** The "More like this" row, at the end of the About tab */
 export const InfoRecommendations = () => {
   const { data } = useMediaInfo();
   const { mediaType } = useInfoParams();
   const recommendations = data?.recommendations as MediaItem[] | undefined;
   if (!recommendations?.length) return null;
+  return <MediaCarousel title="More like this" items={recommendations} mediaType={mediaType} />;
+};
+
+const Stat = ({ value, label, divided }: { value: string; label: string; divided?: boolean }) => (
+  <HUYStack className={`flex-1 items-center gap-0.5 ${divided ? 'border-x border-border/60' : ''}`}>
+    <Text
+      className="text-[17px] font-semibold text-foreground"
+      style={{ fontVariant: ['tabular-nums'] }}
+      numberOfLines={1}>
+      {value}
+    </Text>
+    <Text className="text-xs text-subtle" numberOfLines={1}>
+      {label}
+    </Text>
+  </HUYStack>
+);
+
+const Action = ({
+  icon,
+  label,
+  testID,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof IoniconsIcon>['name'];
+  label: string;
+  testID: string;
+  onPress: () => void;
+}) => {
+  const theme = useCurrentTheme();
   return (
-    <View className="pt-6">
-      <MediaCarousel title="More like this" items={recommendations} mediaType={mediaType} />
-    </View>
+    <TVFocusWrapper
+      testID={testID}
+      onPress={onPress}
+      focusScale={1}
+      focusBorderRadius={12}
+      accessibilityRole="button"
+      className="h-[58px] flex-1 items-center justify-center gap-[5px] rounded-xl">
+      <IoniconsIcon name={icon} size={22} color={theme.muted} />
+      <Text className="text-xs font-medium text-muted">{label}</Text>
+    </TVFocusWrapper>
   );
 };
 
-export const InfoHeader = ({ withRecommendations = true }: InfoHeaderProps) => {
+interface InfoHeaderProps {
+  /** The download button: the next episode's download (or the film's). Left out for manga, which has no episodes */
+  onDownload?: (episode: EpisodeItem) => void;
+  /** TV: the play button takes the first focus, once the list it heads is drawn */
+  focusPlay?: boolean;
+}
+
+/** The info page's top: artwork, poster and title, the numbers, Continue, the actions, the story and the genres */
+export const InfoHeader = ({ onDownload, focusPlay }: InfoHeaderProps) => {
+  const router = useRouter();
   const { data } = useMediaInfo();
-  const { mediaType, id, sharedTag } = useInfoParams();
+  const { mediaType, id, sharedTag, type } = useInfoParams();
   const { title: shownTitle, image: poster } = useShownTitle();
   const transitionTags = sharedTransitionTags(id, sharedTag);
-  // The header floats over the artwork, so the details start below it
   const headerHeight = useHeaderHeight();
-  const currentTheme = useCurrentTheme();
-  const pureBlackBackground = currentTheme.isPureBlack;
+  const theme = useCurrentTheme();
   const currentProvider = useActiveProvider(mediaType);
-  const { episodes } = useEpisodeList();
-
-  const description = useMemo(() => descriptionText(data?.description), [data?.description]);
-  const chips = useMemo(() => {
-    const season = [data?.season, data?.releaseDate].filter(Boolean).join(' ');
-    return [
-      ...(data?.genres ?? []),
-      data?.type,
-      data?.countryOfOrigin,
-      season,
-      data?.duration ? `${data.duration}m` : undefined,
-    ].filter((chip): chip is string => typeof chip === 'string' && chip.trim().length > 0);
-  }, [data]);
-  const trailerId = data?.trailer?.id;
+  const { episodes, context, movieSeasons } = useEpisodeList();
+  const { target } = useContinueTarget({ episodes, movieSeasons });
+  const watched = useWatchedCount(episodes);
+  const minutesLeft = useMinutesLeft(target?.episode.uniqueId as string | undefined);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
+
+  const isMovie = isMovieType(type);
+  const description = useMemo(() => descriptionText(data?.description), [data?.description]);
+  const info = data as (typeof data & { studios?: string[]; countryOfOrigin?: string; season?: string }) | undefined;
+  const status = info?.status ? STATUS_LABELS[info.status] : undefined;
+  const year = data?.releaseDate ? String(data.releaseDate).slice(0, 4) : undefined;
+  const season = info?.season ? `${info.season[0]}${info.season.slice(1).toLowerCase()} ${year ?? ''}`.trim() : year;
+  const details = [
+    formatLabel(data?.type),
+    season,
+    data?.duration ? `${data.duration} min` : undefined,
+    countryName(info?.countryOfOrigin),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const score = data?.rating ? (data.rating > 10 ? data.rating / 10 : data.rating).toFixed(1) : undefined;
+  const total = (data as { totalEpisodes?: number } | undefined)?.totalEpisodes ?? episodes.length;
+  const nextAiring = nextAiringTime(data);
+  const nextEpisode = (data?.nextAiringEpisode as { episode?: number } | undefined)?.episode;
+  const lastStat = nextAiring
+    ? { value: airingDay.format(nextAiring), label: nextEpisode ? `Ep ${nextEpisode} airs` : 'Next episode' }
+    : year
+      ? { value: year, label: status ?? 'Released' }
+      : undefined;
+
+  // Continue where it was left, else the first episode
+  const playEpisode = target?.episode ?? episodes[0];
+  const playLabel = isMovie
+    ? minutesLeft
+      ? 'Resume'
+      : 'Play'
+    : target
+      ? `Continue ${continueLabel(target, !!movieSeasons)}`
+      : episodes.length
+        ? 'Start watching'
+        : 'Play';
+
+  const webviewUrl = episodes[0]?.url || useExtensionStore.getState().getExtensionInfo(currentProvider)?.baseUrl;
+  const trailerId = data?.trailer?.id;
 
   return (
-    <View>
+    <View testID="info-header">
       {!!poster && (
         <ImagePreview uri={poster} title={shownTitle} visible={previewOpen} onClose={() => setPreviewOpen(false)} />
       )}
-      {/* TV: focus inside a block scrolls all of it clear of the see-through header (the page snaps below it) */}
-      <View
-        className="relative"
-        style={{ height: INFO_HERO_HEIGHT }}
-        focusable={isTV ? false : undefined}
-        scrollSnapAlign={isTV ? 'start' : undefined}>
-        <View className="absolute inset-0">
-          <Image source={{ uri: data?.cover }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-        </View>
-        <View className="absolute inset-0 z-10">
-          <LinearGradient
-            className="flex-1"
-            colors={
-              pureBlackBackground
-                ? [hexToRGB('#000000', 1), hexToRGB('#000000', 0.7), hexToRGB('#000000', 0.4)]
-                : [
-                    hexToRGB(currentTheme?.background, 1),
-                    hexToRGB(currentTheme?.background, 0.7),
-                    hexToRGB(currentTheme?.background, 0.4),
-                  ]
-            }
-            start={[0, 1]}
-            end={[0, 0.5]}
-          />
-        </View>
-        {/* TV: details at the bottom of the artwork */}
-        <View
-          className="p-2.5 z-20"
-          style={[{ paddingTop: headerHeight }, isTV && { flex: 1, justifyContent: 'flex-end' }]}>
-          <HUXStack className="gap-2.5 items-center">
-            {!isTV && (
-              <Pressable
-                testID="info-cover"
-                onPress={() => setPreviewOpen(true)}
-                disabled={!poster}
-                accessibilityRole="imagebutton"
-                accessibilityLabel="View cover">
-                <AnimatedImage
-                  sharedTransitionTag={transitionTags.image}
-                  source={{ uri: poster }}
-                  style={{ width: 115, height: 163 }}
-                />
-              </Pressable>
+      <View style={{ height: INFO_HERO_HEIGHT }} focusable={isTV ? false : undefined}>
+        <Image source={{ uri: data?.cover }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+        <LinearGradient
+          style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
+          colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)', hexToRGB(theme.screenBackground, 0.6), theme.screenBackground]}
+          locations={[0, 0.32, 0.66, 1]}
+        />
+        {/* The poster and title sit on the artwork's lower edge, below the header */}
+        <HUXStack className="absolute inset-x-4 items-end gap-4" style={{ bottom: -16, top: headerHeight }}>
+          <Pressable
+            testID="info-cover"
+            onPress={() => setPreviewOpen(true)}
+            disabled={!poster || isTV}
+            accessibilityRole="imagebutton"
+            accessibilityLabel="View cover">
+            <AnimatedImage
+              sharedTransitionTag={transitionTags.image}
+              source={{ uri: poster }}
+              style={{ width: POSTER_WIDTH, height: POSTER_HEIGHT, borderRadius: 10 }}
+            />
+          </Pressable>
+          <HUYStack className="min-w-0 flex-1 gap-1 pb-0.5">
+            {!!status && (
+              <Text className="text-[11px] font-semibold uppercase tracking-wider text-warning">{status}</Text>
             )}
-            <HUYStack
-              className="gap-2 flex-1"
-              focusable={isTV ? false : undefined}
-              style={isTV ? { maxWidth: '55%' } : undefined}>
-              <Animated.Text
-                className="text-foreground text-3xl font-bold"
-                numberOfLines={3}
-                sharedTransitionTag={transitionTags.title}>
-                {shownTitle}
-              </Animated.Text>
-
-              <HUXStack className="item-center justify-between">
-                {data?.status && <IconTitle iconName="time-outline" text={data?.status} />}
-                {episodes.length > 0 && (
-                  <RippleButton
-                    testID="info-webview"
-                    onPress={() =>
-                      openBrowser(
-                        episodes[0].url! || useExtensionStore.getState().getExtensionInfo(currentProvider)?.baseUrl!,
-                      )
-                    }>
-                    <IconTitle iconName="globe-outline" text="Webview" />
-                  </RippleButton>
-                )}
-              </HUXStack>
-              <HUXStack className="justify-between">
-                <IconTitle iconName="star-outline" text={normalizeRating(data?.rating)} />
-                {nextAiringTime(data) !== undefined && <AnimatedCountdown />}
-                <IconTitle iconName="film-outline" text={data?.type} />
-              </HUXStack>
-            </HUYStack>
-          </HUXStack>
-        </View>
+            <Animated.Text
+              className="text-[26px] font-bold leading-[31px] text-foreground"
+              numberOfLines={3}
+              sharedTransitionTag={transitionTags.title}>
+              {shownTitle}
+            </Animated.Text>
+            {!!info?.studios?.[0] && <Text className="text-sm text-muted">{info.studios[0]}</Text>}
+            {!!details && <Text className="text-[13px] text-subtle">{details}</Text>}
+          </HUYStack>
+        </HUXStack>
       </View>
 
-      <HUYStack className="gap-3 px-4 pt-4" scrollSnapAlign={isTV ? 'start' : undefined}>
-        {!!description && (
-          <ScrollShadow LinearGradientComponent={LinearGradient} size={32} color={currentTheme.screenBackground}>
-            <ScrollView
-              testID="info-description"
-              style={{ maxHeight: DESCRIPTION_MAX_HEIGHT }}
-              // Android: lets this scroll inside the page by touch
-              nestedScrollEnabled
-              // TV: the D-pad can only scroll it while it has focus, as there's nothing focusable inside
-              focusable={isTV ? true : undefined}
-              scrollsToTop={false}
-              showsVerticalScrollIndicator={false}>
-              <Text className="text-foreground/90 text-base leading-6">{description}</Text>
-            </ScrollView>
-          </ScrollShadow>
-        )}
-
-        {chips.length > 0 && (
-          <HUXStack className="flex-wrap gap-2">
-            {chips.map((chip) => (
-              // Labels only: nothing for the D-pad to stop on
-              <Chip key={chip} size="sm">
-                {chip}
-              </Chip>
-            ))}
+      <HUYStack className="gap-4 px-4 pt-[34px]">
+        {(score || total > 0 || lastStat) && (
+          <HUXStack className="h-14 items-center rounded-[14px] bg-surface-tertiary">
+            {score && <Stat value={score} label={mediaType === MediaType.MOVIE ? 'TMDB score' : 'AniList score'} />}
+            {total > 0 && !isMovie && <Stat value={total.toLocaleString()} label="episodes" divided={!!score} />}
+            {lastStat && <Stat value={lastStat.value} label={lastStat.label} />}
           </HUXStack>
         )}
 
-        {!!trailerId && (
-          <Button
-            testID="info-trailer"
-            variant="secondary"
-            size="sm"
-            className="self-start"
-            onPress={() => openBrowser(`https://www.youtube.com/watch?v=${trailerId}`)}>
-            <IoniconsIcon name="logo-youtube" size={16} color={currentTheme?.foreground} />
-            <Button.Label>Trailer</Button.Label>
-          </Button>
+        {!!onDownload && (
+          <HUYStack className="gap-2.5">
+            <Button
+              testID="info-continue"
+              hasTVPreferredFocus={isTV && focusPlay}
+              isDisabled={!playEpisode}
+              className="h-[52px] justify-start gap-2.5 rounded-[14px] px-[18px]"
+              onPress={() => playEpisode && router.push(episodeWatchHref(playEpisode, context))}>
+              <IoniconsIcon name="play" size={18} color={theme.accentForeground} />
+              <Button.Label className="text-base font-bold">{playLabel}</Button.Label>
+              {!!minutesLeft && (
+                <Text className="ml-auto text-[13px] font-semibold text-accent-foreground/80">
+                  {minutesLeft} min left
+                </Text>
+              )}
+            </Button>
+            {watched > 0 && !isMovie && (
+              <HUXStack className="items-center gap-2.5">
+                <View className="h-1 flex-1 overflow-hidden rounded-full bg-segment">
+                  <View
+                    className="h-full bg-accent"
+                    style={{ width: `${(watched / Math.max(episodes.length, 1)) * 100}%` }}
+                  />
+                </View>
+                <Text className="text-xs text-subtle" style={{ fontVariant: ['tabular-nums'] }}>
+                  {watched.toLocaleString()} of {episodes.length.toLocaleString()} watched
+                </Text>
+              </HUXStack>
+            )}
+          </HUYStack>
+        )}
+
+        <HUXStack className="gap-1">
+          {!!onDownload && (
+            <Action
+              testID="info-download"
+              icon="download-outline"
+              label="Download"
+              onPress={() => playEpisode && onDownload(playEpisode)}
+            />
+          )}
+          {!!trailerId && (
+            <Action
+              testID="info-trailer"
+              icon="logo-youtube"
+              label="Trailer"
+              onPress={() => openBrowser(`https://www.youtube.com/watch?v=${trailerId}`)}
+            />
+          )}
+          {!!webviewUrl && (
+            <Action
+              testID="info-webview"
+              icon="globe-outline"
+              label="WebView"
+              onPress={() => openBrowser(webviewUrl)}
+            />
+          )}
+        </HUXStack>
+
+        {!!description && (
+          <HUYStack className="gap-1.5">
+            <Text
+              testID="info-description"
+              className="text-[15px] leading-[21px] text-muted"
+              numberOfLines={storyOpen ? undefined : 3}>
+              {description}
+            </Text>
+            <Pressable
+              testID="info-description-more"
+              className="self-start py-1"
+              onPress={() => setStoryOpen(!storyOpen)}>
+              <Text className="text-sm font-semibold text-accent">{storyOpen ? 'Less' : 'More'}</Text>
+            </Pressable>
+          </HUYStack>
         )}
       </HUYStack>
 
-      {withRecommendations && <InfoRecommendations />}
-      <View className="h-4" />
+      {!!data?.genres?.length && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          // Only as tall as the chips: a horizontal ScrollView otherwise takes a share of the list header's height
+          style={{ flexGrow: 0 }}
+          className="mt-3"
+          contentContainerClassName="gap-2 px-4 pb-4">
+          {data.genres.map((genre) => (
+            // Labels only: nothing for the D-pad to stop on
+            <View key={genre} className="h-[30px] justify-center rounded-lg bg-surface px-3">
+              <Text className="text-[13px] text-muted">{genre}</Text>
+            </View>
+          ))}
+        </ScrollView>
+      )}
     </View>
   );
 };

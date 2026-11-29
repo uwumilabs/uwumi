@@ -83,5 +83,9 @@ export const scoreLabel = (rating?: number) =>
 export const cardMeta = (item: { type?: string; rating?: number }) =>
   [formatLabel(item.type), scoreLabel(item.rating)].filter(Boolean).join(' · ');
 
+const COUNTRIES: Partial<Record<string, string>> = { JP: 'Japan', KR: 'Korea', CN: 'China', TW: 'Taiwan' };
+/** AniList's country of origin, by name where it's one of the usual ones ("JP" is "Japan") */
+export const countryName = (code?: string) => (code ? (COUNTRIES[code] ?? code) : undefined);
+
 /** A movie, rather than a show with episodes: a movie's one episode has no number to show */
 export const isMovieType = (type?: string) => type === MediaFormat.MOVIE || type === TvType.MOVIE;

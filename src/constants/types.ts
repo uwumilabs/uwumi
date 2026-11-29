@@ -7,12 +7,6 @@ export enum MediaType {
 export type MediaFeedType = 'trending' | 'popular' | 'search';
 export type MetaProvider = 'anilist' | 'anilist-manga' | 'tmdb';
 
-export enum EpisodeDisplayMode {
-  FullMetadata = 'full',
-  TitleOnly = 'title',
-  NumberOnly = 'number',
-}
-
 export interface ExternalSubtitleData {
   MatchedBy: string;
   IDSubMovieFile: string;

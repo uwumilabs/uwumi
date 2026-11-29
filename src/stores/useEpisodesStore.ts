@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { EpisodeDisplayMode } from '@/constants/types';
 
 interface NowPlayingState {
   /** The episode the watch screen is playing, while it's open */
@@ -10,16 +9,6 @@ interface NowPlayingState {
 export const useNowPlayingStore = create<NowPlayingState>((set) => ({
   currentUniqueId: null,
   setCurrentUniqueId: (currentUniqueId) => set({ currentUniqueId }),
-}));
-
-interface EpisodeDisplayState {
-  displayMode: EpisodeDisplayMode;
-  setDisplayMode: (mode: EpisodeDisplayMode) => void;
-}
-
-export const useEpisodeDisplayStore = create<EpisodeDisplayState>((set) => ({
-  displayMode: EpisodeDisplayMode.FullMetadata,
-  setDisplayMode: (mode) => set({ displayMode: mode }),
 }));
 
 // Keyed by `${mediaType}-${showId}`, so each show keeps its own season for the session

@@ -1,6 +1,6 @@
 import React, { Activity, useState } from 'react';
 import { Tabs } from './heroui';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import FocusableTrigger from './FocusableTrigger';
 
 export interface TabItem {
@@ -10,7 +10,8 @@ export interface TabItem {
 }
 
 interface TabRowProps {
-  tabs: { key: string; label: string }[];
+  /** `badge`: a count beside the label ("Episodes 1,180") */
+  tabs: { key: string; label: string; badge?: string }[];
   value: string;
   onChange: (key: string) => void;
   /** Each tab keeps its own width and the row scrolls, for more tabs than fit side by side */
@@ -22,6 +23,8 @@ interface TabRowProps {
    * rounded box sliding along a dark track, for a filter (Search's format)
    */
   look?: 'underline' | 'pill';
+  /** `start`: the tabs at their own width from the left (the info page's Episodes and About), not filling the row */
+  align?: 'fill' | 'start';
   testID?: string;
 }
 
@@ -40,17 +43,29 @@ export const TabRow = ({
   scrollable,
   focusFirst = false,
   look = 'underline',
+  align = 'fill',
   testID,
 }: TabRowProps) => {
   const pill = look === 'pill';
+  const atStart = align === 'start';
   const triggers = tabs.map((tab, index) => (
     <FocusableTrigger
       key={tab.key}
       testID={testID ? `${testID}-option` : 'horizontal-tab'}
       value={tab.key}
       isFirst={focusFirst && index === 0}
-      className={pill ? PILL.trigger : scrollable ? 'px-4 py-2' : 'flex-1 py-2'}>
-      <Tabs.Label className={pill ? PILL.label : 'text-center text-base font-semibold'}>{tab.label}</Tabs.Label>
+      className={
+        pill ? PILL.trigger : atStart ? 'flex-row items-center gap-1.5 py-3' : scrollable ? 'px-4 py-2' : 'flex-1 py-2'
+      }>
+      <Tabs.Label
+        className={pill ? PILL.label : atStart ? 'text-[15px] font-semibold' : 'text-center text-base font-semibold'}>
+        {tab.label}
+      </Tabs.Label>
+      {tab.badge ? (
+        <Text className="text-xs font-semibold text-subtle" style={{ fontVariant: ['tabular-nums'] }}>
+          {tab.badge}
+        </Text>
+      ) : null}
     </FocusableTrigger>
   ));
   const tabsRow = (
@@ -67,7 +82,7 @@ export const TabRow = ({
       onValueChange={onChange}
       variant={pill ? 'primary' : 'secondary'}
       className="w-full">
-      <Tabs.List className={pill ? PILL.list : undefined}>
+      <Tabs.List className={pill ? PILL.list : atStart ? 'justify-start gap-6 px-4' : undefined}>
         {scrollable ? <Tabs.ScrollView scrollAlign="center">{tabsRow}</Tabs.ScrollView> : tabsRow}
       </Tabs.List>
     </Tabs>
