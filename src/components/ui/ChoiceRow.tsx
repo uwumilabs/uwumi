@@ -1,5 +1,8 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
-import { ChoiceDialog, choiceLabel, type ChoiceOption } from './ChoiceDialog';
+import { Platform } from 'react-native';
+import { choiceLabel, type ChoiceOption } from './ChoiceDialog';
+import { RadioDialog } from '@/components/native/radio-dialog/RadioDialog';
+import { isTV } from '@/utils/tv';
 import { List as NativeList, type ListItemProps } from '@/components/native/list/List';
 
 interface Choice<T> {
@@ -13,8 +16,8 @@ interface Choice<T> {
 const OpenChoiceContext = createContext<((choice: Choice<unknown>) => void) | null>(null);
 
 /**
- * The dialog for the `ChoiceRow`s inside it. The rows sit in a native list's host, which can't hold the dialog's
- * views, so it renders here, beside the screen's content.
+ * The dialog for the `ChoiceRow`s inside it (Android and TV; iOS rows open a native menu). The rows sit in a native
+ * list's host, which can't hold the dialog's views, so it renders here, beside the screen's content.
  */
 export const ChoiceRowHost = ({ children }: { children: React.ReactNode }) => {
   const [choice, setChoice] = useState<Choice<unknown> | null>(null);
@@ -26,7 +29,7 @@ export const ChoiceRowHost = ({ children }: { children: React.ReactNode }) => {
   return (
     <OpenChoiceContext.Provider value={openChoice}>
       {children}
-      {choice && <ChoiceDialog open={open} onOpenChange={setOpen} {...choice} />}
+      {choice && <RadioDialog open={open} onOpenChange={setOpen} {...choice} />}
     </OpenChoiceContext.Provider>
   );
 };
@@ -36,10 +39,24 @@ export interface ChoiceRowProps<T> extends Choice<T>, Pick<ListItemProps, 'testI
   description?: string;
 }
 
-/** Aniyomi's list setting: a `NativeList.Item` showing the picked option, which opens a ChoiceDialog to change it */
+/**
+ * A pick-one setting as each platform shows it: on iOS a row opening a native menu of the options; on Android a row
+ * showing the picked option that opens Material's radio dialog; on TV the app's dialog
+ */
 export const ChoiceRow = <T,>({ title, options, value, onChange, description, ...item }: ChoiceRowProps<T>) => {
   const openChoice = useContext(OpenChoiceContext);
   if (!openChoice) throw new Error('ChoiceRow needs a ChoiceRowHost around it');
+  if (Platform.OS === 'ios' && !isTV) {
+    return (
+      <NativeList.Item
+        {...item}
+        title={title}
+        // The row's end already shows the picked option
+        description={description === choiceLabel(options, value) ? undefined : description}
+        choice={{ options, value, onChange: (picked) => onChange(picked as T) }}
+      />
+    );
+  }
   return (
     <NativeList.Item
       {...item}

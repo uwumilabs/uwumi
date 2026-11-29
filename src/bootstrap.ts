@@ -1,16 +1,17 @@
 import { LogBox } from 'react-native';
-import { Uniwind } from 'uniwind';
-import { useThemeStore } from '@/stores/useThemeStore';
+import { applyTheme, useThemeStore } from '@/stores/useThemeStore';
 import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
 import { clearCacheOnLaunch } from '@/features/data/cache';
 import { startEpisodeAlerts } from '@/features/favorites/episodeAlerts';
 import { runAutoBackupIfDue } from '@/features/data/backup';
+import { watchNetwork } from '@/lib/network';
 
 // What the app does as it starts, once per JS load. The root layout imports it after the stylesheet, which the theme
 // needs, and Fast Refresh can run it again, so each part is safe to repeat.
 LogBox.ignoreLogs(['StatusBar backgroundColor is not supported with edge-to-edge enabled']);
-Uniwind.setTheme(useThemeStore.getState().themeName);
+applyTheme(useThemeStore.getState().themeName);
 useDownloadStore.getState().initialize();
 clearCacheOnLaunch();
 startEpisodeAlerts();
 runAutoBackupIfDue();
+watchNetwork();

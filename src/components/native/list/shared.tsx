@@ -23,6 +23,11 @@ export interface ListItemProps {
   info?: { title: string; text: string };
   /** A switch at the end of the row; on Android the whole row flips it */
   toggle?: { value: boolean; onValueChange: (value: boolean) => void };
+  /**
+   * iOS only: a pick-one setting. The row opens a native menu of the options with the current one ticked, and shows
+   * the current label at its end, as iOS Settings does. Other platforms ignore it (ChoiceRow opens a dialog there).
+   */
+  choice?: { options: { label: string; value: unknown }[]; value: unknown; onChange: (value: unknown) => void };
 }
 
 export interface ListProps {

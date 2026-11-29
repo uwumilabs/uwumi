@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 import { FlashList, FlashListProps, type FlashListRef } from '@shopify/flash-list';
-import { NoResults } from './ui-primitives';
+import { NoResults } from './ListEmptyState';
 import { View } from 'react-native';
 import { isTV } from '@/utils/tv';
 

@@ -72,6 +72,7 @@
   "dependencies": {
     "@expo/ui": "~58.0.29",
     "@expo/vector-icons": "^15.0.3",
+    "@react-native-community/netinfo": "12.0.1",
     "@react-navigation/bottom-tabs": "^7.0.0",
     "@react-navigation/native": "^7.0.0",
     "@shopify/flash-list": "2.3.2",

@@ -2,9 +2,11 @@ import { useCallback, useMemo } from 'react';
 import { useShowParams } from '@/utils/routes';
 import { MediaType } from '@/constants/types';
 import { useActiveProvider } from '@/stores/useProviderStore';
-import { useAnimeEpisodes, useMoviesEpisodes } from '@/api/infoQueries';
+import { useAnimeEpisodes, useMediaInfo, useMoviesEpisodes } from '@/api/infoQueries';
+import type { IMovieInfo } from 'react-native-consumet';
 import { useSeasonStore } from '@/stores/useEpisodesStore';
 import type { EpisodeContext, EpisodeItem } from '@/utils/episodes';
+import { queryError } from '@/utils/errors';
 
 /**
  * The current route's episodes (the selected season's, for TV shows). The episode list, the watch screen's
@@ -20,8 +22,12 @@ export function useEpisodeList() {
     provider: providerToUse,
     enabled: mediaType === MediaType.MOVIE,
   });
-  const { isLoading, error, refetch } = mediaType === MediaType.ANIME ? animeResult : movieResult;
-  const movieInfo = mediaType === MediaType.MOVIE ? movieResult.data : undefined;
+  const result = mediaType === MediaType.ANIME ? animeResult : movieResult;
+  const { isLoading, refetch } = result;
+  const error = queryError(result);
+  const tmdbInfo = useMediaInfo().data as IMovieInfo | undefined;
+  // A failing provider leaves TMDB's own episodes, without the provider's ids, listed beside its error
+  const movieInfo = mediaType === MediaType.MOVIE ? (movieResult.data ?? (error ? tmdbInfo : undefined)) : undefined;
 
   const showKey = `${mediaType}-${id}`;
   const storedSeason = useSeasonStore((state) => state.seasons[showKey] ?? 0);

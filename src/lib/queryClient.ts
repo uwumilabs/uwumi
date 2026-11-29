@@ -25,7 +25,9 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
       refetchOnMount: false,
       retryDelay: 1000,
-      networkMode: 'offlineFirst',
+      // Offline (lib/network.ts), queries pause rather than run into a timeout, and resume on reconnect. Queries that
+      // only read the device set networkMode 'always'
+      networkMode: 'online',
     },
   },
 });

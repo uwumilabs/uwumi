@@ -1,5 +1,18 @@
 import React, { useState } from 'react';
-import { Button, HStack, Host, Image, Popover, ProgressView, Spacer, Text, Toggle, VStack } from '@expo/ui/swift-ui';
+import {
+  Button,
+  HStack,
+  Host,
+  Image,
+  Menu,
+  Picker,
+  Popover,
+  ProgressView,
+  Spacer,
+  Text,
+  Toggle,
+  VStack,
+} from '@expo/ui/swift-ui';
 import {
   buttonStyle,
   contentShape,
@@ -13,6 +26,10 @@ import {
   tint,
   accessibilityIdentifier,
   accessibilityLabel,
+  menuIndicator,
+  menuStyle,
+  pickerStyle,
+  tag,
 } from '@expo/ui/swift-ui/modifiers';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { toggleModifiers } from '@/components/native/switch/Switch.ios';
@@ -39,11 +56,13 @@ const Item = ({
   action,
   info,
   toggle,
+  choice,
   testID,
 }: ListItemProps) => {
   const theme = useCurrentTheme();
   const flat = React.useContext(FlatListContext);
-  const pressable = !!onPress && !disabled && !toggle;
+  const pressable = !!onPress && !disabled && !toggle && !choice;
+  const chosen = choice ? choice.options.findIndex((option) => option.value === choice.value) : -1;
   const id = (suffix = '') => (testID ? [accessibilityIdentifier(testID + suffix)] : []);
 
   const content = (
@@ -56,7 +75,14 @@ const Item = ({
         {description ? <Text modifiers={[font({ size: 14 }), foregroundStyle(theme.muted)]}>{description}</Text> : null}
       </VStack>
       <Spacer />
-      {toggle ? (
+      {choice ? (
+        <HStack spacing={4}>
+          <Text modifiers={[font({ size: 15 }), foregroundStyle(theme.muted)]}>
+            {choice.options[chosen]?.label ?? ''}
+          </Text>
+          <Image systemName="chevron.up.chevron.down" size={12} color={theme.muted} />
+        </HStack>
+      ) : toggle ? (
         <Toggle
           isOn={toggle.value}
           onIsOnChange={toggle.onValueChange}
@@ -74,7 +100,21 @@ const Item = ({
     </HStack>
   );
 
-  const row = pressable ? (
+  const row = choice ? (
+    // The row itself is the trigger, with no button chrome or extra chevron around it
+    <Menu label={content} modifiers={[menuStyle('button'), buttonStyle('plain'), menuIndicator('hidden'), ...id()]}>
+      <Picker
+        selection={chosen}
+        onSelectionChange={(index: number) => choice.onChange(choice.options[index]?.value)}
+        modifiers={[pickerStyle('inline')]}>
+        {choice.options.map((option, index) => (
+          <Text key={index} modifiers={[tag(index)]}>
+            {option.label}
+          </Text>
+        ))}
+      </Picker>
+    </Menu>
+  ) : pressable ? (
     <Button onPress={onPress} modifiers={[buttonStyle('plain'), ...id()]}>
       {content}
     </Button>

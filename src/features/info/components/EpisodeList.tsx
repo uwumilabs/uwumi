@@ -670,6 +670,17 @@ const EpisodeListView = ({ header, footer, scroll }: EpisodeListProps) => {
             windowTopRef.current = event.nativeEvent.layout.y;
           }}>
           {controls}
+          {/* A failing provider leaves TMDB's episodes listed without its ids; say why they won't play */}
+          {!!error && episodes.length > 0 && (
+            <ProviderEmptyState
+              providers={providers[mediaType]}
+              provider={nav.provider}
+              error={error}
+              onRetry={() => refetch()}
+              onProviderChange={handleProviderChange}
+              itemsLabel="episodes"
+            />
+          )}
           <View className="px-2" style={{ height: windowRows * EPISODE_ROW_HEIGHT }}>
             <ScrollShadow
               key={displayMode}

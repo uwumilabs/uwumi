@@ -1,10 +1,8 @@
-import React, { ReactNode, forwardRef, useContext, useState } from 'react';
-import { SETTINGS_SCREENS } from '@/utils/routes';
+import React, { ReactNode, forwardRef, useContext } from 'react';
 import { View, ViewProps, Text, StyleProp, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { StatusBar } from 'expo-status-bar';
-import { Link } from 'expo-router';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { cn, PressableFeedback, PressableFeedbackProps } from './heroui';
 import { IoniconProps, IoniconsIcon } from './Icons';
@@ -70,42 +68,6 @@ export const RippleButton = forwardRef<React.ComponentRef<typeof View>, RippleBu
   },
 );
 RippleButton.displayName = 'RippleButton';
-
-const KAOMOJI = [
-  'Σ(ಠ_ಠ)',
-  '(´･_･`)',
-  '(╥﹏╥)',
-  '(；一_一)',
-  '(┬┬﹏┬┬)',
-  '(－‸ლ)',
-  '(｡•́︿•̀｡)',
-  '(╯°□°）╯',
-  '(⊙_⊙;)',
-  'ヽ(°〇°)ﾉ',
-];
-
-/** Without a `hint`, it points to Extensions, the usual reason a search or feed comes back empty. */
-export const NoResults = ({ title = 'No results found', hint }: { title?: string; hint?: string }) => {
-  // Picked once per mount, so it doesn't change on every re-render
-  const [randomKaomoji] = useState(() => KAOMOJI[Math.floor(Math.random() * KAOMOJI.length)]);
-
-  return (
-    <HUYStack testID="no-results" className="p-2 pt-4 items-center justify-center gap-2">
-      <Text className="text-5xl font-medium text-center text-foreground">{randomKaomoji}</Text>
-      <Text className="text-xl text-accent">{title}</Text>
-      {hint ? (
-        <Text className="text-xs text-foreground text-center">{hint}</Text>
-      ) : (
-        <Text className="text-xs text-foreground text-center">
-          Haven't installed extensions yet? Install them from{' '}
-          <Link href={SETTINGS_SCREENS.extensions.href}>
-            <Text className="text-xs text-accent underline">here</Text>
-          </Link>
-        </Text>
-      )}
-    </HUYStack>
-  );
-};
 
 export type ThemedViewProps = {
   children?: React.ReactNode;

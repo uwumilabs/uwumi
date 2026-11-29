@@ -37,6 +37,7 @@ type BarIcon = (typeof BAR_ICONS)[number];
 const useBarIcons = () =>
   useQuery({
     queryKey: ['infoBarIcons'],
+    networkMode: 'always',
     queryFn: async () =>
       Object.fromEntries(
         await Promise.all(BAR_ICONS.map(async (name) => [name, await MaterialIcons.getImageSource(name, 24, 'white')])),

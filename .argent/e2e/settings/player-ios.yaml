@@ -1,8 +1,7 @@
-# More → Player settings → open the Default playback speed choice dialog → dismiss it without picking → back
-# Touches: nothing (the dialog is dismissed, the speed stays as it was). Snapshot: Player settings (static).
-# iOS: the rows are SwiftUI (NativeList), outside the runner's tree: raw await-ui-element reads them, raw gesture-tap
-# hits them at their describe frame. The choice dialog is RN (choice-dialog, choice-option), so the runner sees it.
-# The dialog has no Cancel button; tapping outside it (the overlay) dismisses it.
+# More → Player settings → open the Default playback speed menu → dismiss it without picking → back
+# Touches: nothing (the menu is dismissed, the speed stays as it was). Snapshot: Player settings (static).
+# iOS: the rows and their pick-one menus are SwiftUI (NativeList, ChoiceRow's native menu), outside the runner's tree:
+# raw await-ui-element reads them, raw gesture-tap hits them at their describe frame. Tapping outside a menu closes it.
 steps:
   - run: ../_shared/start-ios.yaml
 
@@ -32,15 +31,16 @@ steps:
   - snapshot: player-settings-screen
   - await: { idle: true, stableFor: 800 }
 
-  - echo: Open the Default playback speed dialog (row frame y 0.264–0.344)
+  - echo: Open the Default playback speed menu (row frame y 0.242–0.301)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.304 }
-  - await: { visible: { id: choice-dialog } }
-  - await: { visible: { id: choice-option, text: '1.5x' } }
-  - await: { idle: true }
-  - echo: Dismiss it by tapping the overlay below the dialog (over the Picture-in-picture section header)
-  - tap: { x: 0.5, y: 0.78 }
-  - await: { hidden: { id: choice-dialog } }
+    args: { x: 0.5, y: 0.272 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { text: '1.5x' }, timeoutMs: 5000 }
+  - echo: Close it by tapping outside the menu (over the Picture-in-picture section)
+  - tool: gesture-tap
+    args: { x: 0.9, y: 0.86 }
+  - tool: await-ui-element
+    args: { condition: hidden, selector: { text: '1.5x' }, timeoutMs: 5000 }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args:

@@ -5,6 +5,7 @@ import { List } from '@/components/ui/List';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { ListJumpBar } from '@/components/ui/ListJumpBar';
 import { ProviderEmptyState } from '@/components/ui/ListEmptyState';
+import { queryError } from '@/utils/errors';
 import { Button } from '@/components/ui/Button';
 import { LinearGradient } from '@/components/ui/LinearGradient';
 import { useProviders, useProviderStore, useActiveProvider } from '@/stores/useProviderStore';
@@ -80,7 +81,9 @@ const Chapters = ({ header, scroll }: ChaptersProps) => {
   const setProvider = useProviderStore((state) => state.setProvider);
   const currentProvider = useActiveProvider(mediaType);
   const providers = useProviders();
-  const { data, isLoading, error, refetch } = useMangaChapters({ id, provider: currentProvider });
+  const chaptersQuery = useMangaChapters({ id, provider: currentProvider });
+  const { data, isLoading, refetch } = chaptersQuery;
+  const error = queryError(chaptersQuery);
   const progress = useMangaProgressStore((state) => state.progress[mangaProgressKey(id, currentProvider)]);
   const currentTheme = useCurrentTheme();
   const router = useRouter();

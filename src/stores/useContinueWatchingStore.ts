@@ -28,6 +28,7 @@ interface ContinueWatchingState {
   /** Puts the show first, keeping an earlier title and image if the new ones are missing. Not in incognito */
   record: (input: RecordInput) => void;
   remove: (key: string) => void;
+  restore: (entry: ContinueWatchingEntry, index: number) => void;
   clearAll: () => void;
 }
 
@@ -56,6 +57,13 @@ export const useContinueWatchingStore = create<ContinueWatchingState>()(
         });
       },
       remove: (key) => set((state) => ({ entries: state.entries.filter((entry) => entry.key !== key) })),
+      restore: (entry, index) =>
+        set((state) => {
+          if (state.entries.some((existing) => existing.key === entry.key)) return state;
+          const entries = [...state.entries];
+          entries.splice(index, 0, entry);
+          return { entries: entries.slice(0, MAX_ENTRIES) };
+        }),
       clearAll: () => set({ entries: [] }),
     }),
     {

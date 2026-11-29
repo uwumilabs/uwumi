@@ -447,6 +447,7 @@ export const useDownloadsSize = () => {
   const statusKey = useDownloadStore((state) => entriesKey(state.downloads));
   const { data } = useQuery({
     queryKey: ['downloads', 'size', statusKey],
+    networkMode: 'always',
     queryFn: () => fsDirectory(DOWNLOADS_DIR).size ?? 0,
     enabled: isInitialized,
     // Sprites written after a download completes change it without a new key

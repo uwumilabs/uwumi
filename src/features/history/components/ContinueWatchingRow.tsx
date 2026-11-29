@@ -13,6 +13,8 @@ import { Text, View } from 'react-native';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { CardRow, ROW, rowCardWidth } from '@/components/tv/TVRow';
 import { haptics } from '@/lib/haptics';
+import { useToast } from '@/components/ui/heroui';
+import { showUndoToast } from '@/components/ui/UndoToast';
 import { isMovieType } from '@/utils/media';
 import { MediaType } from '@/constants/types';
 import { isTV } from '@/utils/tv';
@@ -98,14 +100,18 @@ const HistoryCard = ({
 const ContinueWatchingCard = memo(({ entry, width }: { entry: ContinueWatchingEntry; width: number }) => {
   const { isCompleted, percent, minutesLeft } = useEntryProgress(entry.uniqueId);
   const remove = useContinueWatchingStore((state) => state.remove);
+  const restore = useContinueWatchingStore((state) => state.restore);
+  const { toast } = useToast();
   const { title: episodeTitle, poster } = entry.watchParams;
 
   const open = useCallback(() => openContinueWatchingEntry(entry, isCompleted), [isCompleted, entry]);
 
   const removeFromRow = useCallback(() => {
     haptics.medium();
+    const index = useContinueWatchingStore.getState().entries.findIndex(({ key }) => key === entry.key);
     remove(entry.key);
-  }, [remove, entry.key]);
+    showUndoToast(toast, `Removed ${entry.showTitle || 'it'}`, () => restore(entry, Math.max(index, 0)));
+  }, [remove, restore, toast, entry]);
 
   const episodeLabel = continueWatchingEpisodeLabel(entry);
   const caption = isCompleted ? 'Watched · next episode' : minutesLeft ? `${minutesLeft}m left` : episodeTitle;
@@ -172,6 +178,8 @@ const COVER_ASPECT = 3 / 2;
 
 const ContinueReadingCard = memo(({ entry, width }: { entry: MangaHistoryEntry; width: number }) => {
   const hide = useMangaProgressStore((state) => state.hide);
+  const unhide = useMangaProgressStore((state) => state.unhide);
+  const { toast } = useToast();
   const { progress } = entry;
   const page = resumePage(progress, progress.lastChapterId);
   const percent = page > 1 && progress.pageCount ? (page / progress.pageCount) * 100 : 0;
@@ -180,7 +188,8 @@ const ContinueReadingCard = memo(({ entry, width }: { entry: MangaHistoryEntry; 
   const removeFromRow = useCallback(() => {
     haptics.medium();
     hide(entry.key);
-  }, [hide, entry.key]);
+    showUndoToast(toast, `Removed ${progress.title || 'it'}`, () => unhide(entry.key));
+  }, [hide, unhide, toast, entry.key, progress.title]);
 
   return (
     <HistoryCard

@@ -21,6 +21,8 @@ export const SeekPreview = ({ time, duration }: { time: number | null; duration:
   const [trackWidth, setTrackWidth] = useState(0);
   const { data: cues } = useQuery({
     queryKey: ['seek-preview', source?.url],
+    // A download's sprites are on the device
+    networkMode: 'always',
     queryFn: () => loadCues(source!),
     enabled: !!source,
     staleTime: Infinity,

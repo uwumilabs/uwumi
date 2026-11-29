@@ -10,3 +10,19 @@
 @import './src/themes/default.css';
 @import './src/themes/cloudflare.css';
 @import './src/themes/cotton-candy.css';
+
+/* Text 3 of the design system (dates, counts, captions); every theme defines --subtle, including heroui's own
+   light and dark, which uniwind checks too */
+@theme inline static {
+  --color-subtle: var(--subtle);
+}
+@layer theme {
+  :root {
+    @variant light {
+      --subtle: color-mix(in oklab, var(--muted) 65%, var(--background));
+    }
+    @variant dark {
+      --subtle: color-mix(in oklab, var(--muted) 65%, var(--background));
+    }
+  }
+}

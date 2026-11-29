@@ -24,6 +24,8 @@ interface MangaProgressState {
   markRead: (key: string, chapter: { id: string; title: string }, manga?: { title?: string; image?: string }) => void;
   setPage: (key: string, chapterId: string, page: number, pageCount: number) => void;
   hide: (key: string) => void;
+  /** Shows a manga `hide` took off Continue reading again (Undo) */
+  unhide: (key: string) => void;
   hideAll: () => void;
 }
 
@@ -82,6 +84,12 @@ export const useMangaProgressStore = create<MangaProgressState>()(
         set((state) =>
           state.progress[key]
             ? { progress: { ...state.progress, [key]: { ...state.progress[key], hidden: true } } }
+            : state,
+        ),
+      unhide: (key) =>
+        set((state) =>
+          state.progress[key]
+            ? { progress: { ...state.progress, [key]: { ...state.progress[key], hidden: false } } }
             : state,
         ),
       hideAll: () =>

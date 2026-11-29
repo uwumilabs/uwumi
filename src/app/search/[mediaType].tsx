@@ -4,6 +4,8 @@ import { useSearchRouteParams } from '@/utils/routes';
 import { SearchField } from '@/components/ui/heroui';
 import { Button } from '@/components/ui/Button';
 import { CardList } from '@/components/media/CardList';
+import { NoResults } from '@/components/ui/ListEmptyState';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { HUXStack, HUYStack, ThemedView } from '@/components/ui/ui-primitives';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { List as NativeList } from '@/components/native/list/List';
@@ -57,6 +59,7 @@ const Search = () => {
 
   return (
     <ThemedView testID="search-screen">
+      <OfflineBanner />
       <HUXStack className="items-center gap-1 px-2 py-2">
         <SearchField value={query} onChange={handleChange} className="flex-1">
           <SearchField.Group>
@@ -82,6 +85,9 @@ const Search = () => {
             mediaType={mediaType}
             searchQuery={liveQuery}
             onItemPress={recordLiveQuery}
+            emptyState={
+              <NoResults title={`No ${label} for “${liveQuery}”`} hint="Try the English or Japanese title." />
+            }
           />
         </View>
       ) : (

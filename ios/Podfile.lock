@@ -1828,6 +1828,29 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - react-native-netinfo (12.0.1):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - react-native-orientation-director (3.1.0):
     - hermes-engine
     - RCTRequired
@@ -2862,6 +2885,7 @@ DEPENDENCIES:
   - react-native-ffmpeg-kit (from `../node_modules/react-native-ffmpeg-kit`)
   - react-native-get-random-values (from `../node_modules/react-native-get-random-values`)
   - react-native-keyboard-controller (from `../node_modules/react-native-keyboard-controller`)
+  - "react-native-netinfo (from `../node_modules/@react-native-community/netinfo`)"
   - react-native-orientation-director (from `../node_modules/react-native-orientation-director`)
   - react-native-safe-area-context (from `../node_modules/react-native-safe-area-context`)
   - react-native-video (from `../node_modules/react-native-video`)
@@ -3110,6 +3134,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-get-random-values"
   react-native-keyboard-controller:
     :path: "../node_modules/react-native-keyboard-controller"
+  react-native-netinfo:
+    :path: "../node_modules/@react-native-community/netinfo"
   react-native-orientation-director:
     :path: "../node_modules/react-native-orientation-director"
   react-native-safe-area-context:
@@ -3309,6 +3335,7 @@ SPEC CHECKSUMS:
   react-native-ffmpeg-kit: b2ea8dfef12330d9201f4e48d1be83af828b9dd6
   react-native-get-random-values: 903f339dfb7b6d25850f68355de9286f34635251
   react-native-keyboard-controller: 8da3439009d9bea47a38462af94227c2c228708e
+  react-native-netinfo: 41575e101c171319fbcf82dfa5fa5df852d6b40d
   react-native-orientation-director: 9b258509febe9fa0122be1ace3712c0d8f520f37
   react-native-safe-area-context: f54c903d3a8c8ddd602e85d4e5bcfe9944de85bc
   react-native-video: 9afdb6c8434e7befea683253bab69e5151d66967

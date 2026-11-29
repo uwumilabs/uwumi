@@ -8,7 +8,10 @@ import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 import { isTV } from '@/utils/tv';
 import { InfiniteData } from '@tanstack/react-query';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { HUXStack, HUYStack, NoResults } from '@/components/ui/ui-primitives';
+import { HUXStack } from '@/components/ui/ui-primitives';
+import { ErrorState } from '@/components/ui/ListEmptyState';
+import { describeError, queryError } from '@/utils/errors';
+import { Button } from '@/components/ui/Button';
 import { useMediaFeed, useSearch } from '@/api/mediaQueries';
 import { useCardGridDimensions } from '@/hooks/useCardGridDimensions';
 import { infoHref, sharedTransitionTags } from '@/utils/routes';
@@ -172,12 +175,21 @@ const CardListView: React.FC<CardListProps> = ({
   });
 
   const activeResult = staticData
-    ? { data: undefined, isLoading: false, error: null, refetch: () => {}, fetchNextPage: () => {}, hasNextPage: false }
+    ? {
+        data: undefined,
+        isLoading: false,
+        error: null,
+        fetchStatus: 'idle',
+        refetch: () => {},
+        fetchNextPage: () => {},
+        hasNextPage: false,
+      }
     : isSearch
       ? searchResult
       : feedResult;
 
-  const { data: dynamicData, isLoading, error, refetch, fetchNextPage, hasNextPage } = activeResult;
+  const { data: dynamicData, isLoading, refetch, fetchNextPage, hasNextPage } = activeResult;
+  const error = queryError(activeResult);
 
   const data = staticData || dynamicData;
   const filteredItems = useMemo(() => toCardItems(data), [data]);
@@ -193,10 +205,17 @@ const CardListView: React.FC<CardListProps> = ({
 
   if (error) {
     return (
-      <HUYStack className="justify-center items-center">
-        <NoResults />
-        <Text className="text-sm text-center mt-2">Error: {error?.message}</Text>
-      </HUYStack>
+      <ErrorState error={error} what={isSearch ? 'search' : 'this list'}>
+        <Button
+          testID="card-list-retry"
+          size="sm"
+          // Offline it reloads by itself once the connection is back, so retrying is the quiet option
+          variant={describeError(error).kind === 'offline' ? 'outline' : 'primary'}
+          hasTVPreferredFocus
+          onPress={() => refetch()}>
+          <Button.Label>Try again</Button.Label>
+        </Button>
+      </ErrorState>
     );
   }
 

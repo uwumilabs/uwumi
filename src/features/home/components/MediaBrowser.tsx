@@ -11,6 +11,7 @@ import { isTV, tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
 import { MediaCarousel } from '@/components/media/MediaCarousel';
 import { ContinueWatchingRow, ContinueReadingRow } from '@/features/history/components/ContinueWatchingRow';
 import { RippleButton, ThemedView } from '@/components/ui/ui-primitives';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { LazyTab } from './LazyTab';
 import { PerfProfiler } from '@/perf/perfHarness';
 
@@ -47,6 +48,7 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
       refreshControl={isTV ? undefined : <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
       {/* Looks like the search field but only opens the search screen, so the keyboard never opens here */}
       <View scrollSnapAlign={TV_SNAP_CENTER}>
+        <OfflineBanner />
         {/* No focus scale: it spans the screen, so growing would push it past the edges */}
         <RippleButton testID="home-search" onPress={openSearch} className="mx-3 mt-3 p-0 rounded-2xl" focusScale={1}>
           <View pointerEvents="none">

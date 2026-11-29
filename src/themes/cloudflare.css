@@ -31,6 +31,8 @@
 
       /* Android: onSurfaceVariant */
       --muted: #49454e;
+      /* Text 3 (design system): dates, counts, captions; muted toward the background */
+      --subtle: #838288;
 
       /* Android: secondaryContainer */
       --default: #f38020;
@@ -121,6 +123,8 @@
 
       /* Android: onSurfaceVariant */
       --muted: #ffffff;
+      /* Text 3 (design system): dates, counts, captions; muted toward the background */
+      --subtle: #afafb2;
 
       /* Android: secondaryContainer */
       --default: #f38020;

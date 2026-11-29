@@ -27,6 +27,7 @@ import { AppVideoProvider, VIDEO_PORTAL_HOST } from '@/features/watch/components
 import { VideoPortalHost } from 'react-native-video-toolkit';
 import RNOrientationDirector, { Orientation } from 'react-native-orientation-director';
 import { isTV } from '@/utils/tv';
+import { TAB_BAR_HEIGHT, TABS } from '@/components/navigation/homeTabs';
 import { PerfWindows, perfScreenLayout } from '@/perf/perfHarness';
 
 export const unstable_settings = {
@@ -35,6 +36,8 @@ export const unstable_settings = {
 
 // Android's native headers take the status bar's room from the window, which the banner already covers
 const HEADER_UNDER_BANNER = { headerConfig: { disableTopInsetApplication: true } };
+
+const FILL = { flex: 1 };
 
 const IncognitoFrame = ({ children }: { children: (bannerShown: boolean) => React.ReactNode }) => {
   const incognito = usePreferencesStore((state) => state.incognito);
@@ -80,9 +83,20 @@ const AppContent = () => {
   const homeFeedSettled = useHomeFeedSettled();
   useFinishLaunchAnimation(homeFeedSettled);
 
+  // A toast over the native tab bar can't be pressed (the bar takes the touch), so on a tab it sits above the bar
+  const pathname = usePathname();
+  const { bottom } = useSafeAreaInsets();
+  const onTabs = !isTV && TABS.some(({ href }) => href === pathname);
+  const toastInsets = useMemo(
+    () => ({ bottom: bottom + (Platform.OS === 'ios' ? 6 : 12) + (onTabs ? TAB_BAR_HEIGHT : 0) }),
+    [bottom, onTabs],
+  );
+
   const contentWrapper = useCallback(
     (children: React.ReactNode) => (
-      <KeyboardAvoidingView pointerEvents="box-none" behavior="padding" keyboardVerticalOffset={12} className="flex-1">
+      // A style, not className: uniwind doesn't style this third-party view, and at zero height the toasts drawn
+      // outside it couldn't be pressed
+      <KeyboardAvoidingView pointerEvents="box-none" behavior="padding" keyboardVerticalOffset={12} style={FILL}>
         {children}
       </KeyboardAvoidingView>
     ),
@@ -111,6 +125,7 @@ const AppContent = () => {
         toast: {
           disableFullWindowOverlay: true,
           contentWrapper,
+          insets: toastInsets,
           defaultProps: {
             placement: 'bottom',
           },

@@ -5,7 +5,9 @@ import { Stack } from 'expo-router';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { HorizontalTabs } from '@/components/ui/HorizontalTabs';
-import { HUXStack, HUYStack, NoResults, RippleButton, ThemedView } from '@/components/ui/ui-primitives';
+import { HUXStack, HUYStack, RippleButton, ThemedView } from '@/components/ui/ui-primitives';
+import { NoResults } from '@/components/ui/ListEmptyState';
+import { DownloadedOnlyBanner, DownloadedOnlyEmpty } from '@/features/downloads/components/DownloadedOnly';
 import { Image } from '@/components/ui/Image';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { List } from '@/components/ui/List';
@@ -170,11 +172,19 @@ MangaHistoryRow.displayName = 'MangaHistoryRow';
 
 const HistoryList = ({ mediaType }: { mediaType: MediaType }) => {
   const history = useWatchHistory(mediaType);
+  const watched = useContinueWatchingStore(
+    (state) => state.entries.filter((entry) => entry.mediaType === mediaType).length,
+  );
   const rows = useMemo(() => groupByDay(history, (entry) => entry.updatedAt), [history]);
   return (
     <DayList
       rows={rows}
-      empty={<NoResults title="Nothing watched recently" hint="Episodes you watch show up here" />}
+      empty={
+        <DownloadedOnlyEmpty
+          hidden={`You've watched ${watched} ${watched === 1 ? 'title' : 'titles'}`}
+          empty={<NoResults icon="time-outline" title="Nothing watched yet" hint="Episodes you watch show up here." />}
+        />
+      }
       renderEntry={(entry) => <EpisodeHistoryRow entry={entry} />}
     />
   );
@@ -186,7 +196,7 @@ const MangaHistoryList = () => {
   return (
     <DayList
       rows={rows}
-      empty={<NoResults title="Nothing read recently" hint="Chapters you read show up here" />}
+      empty={<NoResults icon="time-outline" title="Nothing read yet" hint="Chapters you read show up here." />}
       renderEntry={(entry) => <MangaHistoryRow entry={entry} />}
     />
   );
@@ -216,6 +226,7 @@ const History = () => {
           ),
         }}
       />
+      <DownloadedOnlyBanner />
       <HorizontalTabs items={TABS} />
       <ConfirmDialog
         testID="history-clear-dialog"

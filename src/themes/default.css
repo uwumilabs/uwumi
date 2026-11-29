@@ -31,6 +31,8 @@
 
       /* Android: onSurfaceVariant */
       --muted: #44464f;
+      /* Text 3 (design system): dates, counts, captions; muted toward the background */
+      --subtle: #85858d;
 
       /* Android: secondaryContainer */
       --default: #d9e2ff;
@@ -95,32 +97,34 @@
       /* Android: background */
       --background: #1b1b1f;
       /* Android: onBackground */
-      --foreground: #e3e2e6;
+      --foreground: #e9e8ee;
 
       /* Android: surfaceContainer */
-      --surface: #211f26;
+      --surface: #1c1b21;
       /* Android: onSurface */
-      --surface-foreground: #e3e2e6;
+      --surface-foreground: #e9e8ee;
 
       /* Android: surfaceContainerLow */
       --surface-secondary: #1e1c22;
       /* Android: onSurface */
-      --surface-secondary-foreground: #e3e2e6;
+      --surface-secondary-foreground: #e9e8ee;
 
       /* Android: surfaceContainerLowest */
-      --surface-tertiary: #1a181d;
+      --surface-tertiary: #121115;
       /* Android: onSurface */
-      --surface-tertiary-foreground: #e3e2e6;
+      --surface-tertiary-foreground: #e9e8ee;
 
       /* Android: surfaceContainerHigh */
-      --overlay: #292730;
+      --overlay: #27262d;
       /* Android: onSurface */
-      --overlay-foreground: #e3e2e6;
+      --overlay-foreground: #e9e8ee;
       /* Android: scrim, which Material 3 dims to 32% behind sheets and dialogs */
       --backdrop: rgba(0, 0, 0, 0.32);
 
       /* Android: onSurfaceVariant */
-      --muted: #c5c6d0;
+      --muted: #b4b3bf;
+      /* Text 3 (design system): dates, counts, captions */
+      --subtle: #8a8995;
 
       /* Android: secondaryContainer */
       --default: #00429b;
@@ -133,9 +137,9 @@
       --accent-foreground: #002d6e;
 
       /* Align with surfaceContainerHigh for segments */
-      --segment: #292730;
+      --segment: #27262d;
       /* Text on segment */
-      --segment-foreground: #e3e2e6;
+      --segment-foreground: #e9e8ee;
 
       /* Status Colors */
       /* Android: tertiary (Downloaded badge) */
@@ -157,9 +161,9 @@
       /* Android: surfaceContainerHighest */
       --field-background: #302e38;
       /* Android: onSurface */
-      --field-foreground: #e3e2e6;
+      --field-foreground: #e9e8ee;
       /* Android: onSurfaceVariant */
-      --field-placeholder: #c5c6d0;
+      --field-placeholder: #b4b3bf;
       /* Android: outlineVariant (from default.css) */
       --field-border: #44464f;
 
@@ -167,7 +171,7 @@
       /* Android: outlineVariant (from default.css) */
       --border: #44464f;
       /* Android: outlineVariant (from default.css) */
-      --separator: #44464f;
+      --separator: #2c2b33;
       /* Android: primary */
       --link: #b0c6ff;
       --focus: var(--accent);

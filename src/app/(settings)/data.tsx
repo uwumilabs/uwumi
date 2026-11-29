@@ -96,6 +96,7 @@ const DataAndStorage = () => {
   const downloadsSize = useDownloadsSize();
   const { data: storage, refetch } = useQuery({
     queryKey: ['storage', 'overview'],
+    networkMode: 'always',
     // Playback fills the video cache behind React Query's back, so each visit measures again
     staleTime: 0,
     refetchOnMount: 'always',

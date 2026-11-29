@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { Appearance } from 'react-native';
 import { Uniwind } from 'uniwind';
 import { storage } from '@/lib/MMKV';
 import { themes, ThemeName } from '@/themes/theme';
@@ -17,6 +18,15 @@ interface ThemeState {
   toggleTheme: () => void;
 }
 
+/**
+ * Applies a theme to the styles and to the platform: native menus, dialogs, the keyboard and the tab bar follow
+ * the app's light or dark rather than the system's.
+ */
+export const applyTheme = (theme: ThemeName) => {
+  Uniwind.setTheme(theme);
+  Appearance.setColorScheme(isDarkTheme(theme) ? 'dark' : 'light');
+};
+
 const getInitialTheme = (): ThemeName => {
   const saved = storage.getString('theme');
   if (saved && themeNames.includes(saved as ThemeName)) return saved as ThemeName;
@@ -26,7 +36,7 @@ const getInitialTheme = (): ThemeName => {
 export const useThemeStore = create<ThemeState>((set, get) => {
   const setTheme = (theme: ThemeName) => {
     if (!themeNames.includes(theme)) return;
-    Uniwind.setTheme(theme);
+    applyTheme(theme);
     storage.set('theme', theme);
     set({ themeName: theme });
   };
