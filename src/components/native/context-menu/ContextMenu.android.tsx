@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { DropdownMenu, DropdownMenuItem, Host, Text } from '@expo/ui/jetpack-compose';
+import { DropdownMenu, DropdownMenuItem, Host, Icon, Text } from '@expo/ui/jetpack-compose';
 import { testID as testTag } from '@expo/ui/jetpack-compose/modifiers';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { haptics } from '@/lib/haptics';
 import { isTV } from '@/utils/tv';
 import { MenuDialog, type ContextMenuProps } from './MenuDialog';
+import { MENU_ICONS } from './menuIcons';
 import { useHoldSelect } from './useHoldSelect';
 
 export type { CardPressProps, MenuAction } from './MenuDialog';
@@ -65,6 +66,13 @@ export const ContextMenu = ({ href, actions, title, testID, children }: ContextM
                     close();
                     action.onPress();
                   }}>
+                  <DropdownMenuItem.LeadingIcon>
+                    <Icon
+                      source={MENU_ICONS[action.icon].android}
+                      size={22}
+                      tint={action.destructive ? theme.danger : theme.muted}
+                    />
+                  </DropdownMenuItem.LeadingIcon>
                   <DropdownMenuItem.Text>
                     <Text style={{ fontSize: 16 }}>{action.label}</Text>
                   </DropdownMenuItem.Text>

@@ -35,11 +35,26 @@ export const nextAiringTime = (info?: {
   return undefined;
 };
 
-/** A title's name, which providers give as a string or as romaji/english: romaji first, as AniList's cards show it */
-export const infoTitle = (info?: { title?: string | { english?: string; romaji?: string; native?: string } }) =>
-  typeof info?.title === 'string'
-    ? info.title
-    : info?.title?.romaji || info?.title?.english || info?.title?.native || undefined;
+type TitleNames = { english?: string; romaji?: string; native?: string };
+type TitleLanguage = keyof TitleNames;
+
+const NAME_ORDER: Record<TitleLanguage, TitleLanguage[]> = {
+  english: ['english', 'romaji', 'native'],
+  romaji: ['romaji', 'english', 'native'],
+  native: ['native', 'romaji', 'english'],
+};
+
+/**
+ * A title's name, which providers give as a string or as English, romaji and native names: the viewer's language first
+ * (Settings → Appearance), then the others. Components pass `language` from `useTitleLanguage()`, so they re-render
+ * when it changes.
+ */
+export const infoTitle = (info?: { title?: string | TitleNames }, language: TitleLanguage = 'english') => {
+  const title = info?.title;
+  if (typeof title === 'string') return title;
+  if (!title) return undefined;
+  return NAME_ORDER[language].map((name) => title[name]).find(Boolean) || undefined;
+};
 
 const FORMAT_LABELS: Record<string, string> = {
   TV: 'TV',
@@ -57,13 +72,16 @@ const FORMAT_LABELS: Record<string, string> = {
   [TvType.MOVIE]: 'Movie',
 };
 
+/** What a title is, as the catalogue's format reads on a card ("TV", "Movie", "One shot") */
+export const formatLabel = (type?: string) => (type ? (FORMAT_LABELS[type] ?? type) : undefined);
+
+/** "★ 7.9": AniList scores out of 100, TMDB out of 10 */
+export const scoreLabel = (rating?: number) =>
+  rating ? `★ ${(rating > 10 ? rating / 10 : rating).toFixed(1)}` : undefined;
+
 /** A card's second line: what it is and its score out of 10 ("TV · ★ 7.9") */
-export const cardMeta = (item: { type?: string; rating?: number }) => {
-  const format = item.type ? (FORMAT_LABELS[item.type] ?? item.type) : undefined;
-  // AniList scores out of 100, TMDB out of 10
-  const score = item.rating ? (item.rating > 10 ? item.rating / 10 : item.rating).toFixed(1) : undefined;
-  return [format, score && `★ ${score}`].filter(Boolean).join(' · ');
-};
+export const cardMeta = (item: { type?: string; rating?: number }) =>
+  [formatLabel(item.type), scoreLabel(item.rating)].filter(Boolean).join(' · ');
 
 /** A movie, rather than a show with episodes: a movie's one episode has no number to show */
 export const isMovieType = (type?: string) => type === MediaFormat.MOVIE || type === TvType.MOVIE;

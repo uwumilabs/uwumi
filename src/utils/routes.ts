@@ -130,11 +130,14 @@ export const useBrowseParams = () => useLocalSearchParams<BrowseParams>();
 
 export const browseHref = (params: BrowseParams) => ({ pathname: '/browse/[mediaType]' as const, params });
 
-export const useSearchRouteParams = () => useLocalSearchParams<{ mediaType: MediaType }>();
+/** Search, optionally starting with a query (another media type's search sends its query over) */
+export type SearchParams = { mediaType: MediaType; query?: string };
 
-export const searchHref = (mediaType: MediaType) => ({
+export const useSearchRouteParams = () => useLocalSearchParams<SearchParams>();
+
+export const searchHref = (mediaType: MediaType, query?: string) => ({
   pathname: '/search/[mediaType]' as const,
-  params: { mediaType },
+  params: routeParams({ mediaType, query }) as SearchParams,
 });
 
 /** The settings screens, in the root stack: their header titles and where they are */

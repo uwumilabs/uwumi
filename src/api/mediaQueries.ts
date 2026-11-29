@@ -50,13 +50,46 @@ export function useMediaFeed<T, TData = InfiniteData<ISearch<T>, number>>(
   });
 }
 
-export function useSearch<T>(mediaType: MediaType, query: string, enabled = true) {
+/**
+ * Search's filters, unset for "any". AniList (anime and manga) takes all of them, as its own values (`format`
+ * `TV`, `status` `RELEASING`, `sort` `SCORE_DESC`); TMDB (movies) takes `format` (`movie` or `tv`) and `year`.
+ */
+export interface SearchFilters {
+  format?: string;
+  year?: number;
+  status?: string;
+  sort?: string;
+}
+
+const NO_FILTERS: SearchFilters = {};
+
+const searchPage = async (mediaType: MediaType, query: string, filters: SearchFilters, page: number) => {
+  if (mediaType === MediaType.MOVIE) {
+    const { format, year } = filters;
+    return format || year
+      ? new META.TMDB(TMDB_API_KEY).advancedSearch(query, { type: format as 'movie' | 'tv' | undefined, year, page })
+      : new META.TMDB(TMDB_API_KEY).search(query, page);
+  }
+  const { format, year, status, sort } = filters;
+  return new META.Anilist().advancedSearch(
+    query,
+    mediaType.toUpperCase(),
+    page,
+    undefined,
+    format,
+    sort ? [sort] : undefined,
+    undefined,
+    undefined,
+    year,
+    status,
+  );
+};
+
+export function useSearch<T>(mediaType: MediaType, query: string, enabled = true, filters = NO_FILTERS) {
   return useInfiniteQuery({
-    queryKey: ['search', mediaType, query],
+    queryKey: ['search', mediaType, query, filters],
     queryFn: async ({ pageParam = 1 }) =>
-      (mediaType === MediaType.MOVIE
-        ? await new META.TMDB(TMDB_API_KEY).search(query, pageParam)
-        : await new META.Anilist().advancedSearch(query, mediaType.toUpperCase(), pageParam)) as unknown as ISearch<T>,
+      (await searchPage(mediaType, query, filters, pageParam)) as unknown as ISearch<T>,
     enabled: enabled && query.length > 0,
     getNextPageParam: nextPage,
     initialPageParam: 1,

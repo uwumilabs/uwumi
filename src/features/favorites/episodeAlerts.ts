@@ -34,7 +34,7 @@ const alertsFor = (favorites: MediaItem[], schedules: FavoriteSchedules, now: nu
       {
         // The air time is part of the id, so a delayed episode is cancelled and scheduled again
         identifier: `${ID_PREFIX}${item.mediaType}-${item.id}-${next.season ?? ''}-${next.episode}-${next.at}`,
-        title: infoTitle(item) || 'New episode',
+        title: infoTitle(item, usePreferencesStore.getState().titleLanguage) || 'New episode',
         body: `${next.season ? `S${next.season}E${next.episode}` : `Episode ${next.episode}`} is out`,
         item,
         at: next.at,
@@ -51,7 +51,7 @@ const alertData = (item: MediaItem): AlertData => ({
     id: String(item.id),
     type: item.type,
     image: item.image,
-    title: infoTitle(item),
+    title: infoTitle(item, usePreferencesStore.getState().titleLanguage),
   }),
 });
 

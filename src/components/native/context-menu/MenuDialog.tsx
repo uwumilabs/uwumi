@@ -1,15 +1,15 @@
 import React, { type ReactElement } from 'react';
 import { Text } from 'react-native';
 import type { Href } from 'expo-router';
-import type { SFSymbol } from 'sf-symbols-typescript';
 import { DialogContent } from '@/components/ui/DialogContent';
 import { Dialog } from '@/components/ui/heroui';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
+import type { MenuIcon } from './menuIcons';
 
 export interface MenuAction {
   label: string;
-  /** Shown beside the label on iOS */
-  icon: SFSymbol;
+  /** Beside the label on phones (TV's dialog lists labels only) */
+  icon: MenuIcon;
   destructive?: boolean;
   onPress: () => void;
 }

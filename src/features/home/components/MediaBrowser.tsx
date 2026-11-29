@@ -25,6 +25,7 @@ import { NewFromFavoritesRow } from './NewFromFavoritesRow';
 import { HomeHero } from './HomeHero';
 import { useHomeHeroStore } from '@/features/home/stores/useHomeHeroStore';
 import { PerfProfiler } from '@/perf/perfHarness';
+import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 
 interface MediaBrowserProps {
   mediaType: MediaType;
@@ -42,11 +43,12 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
   // TV starts on the first Continue watching card when there is one, else on the first feed's
   const hasContinueRow = useContinueWatchingItems(mediaType).length > 0;
   const showHero = useHomeHeroStore((state) => state.show);
+  const titleLanguage = useTitleLanguage();
 
   const heroFromCard = (kicker: string) => (item: MediaItem) =>
     showHero(mediaType, {
       kicker,
-      title: infoTitle(item) ?? '',
+      title: infoTitle(item, titleLanguage) ?? '',
       meta: [cardMeta(item), item.releaseDate && String(item.releaseDate).slice(0, 4)].filter(
         (part): part is string => !!part,
       ),

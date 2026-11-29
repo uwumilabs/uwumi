@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'expo-router';
 import type { ContextMenuProps } from './MenuDialog';
+import { MENU_ICONS } from './menuIcons';
 
 export type { CardPressProps, MenuAction } from './MenuDialog';
 
@@ -12,7 +13,7 @@ export const ContextMenu = ({ href, actions, children }: ContextMenuProps) => (
       {actions.map((action) => (
         <Link.MenuAction
           key={action.label}
-          icon={action.icon}
+          icon={MENU_ICONS[action.icon].ios}
           destructive={action.destructive}
           onPress={action.onPress}>
           {action.label}

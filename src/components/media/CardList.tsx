@@ -18,6 +18,7 @@ import { cardMeta, infoTitle, type MediaItem } from '@/utils/media';
 import { List } from '@/components/ui/List';
 import { Card, SkeletonGroup } from '@/components/ui/heroui';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
+import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 
 /** A poster card's height to its width; TV cards are taller */
 export const CARD_ASPECT = isTV ? 3.2 / 2 : 3 / 2;
@@ -106,6 +107,7 @@ const CardSkeleton = ({ isLoading, grid }: { isLoading: boolean; grid: ReturnTyp
 export const MediaCard: React.FC<MediaCardProps> = memo(
   ({ item, index, mediaType, isSearch, preferredFocus, animateEntry = true, sharedTag, onPress, onFocus, badge }) => {
     const router = useRouter();
+    const title = infoTitle(item, useTitleLanguage());
     const transitionTags = isSearch ? undefined : sharedTransitionTags(item.id, sharedTag);
     const meta = cardMeta(item);
     // AniList results carry the cover's main colour; consumet's result type leaves it out
@@ -113,10 +115,8 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
 
     const handlePress = useCallback(() => {
       onPress?.(item);
-      router.push(
-        infoHref({ mediaType, id: item.id, type: item.type, image: item.image, title: infoTitle(item), sharedTag }),
-      );
-    }, [router, mediaType, item, sharedTag, onPress]);
+      router.push(infoHref({ mediaType, id: item.id, type: item.type, image: item.image, title, sharedTag }));
+    }, [router, mediaType, item, title, sharedTag, onPress]);
 
     return (
       <TVFocusWrapper
@@ -153,7 +153,7 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
             numberOfLines={1}
             sharedTransitionTag={transitionTags?.title}
             ellipsizeMode="tail">
-            {infoTitle(item)}
+            {title}
           </AnimatedStyledCardTitle>
           {!!meta && (
             <Text className="text-[13px] text-muted" numberOfLines={1}>

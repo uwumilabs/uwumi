@@ -119,17 +119,17 @@ const ContinueWatchingCard = memo(({ entry, width, preferredFocus, onFocus }: Co
       : [
           {
             label: isMovieType(entry.watchParams.type) ? 'Resume' : `Play ${episodeLabel}`,
-            icon: 'play.fill' as const,
+            icon: 'play' as const,
             onPress: () => router.push(continueWatchingHref(entry, false)),
           },
         ]),
-    { label: 'Go to show', icon: 'info.circle', onPress: () => router.push(continueWatchingInfoHref(entry)) },
+    { label: 'Go to show', icon: 'info', onPress: () => router.push(continueWatchingInfoHref(entry)) },
     ...(isCompleted
       ? []
-      : [{ label: 'Mark as watched', icon: 'checkmark' as const, onPress: () => toggleWatched(entry.uniqueId) }]),
+      : [{ label: 'Mark as watched', icon: 'check' as const, onPress: () => toggleWatched(entry.uniqueId) }]),
     {
       label: 'Remove',
-      icon: 'trash',
+      icon: 'delete',
       destructive: true,
       onPress: () => {
         const index = useContinueWatchingStore.getState().entries.findIndex(({ key }) => key === entry.key);
@@ -236,11 +236,11 @@ const ContinueReadingCard = memo(({ entry, width }: { entry: MangaHistoryEntry; 
   const title = progress.title ?? '';
 
   const actions: MenuAction[] = [
-    { label: 'Continue reading', icon: 'book.fill', onPress: () => router.push(mangaProgressHref(entry)) },
-    { label: 'Go to manga', icon: 'info.circle', onPress: () => router.push(mangaInfoHref(entry)) },
+    { label: 'Continue reading', icon: 'play', onPress: () => router.push(mangaProgressHref(entry)) },
+    { label: 'Go to manga', icon: 'info', onPress: () => router.push(mangaInfoHref(entry)) },
     {
       label: 'Remove',
-      icon: 'trash',
+      icon: 'delete',
       destructive: true,
       onPress: () => {
         hide(entry.key);

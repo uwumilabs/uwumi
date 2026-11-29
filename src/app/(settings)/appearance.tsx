@@ -9,6 +9,10 @@ import { Separator } from '@/components/native/separator/Separator';
 import { Switch } from '@/components/native/switch/Switch';
 import { StyleProp, ViewStyle, View, Text, FlatList } from 'react-native';
 import { themes, ThemeName } from '@/themes/theme';
+import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
+import { choiceLabel, type ChoiceOption } from '@/components/ui/ChoiceDialog';
+import { List as NativeList } from '@/components/native/list/List';
+import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
 
 interface ThemeButtonProps {
   isSelected: boolean;
@@ -234,12 +238,38 @@ const PureBlackSwitch = memo(() => {
 });
 PureBlackSwitch.displayName = 'PureBlackSwitch';
 
+const TITLE_LANGUAGE_OPTIONS: ChoiceOption<TitleLanguage>[] = [
+  { label: 'English', value: 'english' },
+  { label: 'Romaji', value: 'romaji' },
+  { label: 'Native', value: 'native' },
+];
+
+const TitleLanguageRow = () => {
+  const titleLanguage = usePreferencesStore((state) => state.titleLanguage);
+  const setTitleLanguage = usePreferencesStore((state) => state.setTitleLanguage);
+  return (
+    <NativeList variant="flat">
+      <ChoiceRow
+        testID="appearance-title-language"
+        title="Title language"
+        options={TITLE_LANGUAGE_OPTIONS}
+        value={titleLanguage}
+        onChange={setTitleLanguage}
+        description={choiceLabel(TITLE_LANGUAGE_OPTIONS, titleLanguage)}
+      />
+    </NativeList>
+  );
+};
+
 const Appearance = () => {
   return (
     <ThemedView testID="appearance-screen">
-      <ThemeSelector />
-      <AccentSelector />
-      <PureBlackSwitch />
+      <ChoiceRowHost>
+        <ThemeSelector />
+        <AccentSelector />
+        <PureBlackSwitch />
+        <TitleLanguageRow />
+      </ChoiceRowHost>
     </ThemedView>
   );
 };

@@ -8,7 +8,7 @@ import { useFavoriteStore } from '@/stores/useFavoriteStore';
 import { useLastServerStore } from '@/stores/useLastServerStore';
 import { useMangaProgressStore } from '@/stores/useMangaProgressStore';
 import { usePlayerSettingsStore, type PlayerSettings } from '@/stores/usePlayerSettingsStore';
-import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
 import { useReaderSettingsStore, type ReaderSettings } from '@/stores/useReaderSettingsStore';
 import { useRecentSearchesStore } from '@/stores/useRecentSearchesStore';
 import { usePureBlackBackground, useThemeStore } from '@/stores/useThemeStore';
@@ -146,6 +146,11 @@ const PREFERENCES = {
     () => usePreferencesStore.getState().autoBackupDays,
     (value) => usePreferencesStore.getState().setAutoBackupDays(value),
     (value) => typeof value === 'number',
+  ),
+  titleLanguage: field<TitleLanguage>(
+    () => usePreferencesStore.getState().titleLanguage,
+    (value) => usePreferencesStore.getState().setTitleLanguage(value),
+    (value) => value === 'english' || value === 'romaji' || value === 'native',
   ),
 };
 

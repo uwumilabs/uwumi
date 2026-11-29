@@ -8,6 +8,12 @@ const CLEAR_CACHE_ON_LAUNCH_KEY = 'clearCacheOnLaunch';
 const AUTO_BACKUP_DAYS_KEY = 'autoBackupDays';
 const BACKUP_FOLDER_KEY = 'backupFolderUri';
 const LAST_AUTO_BACKUP_KEY = 'lastAutoBackupAt';
+const TITLE_LANGUAGE_KEY = 'titleLanguage';
+
+/** Which of a title's names to show: AniList gives English, romaji and native ones */
+export type TitleLanguage = 'english' | 'romaji' | 'native';
+const TITLE_LANGUAGES: TitleLanguage[] = ['english', 'romaji', 'native'];
+const savedTitleLanguage = storage.getString(TITLE_LANGUAGE_KEY);
 
 interface PreferencesState {
   /** Pauses watch history: the player saves no progress and records no Continue Watching entry */
@@ -17,6 +23,8 @@ interface PreferencesState {
   /** A notification when a favorite's next episode airs */
   episodeNotifications: boolean;
   clearCacheOnLaunch: boolean;
+  titleLanguage: TitleLanguage;
+  setTitleLanguage: (value: TitleLanguage) => void;
   setIncognito: (value: boolean) => void;
   setDownloadedOnly: (value: boolean) => void;
   setEpisodeNotifications: (value: boolean) => void;
@@ -39,6 +47,11 @@ export const usePreferencesStore = create<PreferencesState>()((set) => ({
   downloadedOnly: storage.getBoolean(DOWNLOADED_ONLY_KEY) ?? false,
   episodeNotifications: storage.getBoolean(EPISODE_NOTIFICATIONS_KEY) ?? true,
   clearCacheOnLaunch: storage.getBoolean(CLEAR_CACHE_ON_LAUNCH_KEY) ?? false,
+  titleLanguage: TITLE_LANGUAGES.find((language) => language === savedTitleLanguage) ?? 'english',
+  setTitleLanguage: (value) => {
+    storage.set(TITLE_LANGUAGE_KEY, value);
+    set({ titleLanguage: value });
+  },
   autoBackupDays: storage.getNumber(AUTO_BACKUP_DAYS_KEY) ?? 0,
   backupFolderUri: storage.getString(BACKUP_FOLDER_KEY) ?? null,
   lastAutoBackupAt: storage.getNumber(LAST_AUTO_BACKUP_KEY) ?? 0,

@@ -74,6 +74,7 @@ import {
   type CaptionFile,
   type CaptionTrack,
 } from 'react-native-video-toolkit';
+import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 
 const CAPTION_TYPES = { srt: TextTrackType.SUBRIP, vtt: TextTrackType.VTT } as const;
 
@@ -174,7 +175,8 @@ const Watch = () => {
   );
 
   // The route's title is the episode's when it came from Continue watching, so the show's name comes from its info
-  const shownTitle = infoTitle(mediaInfo) || title;
+  const titleLanguage = useTitleLanguage();
+  const shownTitle = infoTitle(mediaInfo, titleLanguage) || title;
 
   const goBack = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/')), [router]);
 
@@ -322,7 +324,7 @@ const Watch = () => {
 
   // Puts this show at the front of Continue watching
   const rememberEpisode = useCallback(() => {
-    const showTitle = infoTitle(mediaInfo);
+    const showTitle = infoTitle(mediaInfo, titleLanguage);
     const showImage = mediaInfo?.image;
     recordContinueWatching({
       mediaType,
@@ -360,6 +362,7 @@ const Watch = () => {
     movieSeasons,
     currentProvider,
     type,
+    titleLanguage,
   ]);
 
   const handleProgress = useCallback(

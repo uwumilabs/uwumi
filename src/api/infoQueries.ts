@@ -5,6 +5,7 @@ import { MediaType } from '@/constants/types';
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IAnimeInfo, IMovieInfo, MediaFormat, META, TvType, IMetaAnimeEpisode } from 'react-native-consumet';
 import { loadAnimeProvider, loadMovieProvider } from '@/stores/useExtensionStore';
+import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 
 // TMDB's info alone, without the provider's search and scrape, so the info page shows it as soon as TMDB answers.
 // The episode list adds the provider's ids to it.
@@ -45,7 +46,8 @@ export function useMediaInfo() {
 export function useShownTitle() {
   const { title, image } = useInfoParams();
   const { data } = useMediaInfo();
-  return { title: title || infoTitle(data), image: image || data?.image };
+  const titleLanguage = useTitleLanguage();
+  return { title: title || infoTitle(data, titleLanguage), image: image || data?.image };
 }
 
 export function useAnimeEpisodes({
