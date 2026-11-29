@@ -51,7 +51,7 @@ const HistoryCard = ({ width, aspectRatio, image, percent, title, caption, ...pr
   const picture = (
     <View className="overflow-hidden rounded-xl bg-default" style={{ width: '100%', aspectRatio }}>
       <Image source={image} style={{ width: '100%', height: '100%' }} />
-      {percent !== undefined && <Progress className="absolute inset-x-0 bottom-0" value={percent} />}
+      {percent !== undefined && <Progress className="absolute inset-x-0 bottom-0" value={percent} overImage />}
     </View>
   );
   const details = (

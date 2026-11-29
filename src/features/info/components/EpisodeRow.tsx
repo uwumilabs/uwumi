@@ -250,7 +250,9 @@ export const EpisodeRow = memo(
                 className="overflow-hidden rounded-lg bg-surface"
                 style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}>
                 <Image source={episodeImage(item)} style={{ width: '100%', height: '100%' }} />
-                {progress > 0 && !isCompleted && <Progress className="absolute inset-x-0 bottom-0" value={progress} />}
+                {progress > 0 && !isCompleted && (
+                  <Progress className="absolute inset-x-0 bottom-0" value={progress} overImage />
+                )}
               </View>
             ) : (
               !isMovie && (

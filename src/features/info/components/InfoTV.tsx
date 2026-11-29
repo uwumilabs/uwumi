@@ -43,7 +43,9 @@ const UpNextCard = ({ episode, onPress }: { episode: EpisodeItem; onPress: () =>
       <TVFocusWrapper testID="info-up-next" focusBorderRadius={10} onPress={onPress}>
         <View className="overflow-hidden rounded-[10px] bg-surface" style={{ width: '100%', aspectRatio: 16 / 9 }}>
           <Image source={episodeImage(episode)} style={{ width: '100%', height: '100%' }} />
-          {progress > 0 && progress < 100 && <Progress className="absolute inset-x-0 bottom-0" value={progress} />}
+          {progress > 0 && progress < 100 && (
+            <Progress className="absolute inset-x-0 bottom-0" value={progress} overImage />
+          )}
         </View>
       </TVFocusWrapper>
       <Text className="text-[13px] font-semibold text-foreground" numberOfLines={2}>

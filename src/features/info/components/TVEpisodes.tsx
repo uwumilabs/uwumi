@@ -119,7 +119,9 @@ const Preview = ({ upNext }: { upNext?: EpisodeItem }) => {
     <HUYStack className="gap-3">
       <View className="overflow-hidden rounded-2xl bg-surface" style={{ width: '100%', aspectRatio: 16 / 9 }}>
         <Image source={episodeImage(episode)} style={{ width: '100%', height: '100%' }} />
-        {progress > 0 && progress < 100 && <Progress className="absolute inset-x-0 bottom-0" value={progress} />}
+        {progress > 0 && progress < 100 && (
+          <Progress className="absolute inset-x-0 bottom-0" value={progress} overImage />
+        )}
       </View>
       <Text className="text-xs font-bold uppercase tracking-widest text-accent">
         {episode === upNext ? 'Up next · ' : ''}Episode {episodeNumber(episode)}

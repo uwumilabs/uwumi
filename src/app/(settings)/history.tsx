@@ -113,7 +113,9 @@ const HistoryRow = ({
         <HUXStack className="items-center gap-3">
           <View className="overflow-hidden rounded-lg bg-default" style={imageStyle}>
             <Image source={image} style={{ width: '100%', height: '100%' }} />
-            {percent !== undefined && <Progress className="absolute inset-x-1.5 bottom-1.5" value={percent} />}
+            {percent !== undefined && (
+              <Progress className="absolute inset-x-1.5 bottom-1.5" value={percent} overImage />
+            )}
           </View>
           <HUYStack className="flex-1 gap-0.5">
             <Text className="text-base font-medium text-foreground" numberOfLines={2}>

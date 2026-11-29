@@ -4,11 +4,11 @@ import { cn } from '@/components/ui/heroui';
 import { Host, ProgressView } from '@expo/ui/swift-ui';
 import { background, controlSize, progressViewStyle, shapes, tint } from '@expo/ui/swift-ui/modifiers';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { progressFraction } from './shared';
+import { progressFraction, progressTrack } from './shared';
 import type { ProgressLineProps, ProgressProps } from './Progress';
 
 // A linear ProgressView without a value stays still, so unknown progress is iOS's spinner
-export const ProgressLine = ({ value, indeterminate }: ProgressLineProps) => {
+export const ProgressLine = ({ value, indeterminate, overImage }: ProgressLineProps) => {
   const currentTheme = useCurrentTheme();
   if (indeterminate) {
     return (
@@ -21,16 +21,16 @@ export const ProgressLine = ({ value, indeterminate }: ProgressLineProps) => {
       modifiers={[
         progressViewStyle('linear'),
         tint(currentTheme.accent),
-        background(currentTheme.default, shapes.capsule()),
+        background(progressTrack(currentTheme, overImage), shapes.capsule()),
       ]}
     />
   );
 };
 
-export const Progress: React.FC<ProgressProps> = ({ className, value }) => (
+export const Progress: React.FC<ProgressProps> = ({ className, value, overImage }) => (
   <View className={cn('self-stretch', className)}>
     <Host matchContents={{ vertical: true }} ignoreSafeArea="container" style={{ width: '100%' }}>
-      <ProgressLine value={value} />
+      <ProgressLine value={value} overImage={overImage} />
     </Host>
   </View>
 );

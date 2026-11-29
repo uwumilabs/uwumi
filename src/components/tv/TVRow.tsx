@@ -7,10 +7,11 @@ import { List } from '@/components/ui/List';
 /** The home rows' layout, shared so they line up */
 export const ROW = {
   padding: 12,
-  gap: 8,
+  // TV: a focused card grows 5% and its ring sits 6 pt outside it, which a phone's gap can't hold
+  gap: isTV ? 20 : 8,
   maxItems: 10,
-  // TV: room for the focus ring's 1.05 scale, which the list would otherwise clip
-  verticalPadding: isTV ? 10 : 0,
+  // TV: room for the scale and the ring above and below, which the list would otherwise clip
+  verticalPadding: isTV ? 16 : 0,
 };
 
 /** A row card's width, `perScreen` of them across: a fraction leaves part of the next one showing, so it scrolls */
