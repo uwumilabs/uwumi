@@ -330,8 +330,9 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
       <BottomSheet open={open} onOpenChange={onOpenChange} snapPoints={snapPoints}>
         {episode ? (
           <HUYStack className="gap-3 px-4 pb-2">
-            <HUXStack className="items-center gap-3 pb-1">
-              <HUYStack className="min-w-0 flex-1 gap-0.5">
+            {/* Explicit width and shrink: iOS sheets measure the title at its full length otherwise, pushing Close out */}
+            <HUXStack className="items-center gap-3 pb-1" style={{ width: '100%' }}>
+              <HUYStack className="gap-0.5" style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
                 <Text className="text-[11px] font-semibold uppercase tracking-wider text-accent" numberOfLines={1}>
                   {[episodeLabel(episodeNumber(episode)), stepLabel].filter(Boolean).join(' · ')}
                 </Text>

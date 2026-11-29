@@ -29,6 +29,8 @@ import RNOrientationDirector, { Orientation } from 'react-native-orientation-dir
 import { isTV } from '@/utils/tv';
 import { TAB_BAR_HEIGHT, TABS } from '@/components/navigation/homeTabs';
 import { PerfWindows, perfScreenLayout } from '@/perf/perfHarness';
+// The info page's floating Continue button and selection toolbar, with the gap above them
+const INFO_FLOATING_HEIGHT = 80;
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -83,13 +85,17 @@ const AppContent = () => {
   const homeFeedSettled = useHomeFeedSettled();
   useFinishLaunchAnimation(homeFeedSettled);
 
-  // A toast over the native tab bar can't be pressed (the bar takes the touch), so on a tab it sits above the bar
+  // A toast over the native tab bar can't be pressed (the bar takes the touch), so on a tab it sits above the bar; on
+  // an info page it clears the floating Continue and the selection's toolbar, which its Undo would otherwise cover
   const pathname = usePathname();
   const { bottom } = useSafeAreaInsets();
   const onTabs = !isTV && TABS.some(({ href }) => href === pathname);
+  const onInfo = !isTV && pathname.startsWith('/info/');
   const toastInsets = useMemo(
-    () => ({ bottom: bottom + (Platform.OS === 'ios' ? 6 : 12) + (onTabs ? TAB_BAR_HEIGHT : 0) }),
-    [bottom, onTabs],
+    () => ({
+      bottom: bottom + (Platform.OS === 'ios' ? 6 : 12) + (onTabs ? TAB_BAR_HEIGHT : onInfo ? INFO_FLOATING_HEIGHT : 0),
+    }),
+    [bottom, onTabs, onInfo],
   );
 
   const contentWrapper = useCallback(

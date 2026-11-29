@@ -31,24 +31,25 @@ const SelectionHeader = () => {
         <Stack.Toolbar.Button onPress={actions.selectAll}>Select all</Stack.Toolbar.Button>
       </Stack.Toolbar>
       <Stack.Toolbar>
-        <Stack.Toolbar.Button icon="checkmark" accessibilityLabel="Mark watched" onPress={actions.watched} />
+        <Stack.Toolbar.Button icon="checkmark" onPress={actions.watched}>
+          Mark watched
+        </Stack.Toolbar.Button>
         <Stack.Toolbar.Spacer />
-        <Stack.Toolbar.Button icon="circle.slash" accessibilityLabel="Mark unwatched" onPress={actions.unwatched} />
+        <Stack.Toolbar.Button icon="circle.slash" onPress={actions.unwatched}>
+          Mark unwatched
+        </Stack.Toolbar.Button>
         <Stack.Toolbar.Spacer />
-        <Stack.Toolbar.Button
-          icon="checkmark.circle"
-          accessibilityLabel="Mark watched up to here"
-          onPress={actions.upToHere}
-        />
+        <Stack.Toolbar.Button icon="checkmark.circle" onPress={actions.upToHere}>
+          Mark watched up to here
+        </Stack.Toolbar.Button>
         <Stack.Toolbar.Spacer />
-        <Stack.Toolbar.Button icon="arrow.down.circle" accessibilityLabel="Download" onPress={actions.download} />
+        <Stack.Toolbar.Button icon="arrow.down.circle" onPress={actions.download}>
+          Download
+        </Stack.Toolbar.Button>
         <Stack.Toolbar.Spacer />
-        <Stack.Toolbar.Button
-          icon="ellipsis.circle"
-          accessibilityLabel="More"
-          disabled={!actions.more}
-          onPress={actions.more}
-        />
+        <Stack.Toolbar.Button icon="ellipsis.circle" disabled={!actions.more} onPress={actions.more}>
+          More
+        </Stack.Toolbar.Button>
       </Stack.Toolbar>
     </>
   );
