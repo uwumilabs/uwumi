@@ -26,15 +26,20 @@ const DEFAULTS: EpisodeFilters = {
   rows: undefined,
 };
 
+const createFilterStore = () =>
+  create<EpisodeFilterState>()((set) => ({
+    ...DEFAULTS,
+    set: (filters) => set(filters),
+    reset: () => set(DEFAULTS),
+  }));
+export type FilterStore = ReturnType<typeof createFilterStore>;
+
 /** The episode list's filters, for the session: every show's list opens with them, as Aniyomi's do */
-export const useEpisodeFilterStore = create<EpisodeFilterState>()((set) => ({
-  ...DEFAULTS,
-  set: (filters) => set(filters),
-  reset: () => set(DEFAULTS),
-}));
+export const useEpisodeFilterStore = createFilterStore();
+/** A manga's chapter list's (only "unread only" and the order apply) */
+export const useChapterFilterStore = createFilterStore();
 
 /** Whether anything narrows or reorders the list, for the dot on the filter button */
-export const useEpisodeFiltersActive = () =>
-  useEpisodeFilterStore(
-    (state) => state.unwatchedOnly || state.downloadedOnly || state.filler !== 'show' || state.order !== 'oldest',
-  );
+export const useFiltersActive = (store: FilterStore = useEpisodeFilterStore) =>
+  store((state) => state.unwatchedOnly || state.downloadedOnly || state.filler !== 'show' || state.order !== 'oldest');
+export const useEpisodeFiltersActive = () => useFiltersActive(useEpisodeFilterStore);

@@ -70,6 +70,8 @@ export interface EpisodeStripProps {
   episodes: EpisodeItem[];
   /** Every episode of the show, for the tab's count; the listed ones by default */
   total?: number;
+  /** The first tab's name: "Episodes", or "Chapters" for a manga */
+  listLabel?: string;
   /** The episode controls under the tabs, on the Episodes tab */
   controls?: {
     query: string;
@@ -78,17 +80,18 @@ export interface EpisodeStripProps {
     onQuerySubmit: () => void;
     filtersActive: boolean;
     onOpenFilters: () => void;
-    watched: number;
-    /** Where the episodes come from, at the end of the "watched" line */
+    /** The search field's hint */
+    searchPlaceholder?: string;
+    /** "2008 · 3 of 7 watched", "41 chapters read" */
+    progressText: string;
+    /** Where the episodes come from, at the end of the progress line */
     source: ReactNode;
     seasons?: { label: string; selected: boolean; onPress: () => void }[];
-    /** Before the watched count: when the season aired ("2012–2013") */
-    period?: string;
     /** The search and filter row; a show's seasons are short enough to scroll */
     searchable: boolean;
-    ranges: EpisodeRange[];
-    rangeIndex: number;
-    onPickRange: (range: EpisodeRange) => void;
+    ranges?: EpisodeRange[];
+    rangeIndex?: number;
+    onPickRange?: (range: EpisodeRange) => void;
   };
 }
 
@@ -96,7 +99,14 @@ export interface EpisodeStripProps {
  * The tabs, then on the Episodes tab the search and filter, the watched count and source, and the season and range
  * chips: in the list under the header, and pinned under the bar once the page scrolls past it
  */
-export const EpisodeStrip = ({ tab, onTabChange, episodes, total, controls }: EpisodeStripProps) => {
+export const EpisodeStrip = ({
+  tab,
+  onTabChange,
+  episodes,
+  total,
+  listLabel = 'Episodes',
+  controls,
+}: EpisodeStripProps) => {
   const count = total ?? episodes.length;
   const theme = useCurrentTheme();
   return (
@@ -108,7 +118,7 @@ export const EpisodeStrip = ({ tab, onTabChange, episodes, total, controls }: Ep
           tabs={[
             {
               key: 'episodes',
-              label: 'Episodes',
+              label: listLabel,
               badge: count ? count.toLocaleString() : undefined,
             },
             { key: 'about', label: 'About' },
@@ -148,7 +158,7 @@ export const EpisodeStrip = ({ tab, onTabChange, episodes, total, controls }: Ep
                   <SearchField.SearchIcon />
                   <SearchField.Input
                     testID="episode-search"
-                    placeholder="Episode number or title"
+                    placeholder={controls.searchPlaceholder ?? 'Episode number or title'}
                     autoCapitalize="none"
                     autoCorrect={false}
                     returnKeyType="go"
@@ -172,22 +182,15 @@ export const EpisodeStrip = ({ tab, onTabChange, episodes, total, controls }: Ep
           )}
           <HUXStack className="min-h-7 items-center justify-between pl-4 pr-1">
             <Text className="text-[13px] text-subtle" style={{ fontVariant: ['tabular-nums'] }}>
-              {episodes.length
-                ? [
-                    controls.period,
-                    `${controls.watched.toLocaleString()} of ${episodes.length.toLocaleString()} watched`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                : ''}
+              {controls.progressText}
             </Text>
             {controls.source}
           </HUXStack>
-          {controls.ranges.length > 0 && (
+          {!!controls.ranges?.length && controls.onPickRange && (
             <RangeChips
               ranges={controls.ranges}
               episodes={episodes}
-              current={controls.rangeIndex}
+              current={controls.rangeIndex ?? 0}
               onPick={controls.onPickRange}
             />
           )}

@@ -13,6 +13,7 @@ import {
   type EpisodeRows,
   type FillerFilter,
   useEpisodeFilterStore,
+  type FilterStore,
 } from '@/features/info/stores/useEpisodeFilterStore';
 import { useProviders, useProviderStore } from '@/stores/useProviderStore';
 import type { EpisodeContext } from '@/utils/episodes';
@@ -52,7 +53,10 @@ const useSourceStatus = (context: EpisodeContext) => {
     const key =
       context.mediaType === MediaType.MOVIE
         ? ['tmdb', 'episodes', context.id, context.type, provider]
-        : ['anime', 'episodes', context.id, provider];
+        : context.mediaType === MediaType.MANGA
+          ? ['manga', 'chapters', context.id, provider]
+          : ['anime', 'episodes', context.id, provider];
+    const noun = context.mediaType === MediaType.MANGA ? 'chapters' : 'episodes';
     const state = queryClient.getQueryState<unknown[] | IMovieInfo>(key);
     if (!state) return { text: 'Not checked yet', tone: 'unknown' };
     if (state.status === 'error') return { text: "Couldn't connect last time", tone: 'failed' };
@@ -60,7 +64,7 @@ const useSourceStatus = (context: EpisodeContext) => {
     const data = state.data;
     if (Array.isArray(data)) {
       return data.length
-        ? { text: `Found · ${data.length.toLocaleString()} episodes`, tone: 'found' }
+        ? { text: `Found · ${data.length.toLocaleString()} ${noun}`, tone: 'found' }
         : { text: 'Not found', tone: 'failed' };
     }
     return data?.providerId ? { text: 'Found', tone: 'found' } : { text: 'Not found', tone: 'failed' };
@@ -75,6 +79,9 @@ interface EpisodeFilterSheetProps {
   defaultRows: EpisodeRows;
   /** Anime mark filler episodes; TMDB's don't */
   hasFiller: boolean;
+  /** A manga's chapters: unread only, the order and the source */
+  chapters?: boolean;
+  store?: FilterStore;
 }
 
 /** The episode list's filters, order, row style and source, in one sheet */
@@ -84,8 +91,10 @@ export const EpisodeFilterSheet = ({
   context,
   defaultRows,
   hasFiller,
+  chapters = false,
+  store = useEpisodeFilterStore,
 }: EpisodeFilterSheetProps) => {
-  const filters = useEpisodeFilterStore();
+  const filters = store();
   const providers = useProviders()[context.mediaType];
   const setProvider = useProviderStore((state) => state.setProvider);
   const statusOf = useSourceStatus(context);
@@ -95,7 +104,7 @@ export const EpisodeFilterSheet = ({
     <BottomSheet open={open} onOpenChange={onOpenChange} testID="episode-filter-sheet">
       <HUYStack className="px-4 pb-4">
         <HUXStack className="items-center justify-between pt-1">
-          <Text className="text-xl font-bold text-foreground">Episodes</Text>
+          <Text className="text-xl font-bold text-foreground">{chapters ? 'Chapters' : 'Episodes'}</Text>
           <Pressable testID="episode-filter-reset" onPress={filters.reset} hitSlop={8}>
             <Text className="text-base font-semibold text-accent">Reset</Text>
           </Pressable>
@@ -104,17 +113,19 @@ export const EpisodeFilterSheet = ({
         <SectionLabel>Show</SectionLabel>
         <ToggleRow
           testID="episode-filter-unwatched"
-          label="Unwatched only"
+          label={chapters ? 'Unread only' : 'Unwatched only'}
           value={filters.unwatchedOnly}
           onChange={(unwatchedOnly) => filters.set({ unwatchedOnly })}
         />
-        <ToggleRow
-          testID="episode-filter-downloaded"
-          label="Downloaded only"
-          value={filters.downloadedOnly}
-          onChange={(downloadedOnly) => filters.set({ downloadedOnly })}
-        />
-        {hasFiller && (
+        {!chapters && (
+          <ToggleRow
+            testID="episode-filter-downloaded"
+            label="Downloaded only"
+            value={filters.downloadedOnly}
+            onChange={(downloadedOnly) => filters.set({ downloadedOnly })}
+          />
+        )}
+        {hasFiller && !chapters && (
           <HUXStack className="h-[52px] items-center justify-between">
             <Text className="text-base text-foreground">Filler</Text>
             <View className="w-[180px]">
@@ -145,39 +156,41 @@ export const EpisodeFilterSheet = ({
           onChange={(order) => filters.set({ order: order as EpisodeOrder })}
         />
 
-        <SectionLabel>Rows</SectionLabel>
-        <HUXStack className="gap-2">
-          {(['compact', 'thumbnails'] as const).map((style) => {
-            const selected = rows === style;
-            return (
-              <TVFocusWrapper
-                key={style}
-                testID="episode-filter-rows"
-                focusScale={1}
-                focusBorderRadius={12}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => filters.set({ rows: style })}
-                className={`flex-1 gap-2.5 rounded-xl border-2 bg-surface p-3 ${selected ? 'border-accent' : 'border-transparent'}`}>
-                {/* A sketch of the rows: number bars, or stills beside the lines */}
-                <HUYStack className="gap-1.5">
-                  {[0, 1, 2].slice(0, style === 'compact' ? 3 : 2).map((line) => (
-                    <HUXStack key={line} className="items-center gap-1.5">
-                      <View
-                        className="rounded-sm bg-foreground/30"
-                        style={style === 'compact' ? { width: 22, height: 4 } : { width: 34, height: 18 }}
-                      />
-                      <View className="h-1 flex-1 rounded-sm bg-foreground/20" />
-                    </HUXStack>
-                  ))}
-                </HUYStack>
-                <Text className={`text-[13px] font-semibold ${selected ? 'text-foreground' : 'text-muted'}`}>
-                  {style === 'compact' ? 'Compact' : 'With thumbnails'}
-                </Text>
-              </TVFocusWrapper>
-            );
-          })}
-        </HUXStack>
+        {!chapters && <SectionLabel>Rows</SectionLabel>}
+        {!chapters && (
+          <HUXStack className="gap-2">
+            {(['compact', 'thumbnails'] as const).map((style) => {
+              const selected = rows === style;
+              return (
+                <TVFocusWrapper
+                  key={style}
+                  testID="episode-filter-rows"
+                  focusScale={1}
+                  focusBorderRadius={12}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  onPress={() => filters.set({ rows: style })}
+                  className={`flex-1 gap-2.5 rounded-xl border-2 bg-surface p-3 ${selected ? 'border-accent' : 'border-transparent'}`}>
+                  {/* A sketch of the rows: number bars, or stills beside the lines */}
+                  <HUYStack className="gap-1.5">
+                    {[0, 1, 2].slice(0, style === 'compact' ? 3 : 2).map((line) => (
+                      <HUXStack key={line} className="items-center gap-1.5">
+                        <View
+                          className="rounded-sm bg-foreground/30"
+                          style={style === 'compact' ? { width: 22, height: 4 } : { width: 34, height: 18 }}
+                        />
+                        <View className="h-1 flex-1 rounded-sm bg-foreground/20" />
+                      </HUXStack>
+                    ))}
+                  </HUYStack>
+                  <Text className={`text-[13px] font-semibold ${selected ? 'text-foreground' : 'text-muted'}`}>
+                    {style === 'compact' ? 'Compact' : 'With thumbnails'}
+                  </Text>
+                </TVFocusWrapper>
+              );
+            })}
+          </HUXStack>
+        )}
 
         {providers.length > 1 && (
           <>

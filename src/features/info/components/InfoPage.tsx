@@ -1,17 +1,9 @@
-import React, { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
 import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
-import Animated, {
-  useAnimatedReaction,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-} from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import Animated from 'react-native-reanimated';
 import { useMediaInfo } from '@/api/infoQueries';
 import { MenuChip } from '@/components/native/menu/MenuChip';
 import { Button } from '@/components/ui/Button';
@@ -21,7 +13,8 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
 import { continueLabel, useContinueTarget, useWatchedCount } from '@/features/info/hooks/useContinueTarget';
-import { trackPageScroll, type PageScroll } from '@/features/info/hooks/pageScroll';
+import type { PageScroll } from '@/features/info/hooks/pageScroll';
+import { usePinnedStrip } from '@/features/info/hooks/usePinnedStrip';
 import { useEpisodeFilterStore, useEpisodeFiltersActive } from '@/features/info/stores/useEpisodeFilterStore';
 import { useEpisodeSelectionStore, useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { episodeKey } from '@/features/info/hooks/useSelectionActions';
@@ -105,7 +98,6 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const router = useRouter();
   const { mediaType, type } = useInfoParams();
   const isMovie = isMovieType(type);
-  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const theme = useCurrentTheme();
   const { data } = useMediaInfo();
   const { episodes, context: nav, movieSeasons, activeSeason, setSeason, isLoading, error, refetch } = useEpisodeList();
@@ -129,15 +121,12 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     episode: null,
   });
   // The header has scrolled under the bar: the strip pins below it and "Continue" floats over the episodes
-  const [pinned, setPinned] = useState(false);
   // TV's first focus waits for the list to be drawn: FlashList replaces what it renders on its first pass
   const [drawn, setDrawn] = useState(false);
   const listRef = useRef<FlashListRef<Row>>(null);
+  const strip = usePinnedStrip(scroll, listRef);
+  const { headerHeight } = strip;
   const savedRowRef = useRef<number | null>(null);
-  // Where the header ends and the strip begins, and how tall the pinned strip is
-  const headerBottom = useSharedValue(0);
-  const pinnedAt = useDerivedValue(() => headerBottom.get() - headerHeight);
-  const [stripHeight, setStripHeight] = useState(0);
 
   // TV shows list their episodes with stills, as the board does; anime keep to compact numbered rows
   const defaultRows = mediaType === MediaType.MOVIE ? 'thumbnails' : 'compact';
@@ -233,7 +222,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
       if (index < 0) return;
       // FlashList's viewOffset scrolls further when positive: negative leaves room for the bar and the strip
       const scrollTo = () =>
-        listRef.current?.scrollToIndex({ index, animated: true, viewOffset: -(headerHeight + stripHeight) });
+        listRef.current?.scrollToIndex({ index, animated: true, viewOffset: -(headerHeight + strip.stripHeight) });
       scrollTo()
         ?.then(scrollTo)
         .then(() => {
@@ -243,23 +232,11 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           pulseTimerRef.current = setTimeout(() => usePulseStore.setState({ key: null }), PULSE_MS * PULSE_TIMES);
         });
     },
-    [rows, headerHeight, stripHeight],
+    [rows, headerHeight, strip.stripHeight],
   );
 
-  // With the strip pinned, a new tab starts at its top rather than wherever the old one was scrolled to. Scrolled
-  // once the new rows are laid out: until a row is measured the list is estimated short, and an offset past that is
-  // clamped
-  const pinAfterLayoutRef = useRef<number | null>(null);
-  const pinTabs = () => {
-    const offset = pinAfterLayoutRef.current;
-    if (offset === null) return;
-    pinAfterLayoutRef.current = null;
-    // A frame later, once the list has taken the new row's height as its content size
-    requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset, animated: false }));
-  };
   const changeTab = (next: Tab) => {
-    const pinnedAt = headerBottom.get() - headerHeight;
-    pinAfterLayoutRef.current = scroll.y.get() > pinnedAt ? pinnedAt : null;
+    strip.keepPinned();
     setTab(next);
   };
 
@@ -268,7 +245,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const jumpedRef = useRef<string | null>(null);
   const onListLayout = () => {
     // The episodes' estimated height already reaches the pinned offset; the About tab pins once it's measured
-    if (pinAfterLayoutRef.current !== null && tab === 'episodes') pinTabs();
+    if (strip.pinPending() && tab === 'episodes') strip.pinNow();
     if (!sharedKey || jumpedRef.current === sharedKey || !target || !episodes.length) return;
     if (hasSeasons && target.season !== activeSeason) {
       setSeason(target.season);
@@ -305,24 +282,13 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     listRef.current?.scrollToIndex({
       index: firstEpisodeRow + index,
       animated: false,
-      viewOffset: -(headerHeight + stripHeight),
+      viewOffset: -(headerHeight + strip.stripHeight),
     });
   };
   const goTo = (episode: EpisodeItem) => {
     setQuery('');
     requestAnimationFrame(() => scrollToEpisode(episode));
   };
-
-  const onScroll = useAnimatedScrollHandler((event) => trackPageScroll(scroll, event));
-  const isPinned = () => {
-    'worklet';
-    return headerBottom.get() > 0 && scroll.y.get() >= headerBottom.get() - headerHeight;
-  };
-  useAnimatedReaction(isPinned, (now, before) => {
-    if (now !== before) scheduleOnRN(setPinned, now);
-  });
-  // The pinned strip shows on the UI thread, in step with the scroll; React only switches its touches on
-  const pinnedStripStyle = useAnimatedStyle(() => ({ opacity: isPinned() ? 1 : 0 }));
 
   const source = (
     <MenuChip
@@ -335,7 +301,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     />
   );
 
-  const strip = (
+  const stripRow = (
     <EpisodeStrip
       tab={tab}
       onTabChange={changeTab}
@@ -349,10 +315,13 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
               onQuerySubmit: submitQuery,
               filtersActive,
               onOpenFilters: () => setFiltersOpen(true),
-              watched,
+              progressText: episodes.length
+                ? [seasonPeriod, `${watched.toLocaleString()} of ${episodes.length.toLocaleString()} watched`]
+                    .filter(Boolean)
+                    .join(' · ')
+                : '',
               source,
               searchable: episodes.length > SEARCH_MIN,
-              period: seasonPeriod,
               seasons: hasSeasons
                 ? movieSeasons!.map((season, index) => ({
                     label: `${index === activeSeason ? 'Season ' : 'S'}${index + 1}${season.episodes?.length ? ` · ${season.episodes.length}` : ''}`,
@@ -386,7 +355,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const renderItem = ({ item: row }: { item: Row }) => {
     switch (row.kind) {
       case 'strip':
-        return strip;
+        return stripRow;
       case 'episode':
         return (
           <EpisodeRow
@@ -440,7 +409,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
         );
       case 'about':
         return (
-          <View onLayout={pinTabs}>
+          <View onLayout={strip.pinNow}>
             <AboutTab />
           </View>
         );
@@ -457,7 +426,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
         keyExtractor={(row) => (row.kind === 'episode' ? episodeKey(row.item) : row.kind)}
         getItemType={(row) => row.kind}
         ListHeaderComponent={
-          <View onLayout={(event) => headerBottom.set(event.nativeEvent.layout.height)}>
+          <View onLayout={strip.onHeaderLayout}>
             <InfoHeader
               onDownload={openDownload}
               focusPlay={drawn}
@@ -474,7 +443,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           </View>
         }
         ListFooterComponent={<View className="h-28" />}
-        onScroll={onScroll}
+        onScroll={strip.onScroll}
         onViewableItemsChanged={onViewableItemsChanged}
         onCommitLayoutEffect={onListLayout}
         onLoad={isTV ? () => setDrawn(true) : undefined}
@@ -485,24 +454,24 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
         // Its scroll cancels the rows' swipe; with React Native's a flick drifting sideways woke the swipe
         renderScrollComponent={GestureScrollView}
         removeClippedSubviews={isTV ? false : undefined}
-        {...tvFocusScrollProps(16 + headerHeight + stripHeight)}
+        {...tvFocusScrollProps(16 + headerHeight + strip.stripHeight)}
       />
       {/* FlashList's sticky headers also shift the row by their offset before it pins, so the strip pins by hand,
           below the bar, which is solid by then on both platforms */}
       {!isMovie && (
         <Animated.View
-          pointerEvents={pinned ? 'box-none' : 'none'}
-          onLayout={(event) => setStripHeight(event.nativeEvent.layout.height)}
-          style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, pinnedStripStyle]}>
-          {strip}
+          pointerEvents={strip.pinned ? 'box-none' : 'none'}
+          onLayout={strip.onStripLayout}
+          style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, strip.stripStyle]}>
+          {stripRow}
         </Animated.View>
       )}
       <EpisodeSelectionBars headerHeight={headerHeight} />
-      {tab === 'episodes' && pinned && !selecting && !isTV && shownEpisodes.length >= SCRUBBER_MIN && (
+      {tab === 'episodes' && strip.pinned && !selecting && !isTV && shownEpisodes.length >= SCRUBBER_MIN && (
         <EpisodeScrubber
           scroll={scroll}
-          pinnedAt={pinnedAt}
-          top={headerHeight + stripHeight + 8}
+          pinnedAt={strip.pinnedAt}
+          top={headerHeight + strip.stripHeight + 8}
           // Clear of the floating "Continue"
           bottom={target ? 100 : 32}
           count={shownEpisodes.length}
@@ -511,7 +480,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           onTap={() => setGoToOpen(true)}
         />
       )}
-      {tab === 'episodes' && target && pinned && !selecting && !isTV && (
+      {tab === 'episodes' && target && strip.pinned && !selecting && !isTV && (
         <View pointerEvents="box-none" className="absolute bottom-8 right-4">
           <Button
             testID="episode-continue"

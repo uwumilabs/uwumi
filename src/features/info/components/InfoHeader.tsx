@@ -105,10 +105,14 @@ interface InfoHeaderProps {
   focusPlay?: boolean;
   /** Under the actions, before the story: where a film plays from */
   afterActions?: React.ReactNode;
+  /** In place of the episodes' Continue: a manga's Continue chapter */
+  play?: React.ReactNode;
+  /** After the story: a manga's anime adaptation */
+  afterStory?: React.ReactNode;
 }
 
 /** The info page's top: artwork, poster and title, the numbers, Continue, the actions, the story and the genres */
-export const InfoHeader = ({ onDownload, focusPlay, afterActions }: InfoHeaderProps) => {
+export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterStory }: InfoHeaderProps) => {
   const router = useRouter();
   const { data } = useMediaInfo();
   const { mediaType, id, sharedTag, type } = useInfoParams();
@@ -132,20 +136,29 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions }: InfoHeaderPr
   const year = data?.releaseDate ? String(data.releaseDate).slice(0, 4) : undefined;
   const season = info?.season ? `${info.season[0]}${info.season.slice(1).toLowerCase()} ${year ?? ''}`.trim() : year;
   // A film reads as TMDB's own page does: "2010 · 2 h 28 min · Action, Science Fiction, Crime"
-  const details = (
-    isMovie
-      ? [year, data?.duration ? runtimeLabel(Number(data.duration)) : undefined, data?.genres?.slice(0, 3).join(', ')]
-      : [
-          formatLabel(data?.type),
-          season,
-          data?.duration ? `${data.duration} min` : undefined,
-          countryName(info?.countryOfOrigin),
-        ]
-  )
-    .filter(Boolean)
-    .join(' · ');
-
+  const isManga = mediaType === MediaType.MANGA;
   const score = data?.rating ? (data.rating > 10 ? data.rating / 10 : data.rating).toFixed(1) : undefined;
+  const details =
+    // A manga's score sits in its details line ("Manga · Japan · 1997 · 9.1 on AniList"), with no numbers card
+    (
+      isManga
+        ? [formatLabel(data?.type), countryName(info?.countryOfOrigin), year, score && `${score} on AniList`]
+        : isMovie
+          ? [
+              year,
+              data?.duration ? runtimeLabel(Number(data.duration)) : undefined,
+              data?.genres?.slice(0, 3).join(', '),
+            ]
+          : [
+              formatLabel(data?.type),
+              season,
+              data?.duration ? `${data.duration} min` : undefined,
+              countryName(info?.countryOfOrigin),
+            ]
+    )
+      .filter(Boolean)
+      .join(' · ');
+
   const total = (data as { totalEpisodes?: number } | undefined)?.totalEpisodes ?? episodes.length;
   const nextAiring = nextAiringTime(data);
   const nextEpisode = (data?.nextAiringEpisode as { episode?: number } | undefined)?.episode;
@@ -220,7 +233,7 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions }: InfoHeaderPr
             <Text className="text-sm text-muted">on TMDB</Text>
           </HUXStack>
         )}
-        {!isMovie && (score || total > 0 || lastStat) && (
+        {!isMovie && !isManga && (score || total > 0 || lastStat) && (
           <HUXStack className="h-14 items-center rounded-[14px] bg-surface-tertiary">
             {score && <Stat value={score} label={mediaType === MediaType.MOVIE ? 'TMDB score' : 'AniList score'} />}
             {total > 0 && !isMovie && <Stat value={total.toLocaleString()} label="episodes" divided={!!score} />}
@@ -228,6 +241,7 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions }: InfoHeaderPr
           </HUXStack>
         )}
 
+        {play}
         {!!onDownload && (
           <HUYStack className="gap-2.5">
             <Button
@@ -300,6 +314,8 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions }: InfoHeaderPr
             </Pressable>
           </HUYStack>
         )}
+
+        {afterStory}
       </HUYStack>
 
       {/* A film's genres are in its details line */}

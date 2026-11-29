@@ -1,10 +1,9 @@
 import React from 'react';
 import { Stack } from 'expo-router';
-import { InfoHeader, InfoRecommendations } from '@/features/info/components/InfoHeader';
 import { InfoPage } from '@/features/info/components/InfoPage';
 import { InfoTV } from '@/features/info/components/InfoTV';
 import { InfoTopBar } from '@/features/info/components/InfoTopBar';
-import Chapters from '@/features/info/components/Chapters';
+import { MangaPage } from '@/features/info/components/MangaPage';
 import { usePageScroll } from '@/features/info/hooks/pageScroll';
 import { ThemedView } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
@@ -28,19 +27,7 @@ const Info = () => {
   return (
     <ThemedView testID="info-screen" useSafeArea focusable={isTV ? false : undefined}>
       <InfoTopBar scroll={scroll}>
-        {mediaType === MediaType.MANGA ? (
-          <Chapters
-            header={
-              <>
-                <InfoHeader />
-                <InfoRecommendations />
-              </>
-            }
-            scroll={scroll}
-          />
-        ) : (
-          <InfoPage scroll={scroll} />
-        )}
+        {mediaType === MediaType.MANGA ? <MangaPage scroll={scroll} /> : <InfoPage scroll={scroll} />}
       </InfoTopBar>
     </ThemedView>
   );
