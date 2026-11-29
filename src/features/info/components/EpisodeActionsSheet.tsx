@@ -1,12 +1,12 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { Separator } from '@/components/native/separator/Separator';
 import { ActivityIndicator, Linking, Platform, ScrollView, Text, View } from 'react-native';
-import type { IEpisodeServer } from 'react-native-consumet';
+import { serverDisplayName, type IEpisodeServer } from 'react-native-consumet';
 import { resumeAt, useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { episodeTarget, useEpisodeServers, useEpisodeSources } from '@/api/watchQueries';
 import { useLastServerStore, lastServerKey } from '@/stores/useLastServerStore';
 import { useDownloadStore, useDownloadedFileUri } from '@/features/downloads/stores/useDownloadStore';
 import {
+  episodeLabel,
   episodeNumber,
   episodeSeason,
   episodeTitle,
@@ -22,6 +22,8 @@ import * as IntentLauncher from 'expo-intent-launcher';
 import { HUXStack, HUYStack, RippleButton } from '@/components/ui/ui-primitives';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import { IoniconsIcon } from '@/components/ui/Icons';
+import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
+import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useToast } from '@/components/ui/heroui';
 
 interface EpisodeActionsSheetProps {
@@ -37,34 +39,54 @@ interface EpisodeActionsSheetProps {
 interface SheetButtonProps {
   testID: string;
   onPress: () => void;
-  icon?: React.ReactNode;
+  icon?: React.ComponentProps<typeof IoniconsIcon>['name'];
   label: string;
-  rightIcon?: React.ReactNode;
+  /** Under the label, smaller */
+  detail?: string;
+  /** Leads on to another step of the sheet */
+  chevron?: boolean;
+  destructive?: boolean;
   hasTVPreferredFocus?: boolean;
+  /** Not the group's last row: a divider under it */
+  divided?: boolean;
 }
 
+/** A row of the sheet's grouped list: a muted icon, the label, and a chevron where it leads on */
 const StyledSheetButton: React.FC<SheetButtonProps> = memo(
-  ({ testID, onPress, icon, label, rightIcon, hasTVPreferredFocus }) => {
+  ({ testID, onPress, icon, label, detail, chevron, destructive, hasTVPreferredFocus, divided }) => {
+    const theme = useCurrentTheme();
     return (
-      <HUXStack className="items-center justify-between gap-3">
-        <RippleButton
-          testID={testID}
-          className="flex-1 p-3.5 rounded-lg bg-default"
-          onPress={onPress}
-          hasTVPreferredFocus={hasTVPreferredFocus}
-          focusScale={1}>
-          <HUXStack className="items-center gap-3">
-            {icon ? icon : null}
-            <Text className="text-base font-medium text-accent flex-1">{label}</Text>
-            {rightIcon ? rightIcon : null}
-          </HUXStack>
-        </RippleButton>
-      </HUXStack>
+      <TVFocusWrapper
+        testID={testID}
+        onPress={onPress}
+        hasTVPreferredFocus={hasTVPreferredFocus}
+        focusScale={1}
+        focusBorderRadius={12}
+        accessibilityRole="button"
+        className={`min-h-[52px] flex-row items-center gap-3.5 px-3.5 py-2.5 ${divided ? 'border-b border-border/50' : ''}`}>
+        {icon && <IoniconsIcon name={icon} size={20} color={destructive ? theme.danger : theme.muted} />}
+        <HUYStack className="min-w-0 flex-1 gap-0.5">
+          <Text className={`text-[15px] ${destructive ? 'text-danger' : 'text-foreground'}`} numberOfLines={1}>
+            {label}
+          </Text>
+          {!!detail && (
+            <Text className="text-xs text-subtle" numberOfLines={1}>
+              {detail}
+            </Text>
+          )}
+        </HUYStack>
+        {chevron && <IoniconsIcon name="chevron-forward" size={18} color={theme.subtle} />}
+      </TVFocusWrapper>
     );
   },
 );
 
 StyledSheetButton.displayName = 'StyledSheetButton';
+
+/** Rows grouped in one rounded surface, as the app's lists are */
+const SheetGroup = ({ children }: { children: React.ReactNode }) => (
+  <View className="overflow-hidden rounded-2xl bg-surface">{children}</View>
+);
 
 const NO_SERVERS: IEpisodeServer[] = [];
 
@@ -83,23 +105,16 @@ const ListState = ({
   title: string;
   subtitle?: string;
   severity?: 'default' | 'error';
-}) => {
-  const titleClassName =
-    severity === 'error' ? 'text-xl font-semibold text-danger text-center' : 'text-lg text-foreground text-center';
-
-  const subtitleClassName =
-    severity === 'error'
-      ? 'text-sm text-foreground text-center opacity-90'
-      : 'text-sm text-foreground text-center opacity-80';
-
-  return (
-    <HUYStack className="items-center justify-center p-4 gap-2">
-      {loading ? <ActivityIndicator size="large" /> : null}
-      <Text className={titleClassName}>{title}</Text>
-      {subtitle ? <Text className={subtitleClassName}>{subtitle}</Text> : null}
-    </HUYStack>
-  );
-};
+}) => (
+  <HUYStack className="items-center justify-center gap-1.5 px-4 py-6">
+    {loading ? <ActivityIndicator /> : null}
+    <Text
+      className={`text-center text-[15px] font-semibold ${severity === 'error' ? 'text-danger' : 'text-foreground'}`}>
+      {title}
+    </Text>
+    {subtitle ? <Text className="text-center text-[13px] text-muted">{subtitle}</Text> : null}
+  </HUYStack>
+);
 
 const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
   ({ open, onOpenChange, episode, context, startAt }) => {
@@ -116,6 +131,7 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
     const { title: showTitle } = useShownTitle();
     const dub = useProviderSelectionStore((state) => state.dub);
     const { toast } = useToast();
+    const theme = useCurrentTheme();
 
     const [shouldFetchSources, setShouldFetchSources] = useState(false);
     const [selectedServer, setSelectedServer] = useState<IEpisodeServer | null>(null);
@@ -289,13 +305,11 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
 
     const videoSources = data?.sources ?? [];
 
-    const headerTitle = useMemo(() => {
-      if (showServerSelection) return 'Select Server';
-      if (showQualitySelection) {
-        return server ? `Select Quality - ${server.name}` : 'Select Quality';
-      }
-      return episode?.title;
-    }, [episode?.title, server, showQualitySelection, showServerSelection]);
+    // The episode's title stays; the label above it says which step this is
+    const headerTitle =
+      showQualitySelection && server
+        ? serverDisplayName(server.name, server.label)
+        : episode?.title || (episode ? `Episode ${episodeNumber(episode) ?? ''}` : '');
 
     const snapPoints = useMemo(
       () => (showQualitySelection || showServerSelection ? ['70%'] : ['40%']),
@@ -303,49 +317,62 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
     );
 
     const shouldShowBack = showQualitySelection || showServerSelection;
+    // Which step the header is on, beside the episode
+    const stepLabel = showServerSelection
+      ? actionMode === 'download'
+        ? 'Download from'
+        : 'Play from'
+      : showQualitySelection
+        ? 'Quality'
+        : undefined;
 
     return (
       <BottomSheet open={open} onOpenChange={onOpenChange} snapPoints={snapPoints}>
         {episode ? (
-          <HUYStack className="gap-2 px-4">
-            <HUXStack className="justify-between items-center mb-2">
-              <Text className="text-lg font-bold text-accent w-4/5" numberOfLines={1}>
-                {headerTitle}
-              </Text>
+          <HUYStack className="gap-3 px-4 pb-2">
+            <HUXStack className="items-center gap-3 pb-1">
+              <HUYStack className="min-w-0 flex-1 gap-0.5">
+                <Text className="text-[11px] font-semibold uppercase tracking-wider text-accent" numberOfLines={1}>
+                  {[episodeLabel(episodeNumber(episode)), stepLabel].filter(Boolean).join(' · ')}
+                </Text>
+                <Text className="text-[17px] font-semibold text-foreground" numberOfLines={1}>
+                  {headerTitle}
+                </Text>
+              </HUYStack>
               <RippleButton
                 testID={shouldShowBack ? 'episode-actions-back' : 'episode-actions-close'}
                 accessibilityLabel={shouldShowBack ? 'Back' : 'Close'}
+                className="size-10 items-center justify-center rounded-full bg-surface p-0"
                 onPress={() => (shouldShowBack ? handleBackToMainMenu() : onOpenChange(false))}>
-                {shouldShowBack ? (
-                  <IoniconsIcon name="chevron-back" size={24} className="text-foreground" />
-                ) : (
-                  <IoniconsIcon name="close" size={24} className="text-foreground" />
-                )}
+                <IoniconsIcon name={shouldShowBack ? 'chevron-back' : 'close'} size={20} color={theme.muted} />
               </RippleButton>
             </HUXStack>
 
-            <Separator />
-
             {!showQualitySelection && !showServerSelection && (
-              <HUYStack className="gap-1 mt-2">
+              <SheetGroup>
                 <StyledSheetButton
                   testID="episode-action-toggle-watched"
                   hasTVPreferredFocus
+                  divided
                   onPress={handleMarkComplete}
-                  icon={<IoniconsIcon name="checkmark" size={20} />}
-                  label={isCompleted ? 'Mark as Incomplete' : 'Mark as Complete'}
+                  icon={isCompleted ? 'close-circle-outline' : 'checkmark-circle-outline'}
+                  label={isCompleted ? 'Mark as unwatched' : 'Mark as watched'}
                 />
-
                 <StyledSheetButton
                   testID="episode-action-external-player"
+                  divided
+                  chevron={!downloadedUri}
                   onPress={downloadedUri ? openDownload : () => handleShowQualityOptions('external-player')}
-                  icon={<IoniconsIcon name="play" size={20} />}
-                  label={downloadedUri ? 'Open download in another app' : 'Open in External Player'}
+                  icon="open-outline"
+                  label={downloadedUri ? 'Open the download in another app' : 'Open in another player'}
                 />
                 <StyledSheetButton
                   testID="episode-action-download"
+                  divided
+                  chevron={!downloadedUri}
+                  destructive={!!downloadedUri}
                   onPress={downloadedUri ? deleteDownload : () => handleShowQualityOptions('download')}
-                  icon={<IoniconsIcon name={downloadedUri ? 'trash-outline' : 'download-outline'} size={20} />}
+                  icon={downloadedUri ? 'trash-outline' : 'download-outline'}
                   label={downloadedUri ? 'Delete download' : 'Download'}
                 />
                 <StyledSheetButton
@@ -361,15 +388,15 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
                       season: episodeSeason(episode),
                     });
                   }}
-                  icon={<IoniconsIcon name="share-social-outline" size={20} />}
+                  icon="share-outline"
                   label="Share episode"
                 />
-              </HUYStack>
+              </SheetGroup>
             )}
 
             {showServerSelection && (
               <SheetList>
-                <HUYStack className="gap-1 mt-2">
+                <SheetGroup>
                   {!episode.id ? (
                     <ListState
                       title={notOnProvider(providerName).title}
@@ -377,42 +404,45 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
                       severity="error"
                     />
                   ) : serversQuery.isLoading ? (
-                    <ListState loading title="Loading servers..." />
+                    <ListState loading title="Finding servers…" />
                   ) : serversQuery.error ? (
-                    <ListState title="Failed to load servers" subtitle="Please try again" severity="error" />
+                    <ListState title="Couldn't load the servers" subtitle="Go back and try again." severity="error" />
                   ) : servers.length === 0 ? (
-                    <ListState title="No servers available" subtitle="Please try again later" severity="error" />
+                    <ListState title="No servers for this episode" subtitle="Try another source." severity="error" />
                   ) : (
                     servers.map((option, index) => (
                       <StyledSheetButton
                         testID="episode-action-server"
                         key={option.name}
                         hasTVPreferredFocus={index === 0}
+                        divided={index < servers.length - 1}
+                        chevron
                         onPress={() => setSelectedServer(option)}
-                        icon={<IoniconsIcon name="server-outline" size={20} />}
-                        label={option.name}
+                        icon="server-outline"
+                        label={serverDisplayName(option.name, option.label)}
+                        detail={option.name === rememberedServer ? 'Played last' : undefined}
                       />
                     ))
                   )}
-                </HUYStack>
+                </SheetGroup>
               </SheetList>
             )}
 
             {showQualitySelection && (
               <SheetList>
-                <HUYStack className="gap-1 mt-2">
+                <SheetGroup>
                   {sourcesQuery.isLoading || !server ? (
-                    <ListState loading title="Loading video sources..." />
+                    <ListState loading title="Getting the qualities…" />
                   ) : sourcesQuery.error ? (
                     <ListState
-                      title="Failed to load video sources"
-                      subtitle="Please try again or try different server"
+                      title="This server didn't answer"
+                      subtitle="Go back and pick another one."
                       severity="error"
                     />
                   ) : videoSources.length === 0 ? (
                     <ListState
-                      title="No video sources available"
-                      subtitle="Please try different server"
+                      title="Nothing to play on this server"
+                      subtitle="Go back and pick another one."
                       severity="error"
                     />
                   ) : (
@@ -425,23 +455,18 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
                           testID="episode-action-quality"
                           key={`${index}-${url}`}
                           hasTVPreferredFocus={index === 0}
+                          divided={index < videoSources.length - 1}
                           onPress={() =>
                             actionMode === 'download' ? handleDownloadWithQuality(url) : handleOpenWithQuality(url)
                           }
-                          icon={
-                            actionMode === 'download' ? (
-                              <IoniconsIcon name="download-outline" size={18} />
-                            ) : (
-                              <IoniconsIcon name="play" size={18} />
-                            )
-                          }
-                          label={source.server ? `${quality} · ${source.server}` : quality}
-                          rightIcon={<IoniconsIcon name="chevron-forward" size={18} className="text-foreground" />}
+                          icon={actionMode === 'download' ? 'download-outline' : 'play-outline'}
+                          label={quality}
+                          detail={source.server}
                         />
                       );
                     })
                   )}
-                </HUYStack>
+                </SheetGroup>
               </SheetList>
             )}
           </HUYStack>
