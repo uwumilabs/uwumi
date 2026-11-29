@@ -5,14 +5,60 @@ import { useAnimatedReaction } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useShownTitle } from '@/api/infoQueries';
 import { useInfoActions } from '@/features/info/hooks/useInfoActions';
+import { useSelectionActions } from '@/features/info/hooks/useSelectionActions';
+import { useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { INFO_HERO_HEIGHT } from './InfoHeader';
 import type { InfoTopBarProps } from './InfoTopBar';
 
+/** While episodes are selected: the header says how many, with a way out and Select all; a toolbar acts on them */
+const SelectionHeader = () => {
+  const actions = useSelectionActions();
+  const theme = useCurrentTheme();
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: `${actions.count.toLocaleString()} selected`,
+          headerBackVisible: false,
+          headerStyle: { backgroundColor: theme.screenBackground },
+        }}
+      />
+      <Stack.Toolbar placement="left">
+        <Stack.Toolbar.Button icon="xmark" accessibilityLabel="End selection" onPress={actions.clear} />
+      </Stack.Toolbar>
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button onPress={actions.selectAll}>Select all</Stack.Toolbar.Button>
+      </Stack.Toolbar>
+      <Stack.Toolbar>
+        <Stack.Toolbar.Button icon="checkmark" accessibilityLabel="Mark watched" onPress={actions.watched} />
+        <Stack.Toolbar.Spacer />
+        <Stack.Toolbar.Button icon="circle.slash" accessibilityLabel="Mark unwatched" onPress={actions.unwatched} />
+        <Stack.Toolbar.Spacer />
+        <Stack.Toolbar.Button
+          icon="checkmark.circle"
+          accessibilityLabel="Mark watched up to here"
+          onPress={actions.upToHere}
+        />
+        <Stack.Toolbar.Spacer />
+        <Stack.Toolbar.Button icon="arrow.down.circle" accessibilityLabel="Download" onPress={actions.download} />
+        <Stack.Toolbar.Spacer />
+        <Stack.Toolbar.Button
+          icon="ellipsis.circle"
+          accessibilityLabel="More"
+          disabled={!actions.more}
+          onPress={actions.more}
+        />
+      </Stack.Toolbar>
+    </>
+  );
+};
+
 /**
  * The native header, see-through over the artwork. Once the artwork has scrolled under it the header turns solid and
  * shows the title, as Android's top app bar does, so the page's pinned tabs sit below a bar rather than below the
- * rows scrolling behind it. Share and favorite are its toolbar buttons.
+ * rows scrolling behind it. Share and favorite are its toolbar buttons; while episodes are selected it shows the
+ * selection instead, with a native toolbar at the bottom.
  */
 export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
   const { share, favorite } = useInfoActions();
@@ -20,6 +66,7 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
   const theme = useCurrentTheme();
   const headerHeight = useHeaderHeight();
   const [solid, setSolid] = useState(false);
+  const selecting = useIsSelecting();
 
   const solidAt = INFO_HERO_HEIGHT - headerHeight;
   useAnimatedReaction(
@@ -31,23 +78,34 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: solid ? (title ?? '') : '',
-          headerStyle: { backgroundColor: solid ? theme.screenBackground : 'transparent' },
-        }}
-      />
-      <Stack.Toolbar placement="right">
-        {share && (
-          <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel={share.label} onPress={share.onPress} />
-        )}
-        <Stack.Toolbar.Button
-          icon={favorite.active ? 'heart.fill' : 'heart'}
-          tintColor={favorite.tint}
-          accessibilityLabel={favorite.label}
-          onPress={favorite.onPress}
-        />
-      </Stack.Toolbar>
+      {selecting ? (
+        <SelectionHeader />
+      ) : (
+        <>
+          <Stack.Screen
+            options={{
+              title: solid ? (title ?? '') : '',
+              headerBackVisible: true,
+              headerStyle: { backgroundColor: solid ? theme.screenBackground : 'transparent' },
+            }}
+          />
+          <Stack.Toolbar placement="right">
+            {share && (
+              <Stack.Toolbar.Button
+                icon="square.and.arrow.up"
+                accessibilityLabel={share.label}
+                onPress={share.onPress}
+              />
+            )}
+            <Stack.Toolbar.Button
+              icon={favorite.active ? 'heart.fill' : 'heart'}
+              tintColor={favorite.tint}
+              accessibilityLabel={favorite.label}
+              onPress={favorite.onPress}
+            />
+          </Stack.Toolbar>
+        </>
+      )}
       {children}
     </>
   );

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
@@ -23,6 +23,8 @@ import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
 import { continueLabel, useContinueTarget, useWatchedCount } from '@/features/info/hooks/useContinueTarget';
 import { trackPageScroll, type PageScroll } from '@/features/info/hooks/pageScroll';
 import { useEpisodeFilterStore, useEpisodeFiltersActive } from '@/features/info/stores/useEpisodeFilterStore';
+import { useEpisodeSelectionStore, useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
+import { episodeKey } from '@/features/info/hooks/useSelectionActions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useEpisodeList } from '@/hooks/useEpisodeList';
 import { useProviders, useProviderStore } from '@/stores/useProviderStore';
@@ -34,8 +36,9 @@ import { isTV, tvFocusScrollProps } from '@/utils/tv';
 import { AboutTab } from './AboutTab';
 import EpisodeActionsSheet from './EpisodeActionsSheet';
 import { EpisodeFilterSheet } from './EpisodeFilterSheet';
-import { EpisodeRow, episodeKey, PULSE_MS, PULSE_TIMES, usePulseStore } from './EpisodeRow';
+import { EpisodeRow, PULSE_MS, PULSE_TIMES, usePulseStore } from './EpisodeRow';
 import { EpisodeScrubber } from './EpisodeScrubber';
+import { EpisodeSelectionBars } from './EpisodeSelectionBars';
 import { EpisodeStrip, type EpisodeRange } from './EpisodeStrip';
 import { GoToEpisodeSheet } from './GoToEpisodeSheet';
 import { InfoHeader } from './InfoHeader';
@@ -113,6 +116,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const filtersActive = useEpisodeFiltersActive();
   const rowsSetting = useEpisodeFilterStore((state) => state.rows);
   const order = useEpisodeFilterStore((state) => state.order);
+  const selecting = useIsSelecting();
 
   const [tab, setTab] = useState<Tab>('episodes');
   const [now] = useState(() => Date.now());
@@ -171,7 +175,29 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     return list;
   }, [isMovie, tab, error, episodes.length, isLoading, shownEpisodes, nextAiring, listsAll]);
 
-  const openSheet = useCallback((episode: EpisodeItem) => setSheet({ open: true, episode }), []);
+  // A long press starts a selection, or while selecting selects everything up to the row pressed
+  const longPressRow = useCallback(
+    (episode: EpisodeItem) => {
+      const selection = useEpisodeSelectionStore.getState();
+      const keys = shownEpisodes.map(episodeKey);
+      if (selection.selected) selection.extend(episodeKey(episode), keys);
+      else selection.start(episodeKey(episode), keys);
+    },
+    [shownEpisodes],
+  );
+  // "More" in the selection's toolbar (in the native header on iOS) opens that episode's actions
+  useEffect(
+    () =>
+      useEpisodeSelectionStore.subscribe(({ moreKey }) => {
+        if (!moreKey) return;
+        useEpisodeSelectionStore.getState().clearMore();
+        const episode = episodes.find((item) => episodeKey(item) === moreKey);
+        if (episode) setSheet({ open: true, episode });
+      }),
+    [episodes],
+  );
+  // The selection is the page's: it ends with it
+  useEffect(() => () => useEpisodeSelectionStore.getState().clear(), []);
   const openDownload = useCallback(
     (episode: EpisodeItem) => setSheet({ open: true, episode, startAt: 'download' }),
     [],
@@ -347,7 +373,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
             isUpNext={!!target && target.episode === row.item}
             duration={showDuration}
             now={now}
-            onOpenActions={openSheet}
+            onLongPress={longPressRow}
             onDownload={openDownload}
           />
         );
@@ -443,7 +469,8 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           {strip}
         </Animated.View>
       )}
-      {tab === 'episodes' && pinned && !isTV && shownEpisodes.length >= SCRUBBER_MIN && (
+      <EpisodeSelectionBars headerHeight={headerHeight} />
+      {tab === 'episodes' && pinned && !selecting && !isTV && shownEpisodes.length >= SCRUBBER_MIN && (
         <EpisodeScrubber
           scroll={scroll}
           pinnedAt={pinnedAt}
@@ -456,7 +483,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           onTap={() => setGoToOpen(true)}
         />
       )}
-      {tab === 'episodes' && target && pinned && !isTV && (
+      {tab === 'episodes' && target && pinned && !selecting && !isTV && (
         <View pointerEvents="box-none" className="absolute bottom-8 right-4">
           <Button
             testID="episode-continue"

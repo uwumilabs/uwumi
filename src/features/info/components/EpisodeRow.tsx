@@ -13,6 +13,8 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { isActive } from '@/features/downloads/model';
 import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
 import { useMinutesLeft } from '@/features/info/hooks/useContinueTarget';
+import { episodeKey } from '@/features/info/hooks/useSelectionActions';
+import { useEpisodeSelectionStore, useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { haptics } from '@/lib/haptics';
 import { useNowPlayingStore } from '@/stores/useEpisodesStore';
@@ -28,8 +30,6 @@ const THUMB_WIDTH = 124;
 const THUMB_HEIGHT = 70;
 
 const releaseDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-
-export const episodeKey = (item: EpisodeItem) => item.id ?? item.uniqueId ?? String(episodeNumber(item));
 
 // The row a jump landed on, by key; `at` remounts the border so the same row can blink again
 export const usePulseStore = create<{ key: string | null; at: number }>(() => ({ key: null, at: 0 }));
@@ -165,13 +165,26 @@ export interface EpisodeRowProps {
   duration?: number;
   /** When the page opened, for what counts as new */
   now: number;
-  onOpenActions: (item: EpisodeItem) => void;
+  /** Starts a selection with this episode, or selects up to it while selecting */
+  onLongPress: (item: EpisodeItem) => void;
   onDownload?: (item: EpisodeItem) => void;
 }
 
+// The selection circle at the row's start
+const SelectMark = ({ selected }: { selected: boolean }) => {
+  const theme = useCurrentTheme();
+  return selected ? (
+    <View className="size-6 items-center justify-center rounded-full bg-accent">
+      <IoniconsIcon name="checkmark" size={15} color={theme.accentForeground} />
+    </View>
+  ) : (
+    <View className="size-6 rounded-full border-2 border-subtle" />
+  );
+};
+
 /** An episode: its number, title and what's next for it (Aniyomi's list, the board's compact rows) */
 export const EpisodeRow = memo(
-  ({ item, nav, thumbnails, isMovie, isUpNext, duration, now, onOpenActions, onDownload }: EpisodeRowProps) => {
+  ({ item, nav, thumbnails, isMovie, isUpNext, duration, now, onLongPress, onDownload }: EpisodeRowProps) => {
     const router = useRouter();
     const uniqueId = item.uniqueId as string | undefined;
     const isCompleted = useWatchProgressStore((state) => !!(uniqueId && state.progresses[uniqueId]?.isCompleted));
@@ -182,18 +195,27 @@ export const EpisodeRow = memo(
     const isPlaying = useNowPlayingStore((state) => !!uniqueId && state.currentUniqueId === uniqueId);
     const pulse = usePulseStore((state) => (state.key === episodeKey(item) ? state.at : 0));
     const swipeableRef = useRef<SwipeableMethods | null>(null);
+    const key = episodeKey(item);
+    const selecting = useIsSelecting();
+    const selected = useEpisodeSelectionStore((state) => !!state.selected?.[key]);
 
     const number = episodeNumber(item);
     const aired = airedAt(item);
     const isNew = !isCompleted && !!aired && aired <= now && now - aired < NEW_FOR_MS;
-    const highlighted = isUpNext || isPlaying;
+    // While selecting, the rows are all alike but for the selection
+    const highlighted = !selecting && (isUpNext || isPlaying);
     const ownDuration = (item as { runtime?: number }).runtime ?? duration;
 
-    const open = useCallback(() => router.push(episodeWatchHref(item, nav)), [router, item, nav]);
-    const openActions = useCallback(() => {
+    const press = useCallback(() => {
+      if (useEpisodeSelectionStore.getState().selected) {
+        haptics.selection();
+        useEpisodeSelectionStore.getState().toggle(key);
+      } else router.push(episodeWatchHref(item, nav));
+    }, [router, item, nav, key]);
+    const longPress = useCallback(() => {
       haptics.medium();
-      onOpenActions(item);
-    }, [item, onOpenActions]);
+      onLongPress(item);
+    }, [item, onLongPress]);
     const toggleWatched = useCallback(() => {
       if (!uniqueId) return;
       useWatchProgressStore.getState().toggleWatched(uniqueId);
@@ -213,59 +235,62 @@ export const EpisodeRow = memo(
       <View scrollSnapAlign={TV_SNAP_CENTER}>
         <TVFocusWrapper
           testID="episode-row"
-          onPress={open}
-          onLongPress={openActions}
+          onPress={press}
+          onLongPress={longPress}
           focusScale={1}
           focusBorderRadius={UP_NEXT_RADIUS}
-          className={highlighted ? 'bg-accent/10' : undefined}
-          style={[
-            styles.row,
-            highlighted ? styles.highlighted : styles.plain,
-            isCompleted && !highlighted && styles.watched,
-          ]}>
-          {thumbnails ? (
-            <View
-              className="overflow-hidden rounded-lg bg-surface"
-              style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}>
-              <Image source={episodeImage(item)} style={{ width: '100%', height: '100%' }} />
-              {progress > 0 && !isCompleted && <Progress className="absolute inset-x-0 bottom-0" value={progress} />}
-            </View>
-          ) : (
-            !isMovie && (
-              <Text
-                className={`w-[52px] text-[15px] ${highlighted ? 'font-bold text-accent' : 'font-semibold text-foreground'}`}
-                style={{ fontVariant: ['tabular-nums'] }}>
-                {number ?? ''}
-              </Text>
-            )
-          )}
-          <HUYStack className={`min-w-0 flex-1 ${minutesLeft ? 'gap-1.5' : 'gap-[3px]'}`}>
-            {thumbnails && isUpNext && (
-              <Text className="text-[11px] font-semibold uppercase tracking-wider text-accent">Up next</Text>
+          accessibilityState={selecting ? { selected } : undefined}
+          className={highlighted ? 'bg-accent/10' : selected ? 'bg-accent/[0.12]' : undefined}
+          style={[styles.row, highlighted || selected ? styles.highlighted : styles.plain]}>
+          {selecting && <SelectMark selected={selected} />}
+          {/* Watched rows dim, apart from the mark */}
+          <HUXStack className="min-w-0 flex-1 items-center gap-3" style={isCompleted && !highlighted && styles.watched}>
+            {thumbnails ? (
+              <View
+                className="overflow-hidden rounded-lg bg-surface"
+                style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}>
+                <Image source={episodeImage(item)} style={{ width: '100%', height: '100%' }} />
+                {progress > 0 && !isCompleted && <Progress className="absolute inset-x-0 bottom-0" value={progress} />}
+              </View>
+            ) : (
+              !isMovie && (
+                <Text
+                  className={`w-[52px] text-[15px] ${highlighted ? 'font-bold text-accent' : 'font-semibold text-foreground'}`}
+                  style={{ fontVariant: ['tabular-nums'] }}>
+                  {number ?? ''}
+                </Text>
+              )
             )}
-            {title}
-            <RowDetails
-              item={item}
-              progress={progress}
-              minutesLeft={thumbnails ? null : minutesLeft}
-              duration={ownDuration}
-              isNew={isNew}
-            />
-            {thumbnails && minutesLeft ? <Text className="text-xs text-muted">{minutesLeft} min left</Text> : null}
-          </HUYStack>
-          <View className="w-10 items-center">
-            <RowStatus
-              uniqueId={uniqueId}
-              isCompleted={isCompleted}
-              isUpNext={highlighted && !thumbnails}
-              onDownload={onDownload && (() => onDownload(item))}
-            />
-          </View>
+            <HUYStack className={`min-w-0 flex-1 ${minutesLeft ? 'gap-1.5' : 'gap-[3px]'}`}>
+              {thumbnails && isUpNext && (
+                <Text className="text-[11px] font-semibold uppercase tracking-wider text-accent">Up next</Text>
+              )}
+              {title}
+              <RowDetails
+                item={item}
+                progress={progress}
+                minutesLeft={thumbnails ? null : minutesLeft}
+                duration={ownDuration}
+                isNew={isNew}
+              />
+              {thumbnails && minutesLeft ? <Text className="text-xs text-muted">{minutesLeft} min left</Text> : null}
+            </HUYStack>
+          </HUXStack>
+          {!selecting && (
+            <View className="w-10 items-center">
+              <RowStatus
+                uniqueId={uniqueId}
+                isCompleted={isCompleted}
+                isUpNext={highlighted && !thumbnails}
+                onDownload={onDownload && (() => onDownload(item))}
+              />
+            </View>
+          )}
         </TVFocusWrapper>
         {pulse ? <PulseBorder key={pulse} /> : null}
       </View>
     );
-    if (isTV) return row;
+    if (isTV || selecting) return row;
 
     return (
       <ReanimatedSwipeable

@@ -21,6 +21,13 @@ interface WatchProgressState {
   savePlayback: (uniqueId: string, currentTime: number, duration: number) => void;
   /** Marks the episode watched, or unwatched when it was; returns whether it's now watched */
   toggleWatched: (uniqueId: string) => boolean;
+  /**
+   * Marks several episodes watched or unwatched at once (a selection, "up to here"); returns what they were, for
+   * `restore` to undo it
+   */
+  setWatched: (uniqueIds: string[], watched: boolean) => Record<string, WatchProgress | undefined>;
+  /** Puts back what `setWatched` returned */
+  restore: (previous: Record<string, WatchProgress | undefined>) => void;
   clearAll: () => void;
 }
 
@@ -77,6 +84,27 @@ export const useWatchProgressStore = create<WatchProgressState>()(
         }));
         return watched;
       },
+      setWatched: (uniqueIds, watched) => {
+        const { progresses } = get();
+        const previous = Object.fromEntries(uniqueIds.map((id) => [id, progresses[id]]));
+        const next = { ...progresses };
+        for (const id of uniqueIds) {
+          const duration = progresses[id]?.duration ?? 0;
+          if (watched) next[id] = { currentTime: duration, duration, progress: 100, isCompleted: true };
+          else delete next[id];
+        }
+        set({ progresses: next });
+        return previous;
+      },
+      restore: (previous) =>
+        set((state) => {
+          const next = { ...state.progresses };
+          for (const [id, progress] of Object.entries(previous)) {
+            if (progress) next[id] = progress;
+            else delete next[id];
+          }
+          return { progresses: next };
+        }),
       clearAll: () => set({ progresses: {} }),
     }),
     {
