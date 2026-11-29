@@ -149,7 +149,8 @@ export const EpisodeStrip = ({ tab, onTabChange, episodes, controls }: EpisodeSt
               testID="episode-filter"
               isIconOnly
               variant="secondary"
-              className="size-11 rounded-xl bg-surface"
+              // The search field's size, corners and fill, so the two read as one row
+              className="size-12 rounded-field bg-field"
               accessibilityLabel={controls.filtersActive ? 'Filters, some on' : 'Filters'}
               onPress={controls.onOpenFilters}>
               <IoniconsIcon name="filter" size={20} color={theme.foreground} />
