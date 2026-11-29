@@ -7,10 +7,10 @@ import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export interface TVFocusWrapperProps extends PressableProps {
+  /** The ring's colour; the theme's foreground by default, which shows on any fill */
   focusBorderColor?: string;
-  focusBorderWidth?: number;
   focusScale?: number;
-  /** Corner radius of the content inside the ring; the ring adds its border width so the corners stay concentric. */
+  /** The wrapper's corner radius, which the ring follows a few points further out */
   focusBorderRadius?: number;
   /** Whether this element should receive initial focus when the screen mounts (TV only). */
   hasTVPreferredFocus?: boolean;
@@ -24,7 +24,6 @@ export interface TVFocusWrapperProps extends PressableProps {
 const TVFocusWrapper: React.FC<TVFocusWrapperProps> = memo(
   ({
     focusBorderColor,
-    focusBorderWidth = 2,
     focusScale = 1.05,
     focusBorderRadius = 10,
     hasTVPreferredFocus,
@@ -34,7 +33,7 @@ const TVFocusWrapper: React.FC<TVFocusWrapperProps> = memo(
     ...pressableProps
   }) => {
     const currentTheme = useCurrentTheme();
-    const borderColor = focusBorderColor ?? currentTheme?.accent;
+    const ringColor = focusBorderColor ?? currentTheme?.foreground;
 
     if (!isTV) {
       return (
@@ -45,12 +44,7 @@ const TVFocusWrapper: React.FC<TVFocusWrapperProps> = memo(
     }
 
     // TV path: the focus ring is driven natively by the `:focus` pseudo selector
-    const focusRing = tvFocusRingStyle({
-      color: borderColor,
-      scale: focusScale,
-      borderWidth: focusBorderWidth,
-      borderRadius: focusBorderRadius + focusBorderWidth,
-    });
+    const focusRing = tvFocusRingStyle({ color: ringColor, scale: focusScale, borderRadius: focusBorderRadius });
 
     return (
       <AnimatedPressable

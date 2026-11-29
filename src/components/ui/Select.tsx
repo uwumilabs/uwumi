@@ -57,7 +57,7 @@ const SelectView = ({
         onPress={() => setIsOpen(true)}
         // The press-scale animated style sits on the same view and stops the ring's :focus styles from applying
         isAnimatedStyleActive={!isTV}
-        style={isTV ? tvFocusRingStyle({ color: currentTheme.accentForeground, borderWidth: 5 }) : undefined}>
+        style={isTV ? tvFocusRingStyle({ color: currentTheme.foreground }) : undefined}>
         {selectedOption ? (
           <Button.Label>{selectedOption.name}</Button.Label>
         ) : (

@@ -44,7 +44,7 @@ export const RippleButton = forwardRef<React.ComponentRef<typeof View>, RippleBu
         onPress={onPress}
         className={cn('rounded-full p-2', className)}
         // No radius here: the ring follows the button's own rounded-* class
-        style={[containerStyle, isTV && tvFocusRingStyle({ color: currentTheme?.accent, scale: focusScale })]}
+        style={[containerStyle, isTV && tvFocusRingStyle({ color: currentTheme?.foreground, scale: focusScale })]}
         isAnimatedStyleActive={!isTV}
         focusable={isTV ? true : undefined}
         hasTVPreferredFocus={isTV ? hasTVPreferredFocus : undefined}

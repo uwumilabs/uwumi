@@ -113,7 +113,6 @@ const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, onPress
         accessibilityState={{ selected: isSelected }}
         focusBorderColor={theme?.accent}
         focusBorderRadius={12}
-        focusBorderWidth={3}
         focusScale={1}
         containerStyle={{ padding: 2 }}
         hasTVPreferredFocus={isSelected}>

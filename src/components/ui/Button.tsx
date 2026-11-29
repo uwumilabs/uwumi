@@ -9,10 +9,8 @@ type ButtonProps = React.ComponentProps<typeof HeroButton>;
 // heroui's Button shows no D-pad focus, so on TV this adds the app's focus ring
 const TVButton = forwardRef<React.ComponentRef<typeof HeroButton>, ButtonProps>(({ style, ...props }, ref) => {
   const currentTheme = useCurrentTheme();
-  // An accent ring would disappear against a primary button's accent background
-  const isPrimary = (props.variant ?? 'primary') === 'primary';
   // No scale: full-width buttons would grow past their container; the ring alone shows focus
-  const ring = tvFocusRingStyle({ color: isPrimary ? currentTheme?.accentForeground : currentTheme?.accent, scale: 1 });
+  const ring = tvFocusRingStyle({ color: currentTheme?.foreground, scale: 1 });
   return (
     <HeroButton
       ref={ref}
