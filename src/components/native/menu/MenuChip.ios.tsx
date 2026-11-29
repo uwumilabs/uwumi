@@ -15,17 +15,17 @@ import { chipLabel, type MenuChipProps } from './MenuChipDialog';
 export type { MenuChipProps } from './MenuChipDialog';
 
 /** A bordered SwiftUI menu button; its menu checks the chosen option */
-export const MenuChip = <T,>({ options, value, onChange, testID }: MenuChipProps<T>) => {
+export const MenuChip = <T,>({ options, value, onChange, look = 'chip', testID }: MenuChipProps<T>) => {
   const theme = useCurrentTheme();
   return (
     <Host matchContents>
       <Menu
         label={chipLabel(options, value)}
         modifiers={[
-          buttonStyle('bordered'),
+          buttonStyle(look === 'link' ? 'borderless' : 'bordered'),
           controlSize('small'),
           menuIndicator('hidden'),
-          tint(theme.foreground),
+          tint(look === 'link' ? theme.muted : theme.foreground),
           ...(testID ? [accessibilityIdentifier(testID)] : []),
         ]}>
         <Picker

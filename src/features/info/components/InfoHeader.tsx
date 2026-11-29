@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { AnimatedImage, Image } from '@/components/ui/Image';
 import { ImagePreview } from '@/components/ui/ImagePreview';
+import { Progress } from '@/components/native/progress/Progress';
 import { LinearGradient } from '@/components/ui/LinearGradient';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
@@ -227,12 +228,7 @@ export const InfoHeader = ({ onDownload, focusPlay }: InfoHeaderProps) => {
             </Button>
             {watched > 0 && !isMovie && (
               <HUXStack className="items-center gap-2.5">
-                <View className="h-1 flex-1 overflow-hidden rounded-full bg-segment">
-                  <View
-                    className="h-full bg-accent"
-                    style={{ width: `${(watched / Math.max(episodes.length, 1)) * 100}%` }}
-                  />
-                </View>
+                <Progress className="flex-1" value={(watched / Math.max(episodes.length, 1)) * 100} />
                 <Text className="text-xs text-subtle" style={{ fontVariant: ['tabular-nums'] }}>
                   {watched.toLocaleString()} of {episodes.length.toLocaleString()} watched
                 </Text>

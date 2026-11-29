@@ -31,7 +31,7 @@ interface TabRowProps {
 const PILL = {
   list: 'rounded-[9px] bg-surface p-0.5',
   indicator: 'rounded-[7px] bg-foreground/20',
-  trigger: 'flex-1 py-1.5',
+  trigger: 'flex-1 px-1 py-1.5',
   label: 'text-center text-[13px] font-semibold',
 };
 

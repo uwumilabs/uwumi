@@ -8,6 +8,7 @@ import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Button } from '@/components/ui/Button';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { Image } from '@/components/ui/Image';
+import { Progress } from '@/components/native/progress/Progress';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { isActive } from '@/features/downloads/model';
 import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
@@ -100,9 +101,7 @@ const RowDetails = ({
   if (minutesLeft) {
     return (
       <HUXStack className="items-center gap-2">
-        <View className="h-[3px] flex-1 overflow-hidden rounded-full bg-border">
-          <View className="h-full bg-accent" style={{ width: `${progress}%` }} />
-        </View>
+        <Progress className="flex-1" value={progress} />
         <Text className="text-xs text-muted">{minutesLeft} min left</Text>
       </HUXStack>
     );
@@ -229,11 +228,7 @@ export const EpisodeRow = memo(
               className="overflow-hidden rounded-lg bg-surface"
               style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}>
               <Image source={episodeImage(item)} style={{ width: '100%', height: '100%' }} />
-              {progress > 0 && !isCompleted && (
-                <View className="absolute inset-x-0 bottom-0 h-[3px] bg-white/25">
-                  <View className="h-full bg-accent" style={{ width: `${progress}%` }} />
-                </View>
-              )}
+              {progress > 0 && !isCompleted && <Progress className="absolute inset-x-0 bottom-0" value={progress} />}
             </View>
           ) : (
             !isMovie && (

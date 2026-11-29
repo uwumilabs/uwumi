@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Keyboard } from 'react-native';
-import { AssistChip, DropdownMenu, DropdownMenuItem, Host, Text } from '@expo/ui/jetpack-compose';
+import { AssistChip, DropdownMenu, DropdownMenuItem, Host, Text, TextButton } from '@expo/ui/jetpack-compose';
 import { testID as testTag } from '@expo/ui/jetpack-compose/modifiers';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { isTV } from '@/utils/tv';
@@ -12,26 +12,35 @@ export type { MenuChipProps } from './MenuChipDialog';
 export const MenuChip = <T,>(props: MenuChipProps<T>) =>
   isTV ? <MenuChipDialog {...props} /> : <ComposeMenuChip {...props} />;
 
-const ComposeMenuChip = <T,>({ options, value, onChange, testID }: MenuChipProps<T>) => {
+const ComposeMenuChip = <T,>({ options, value, onChange, look = 'chip', testID }: MenuChipProps<T>) => {
   const theme = useCurrentTheme();
   const [open, setOpen] = useState(false);
+  const openMenu = () => {
+    // The popup takes the window's focus, and closing it would hand it back to a text field with its keyboard
+    Keyboard.dismiss();
+    setOpen(true);
+  };
   return (
     <Host matchContents>
       <DropdownMenu expanded={open} onDismissRequest={() => setOpen(false)} color={theme.overlay}>
         <DropdownMenu.Trigger>
-          <AssistChip
-            onClick={() => {
-              // The popup takes the window's focus, and closing it would hand it back to a text field with its keyboard
-              Keyboard.dismiss();
-              setOpen(true);
-            }}
-            colors={{ containerColor: theme.segment, labelColor: theme.foreground }}
-            border={{ width: 0 }}
-            modifiers={testID ? [testTag(testID)] : undefined}>
-            <AssistChip.Label>
-              <Text>{chipLabel(options, value)}</Text>
-            </AssistChip.Label>
-          </AssistChip>
+          {look === 'link' ? (
+            <TextButton onClick={openMenu} modifiers={testID ? [testTag(testID)] : undefined}>
+              <Text color={theme.muted} style={{ fontSize: 13 }}>
+                {chipLabel(options, value)}
+              </Text>
+            </TextButton>
+          ) : (
+            <AssistChip
+              onClick={openMenu}
+              colors={{ containerColor: theme.segment, labelColor: theme.foreground }}
+              border={{ width: 0 }}
+              modifiers={testID ? [testTag(testID)] : undefined}>
+              <AssistChip.Label>
+                <Text>{chipLabel(options, value)}</Text>
+              </AssistChip.Label>
+            </AssistChip>
+          )}
         </DropdownMenu.Trigger>
         <DropdownMenu.Items>
           {options.map((option) => (
