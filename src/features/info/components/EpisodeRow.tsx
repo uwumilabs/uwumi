@@ -1,11 +1,10 @@
 import React, { memo, useCallback, useRef } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { css, Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { create } from 'zustand';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
-import { Button } from '@/components/ui/Button';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { Image } from '@/components/ui/Image';
 import { Progress } from '@/components/native/progress/Progress';
@@ -71,16 +70,17 @@ const RowStatus = ({
   if (isActive(status)) return <ActivityIndicator size="small" color={theme.accent} />;
   if (isCompleted) return <IoniconsIcon name="checkmark" size={20} color={theme.subtle} />;
   if (!onDownload || isTV) return null;
+  // A plain pressable rather than heroui's Button: every row has one, and the list mounts them in batches as it scrolls
   return (
-    <Button
+    <Pressable
       testID="episode-download"
-      isIconOnly
-      variant="ghost"
-      size="sm"
+      accessibilityRole="button"
       accessibilityLabel="Download"
-      onPress={onDownload}>
+      hitSlop={8}
+      onPress={onDownload}
+      className="size-9 items-center justify-center rounded-full active:bg-foreground/10">
       <IoniconsIcon name="download-outline" size={20} color={theme.subtle} />
-    </Button>
+    </Pressable>
   );
 };
 

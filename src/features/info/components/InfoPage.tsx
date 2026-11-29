@@ -358,7 +358,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const renderItem = ({ item: row }: { item: Row }) => {
     switch (row.kind) {
       case 'strip':
-        return stripRow;
+        return <View onLayout={strip.onStripLayout}>{stripRow}</View>;
       case 'episode':
         return (
           <EpisodeRow
@@ -461,10 +461,9 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
       />
       {/* FlashList's sticky headers also shift the row by their offset before it pins, so the strip pins by hand,
           below the bar, which is solid by then on both platforms */}
-      {!isMovie && (
+      {!isMovie && strip.everPinned && (
         <Animated.View
           pointerEvents={strip.pinned ? 'box-none' : 'none'}
-          onLayout={strip.onStripLayout}
           style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, strip.stripStyle]}>
           {stripRow}
         </Animated.View>

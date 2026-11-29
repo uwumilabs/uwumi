@@ -320,7 +320,7 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
   const renderItem = ({ item: row }: { item: Row }) => {
     switch (row.kind) {
       case 'strip':
-        return stripRow;
+        return <View onLayout={strip.onStripLayout}>{stripRow}</View>;
       case 'chapter': {
         const current = !!target?.started && target.chapter === row.chapter;
         return (
@@ -420,12 +420,13 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
         removeClippedSubviews={isTV ? false : undefined}
         {...tvFocusScrollProps(16 + headerHeight + strip.stripHeight)}
       />
-      <Animated.View
-        pointerEvents={strip.pinned ? 'box-none' : 'none'}
-        onLayout={strip.onStripLayout}
-        style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, strip.stripStyle]}>
-        {stripRow}
-      </Animated.View>
+      {strip.everPinned && (
+        <Animated.View
+          pointerEvents={strip.pinned ? 'box-none' : 'none'}
+          style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, strip.stripStyle]}>
+          {stripRow}
+        </Animated.View>
+      )}
       {tab === 'episodes' && strip.pinned && !isTV && shown.length >= SCRUBBER_MIN && (
         <EpisodeScrubber
           scroll={scroll}

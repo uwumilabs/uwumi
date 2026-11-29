@@ -24,6 +24,9 @@ export const usePinnedStrip = <T>(scroll: PageScroll, listRef: RefObject<FlashLi
   const pinnedAt = useDerivedValue(() => headerBottom.get() - headerHeight);
   const [stripHeight, setStripHeight] = useState(0);
   const [pinned, setPinned] = useState(false);
+  // The pinned copy mounts the first time the page pins, not with the page: on open it would render the strip twice
+  const [everPinned, setEverPinned] = useState(false);
+  if (pinned && !everPinned) setEverPinned(true);
 
   const isPinned = () => {
     'worklet';
@@ -56,12 +59,15 @@ export const usePinnedStrip = <T>(scroll: PageScroll, listRef: RefObject<FlashLi
     pinned,
     pinnedAt,
     stripHeight,
+    /** Whether to render the pinned copy yet */
+    everPinned,
     /** On the list */
     onScroll,
     /** On the view around the list's header */
     onHeaderLayout: (event: LayoutChangeEvent) => headerBottom.set(event.nativeEvent.layout.height),
     /** On the pinned copy of the strip */
     stripStyle,
+    /** On the strip in the list, which is the same height as the pinned copy */
     onStripLayout: (event: LayoutChangeEvent) => setStripHeight(event.nativeEvent.layout.height),
     /** Before switching tabs: remember to keep the strip pinned */
     keepPinned,
