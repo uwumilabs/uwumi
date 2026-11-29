@@ -8,7 +8,7 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 import { descriptionText } from '@/utils/format';
-import { countryName, formatLabel, infoTitle, nextAiringTime, type MediaItem } from '@/utils/media';
+import { countryName, formatLabel, infoTitle, isMovieType, nextAiringTime, type MediaItem } from '@/utils/media';
 import { infoHref, useInfoParams } from '@/utils/routes';
 import { InfoRecommendations } from './InfoHeader';
 
@@ -63,7 +63,8 @@ const DetailRow = ({ label, value, last }: { label: string; value: string; last?
 /** The About tab: the whole story, the details, who's in it, related titles and more like it */
 export const AboutTab = () => {
   const router = useRouter();
-  const { mediaType } = useInfoParams();
+  const { mediaType, type } = useInfoParams();
+  const isMovie = isMovieType(type);
   const titleLanguage = useTitleLanguage();
   const { data } = useMediaInfo();
   const info = data as
@@ -83,7 +84,10 @@ export const AboutTab = () => {
   const next = nextAiringTime(info);
   const nextEpisode = (info?.nextAiringEpisode as { episode?: number } | undefined)?.episode;
   const total = (info as { totalEpisodes?: number } | undefined)?.totalEpisodes;
-  const started = fuzzyDate(info?.startDate) ?? (info?.releaseDate ? String(info.releaseDate) : undefined);
+  const released = info?.releaseDate ? new Date(String(info.releaseDate)) : undefined;
+  const started =
+    fuzzyDate(info?.startDate) ??
+    (released && !Number.isNaN(released.getTime()) ? dateFormat.format(released) : undefined);
   const ended = fuzzyDate(info?.endDate);
   const score = info?.rating ? (info.rating > 10 ? info.rating / 10 : info.rating).toFixed(1) : undefined;
   const details = [
@@ -91,16 +95,21 @@ export const AboutTab = () => {
       label: 'Next episode',
       value: `${nextEpisode ? `Ep ${nextEpisode} · ` : ''}${airingFormat.format(next)}`,
     },
-    (total || info?.duration) && {
-      label: 'Episodes',
-      value: [
-        total && `${total.toLocaleString()}${next ? ' so far' : ''}`,
-        info?.duration && `${info.duration} min each`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
+    isMovie && info?.duration && { label: 'Runtime', value: `${info.duration} min` },
+    !isMovie &&
+      (total || info?.duration) && {
+        label: 'Episodes',
+        value: [
+          total && `${total.toLocaleString()}${next ? ' so far' : ''}`,
+          info?.duration && `${info.duration} min each`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      },
+    started && {
+      label: isMovie ? 'Released' : 'Aired',
+      value: ended ? `${started} – ${ended}` : next ? `${started} – now` : started,
     },
-    started && { label: 'Aired', value: ended ? `${started} – ${ended}` : next ? `${started} – now` : started },
     info?.studios?.length && { label: 'Studio', value: info.studios.join(', ') },
     info?.type && {
       label: 'Format',
@@ -112,12 +121,15 @@ export const AboutTab = () => {
     },
   ].filter((row): row is { label: string; value: string } => !!row);
 
+  // TMDB's cast are people: round photos, as the board's film page has
+  const isMovieCast = mediaType === MediaType.MOVIE;
   const characters = (info?.characters ?? []).filter((character) => nameOf(character.name)).slice(0, 20);
   const relations = (info?.relations ?? []).filter((relation) => relation.id).slice(0, 12);
 
   return (
     <View testID="info-about" className="pb-8">
-      {!!description && (
+      {/* A film's page shows the story in its header already */}
+      {!!description && !isMovie && (
         <Section title="Story">
           <Text className="px-4 text-[15px] leading-[22px] text-muted">{description}</Text>
           {!!info?.synonyms?.length && (
@@ -143,15 +155,18 @@ export const AboutTab = () => {
               const voice =
                 character.voiceActors?.find(({ language }) => language === 'Japanese') ?? character.voiceActors?.[0];
               return (
-                <View key={character.id ?? index} className="w-24 gap-1">
-                  <View className="h-32 overflow-hidden rounded-lg bg-surface">
+                <View key={character.id ?? index} className={`w-24 gap-1 ${isMovieCast ? 'items-center' : ''}`}>
+                  <View
+                    className={`overflow-hidden bg-surface ${isMovieCast ? 'size-16 rounded-full' : 'h-32 rounded-lg'}`}>
                     <Image source={character.image} style={{ width: '100%', height: '100%' }} />
                   </View>
-                  <Text className="text-[13px] font-semibold text-foreground" numberOfLines={2}>
+                  <Text
+                    className={`text-[13px] font-semibold text-foreground ${isMovieCast ? 'text-center' : ''}`}
+                    numberOfLines={2}>
                     {nameOf(character.name)}
                   </Text>
                   {!!(character.character || voice) && (
-                    <Text className="text-xs text-subtle" numberOfLines={2}>
+                    <Text className={`text-xs text-subtle ${isMovieCast ? 'text-center' : ''}`} numberOfLines={2}>
                       {character.character ?? nameOf(voice?.name)}
                     </Text>
                   )}

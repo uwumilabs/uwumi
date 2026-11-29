@@ -44,6 +44,9 @@ const STATUS_LABELS: Partial<Record<string, string>> = {
   [MediaStatus.HIATUS]: 'On hiatus',
   [MediaStatus.CANCELLED]: 'Cancelled',
 };
+/** "2 h 28 min", or "48 min" */
+const runtimeLabel = (minutes: number) =>
+  minutes >= 60 ? `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`;
 const airingDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** The "More like this" row, at the end of the About tab */
@@ -100,10 +103,12 @@ interface InfoHeaderProps {
   onDownload?: (episode: EpisodeItem) => void;
   /** TV: the play button takes the first focus, once the list it heads is drawn */
   focusPlay?: boolean;
+  /** Under the actions, before the story: where a film plays from */
+  afterActions?: React.ReactNode;
 }
 
 /** The info page's top: artwork, poster and title, the numbers, Continue, the actions, the story and the genres */
-export const InfoHeader = ({ onDownload, focusPlay }: InfoHeaderProps) => {
+export const InfoHeader = ({ onDownload, focusPlay, afterActions }: InfoHeaderProps) => {
   const router = useRouter();
   const { data } = useMediaInfo();
   const { mediaType, id, sharedTag, type } = useInfoParams();
@@ -122,15 +127,21 @@ export const InfoHeader = ({ onDownload, focusPlay }: InfoHeaderProps) => {
   const isMovie = isMovieType(type);
   const description = useMemo(() => descriptionText(data?.description), [data?.description]);
   const info = data as (typeof data & { studios?: string[]; countryOfOrigin?: string; season?: string }) | undefined;
-  const status = info?.status ? STATUS_LABELS[info.status] : undefined;
+  // A film's status says nothing a viewer needs
+  const status = info?.status && !isMovie ? STATUS_LABELS[info.status] : undefined;
   const year = data?.releaseDate ? String(data.releaseDate).slice(0, 4) : undefined;
   const season = info?.season ? `${info.season[0]}${info.season.slice(1).toLowerCase()} ${year ?? ''}`.trim() : year;
-  const details = [
-    formatLabel(data?.type),
-    season,
-    data?.duration ? `${data.duration} min` : undefined,
-    countryName(info?.countryOfOrigin),
-  ]
+  // A film reads as TMDB's own page does: "2010 · 2 h 28 min · Action, Science Fiction, Crime"
+  const details = (
+    isMovie
+      ? [year, data?.duration ? runtimeLabel(Number(data.duration)) : undefined, data?.genres?.slice(0, 3).join(', ')]
+      : [
+          formatLabel(data?.type),
+          season,
+          data?.duration ? `${data.duration} min` : undefined,
+          countryName(info?.countryOfOrigin),
+        ]
+  )
     .filter(Boolean)
     .join(' · ');
 
@@ -202,7 +213,14 @@ export const InfoHeader = ({ onDownload, focusPlay }: InfoHeaderProps) => {
       </View>
 
       <HUYStack className="gap-4 px-4 pt-[34px]">
-        {(score || total > 0 || lastStat) && (
+        {isMovie && score && (
+          <HUXStack className="-mt-2 items-center gap-1.5">
+            <IoniconsIcon name="star" size={14} color={theme.warning} />
+            <Text className="text-sm font-bold text-foreground">{score}</Text>
+            <Text className="text-sm text-muted">on TMDB</Text>
+          </HUXStack>
+        )}
+        {!isMovie && (score || total > 0 || lastStat) && (
           <HUXStack className="h-14 items-center rounded-[14px] bg-surface-tertiary">
             {score && <Stat value={score} label={mediaType === MediaType.MOVIE ? 'TMDB score' : 'AniList score'} />}
             {total > 0 && !isMovie && <Stat value={total.toLocaleString()} label="episodes" divided={!!score} />}
@@ -264,6 +282,8 @@ export const InfoHeader = ({ onDownload, focusPlay }: InfoHeaderProps) => {
           )}
         </HUXStack>
 
+        {afterActions}
+
         {!!description && (
           <HUYStack className="gap-1.5">
             <Text
@@ -282,7 +302,8 @@ export const InfoHeader = ({ onDownload, focusPlay }: InfoHeaderProps) => {
         )}
       </HUYStack>
 
-      {!!data?.genres?.length && (
+      {/* A film's genres are in its details line */}
+      {!isMovie && !!data?.genres?.length && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

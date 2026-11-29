@@ -53,7 +53,6 @@ type Row =
   | { kind: 'failed' }
   | { kind: 'warning' }
   | { kind: 'no-match' }
-  | { kind: 'plays-from' }
   | { kind: 'about' };
 
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as unknown as typeof FlashList;
@@ -153,7 +152,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const nextAiring = mediaType === MediaType.ANIME ? nextAiringTime(data) : undefined;
   const rows = useMemo<Row[]>(() => {
     // A film has no episodes to list: the page is its header and its details
-    if (isMovie) return [{ kind: 'plays-from' }, { kind: 'about' }];
+    if (isMovie) return [{ kind: 'about' }];
     const list: Row[] = [{ kind: 'strip' }];
     if (tab === 'about') return [...list, { kind: 'about' }];
     if (error && episodes.length) list.push({ kind: 'warning' });
@@ -421,14 +420,6 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
             )}
           </ListEmptyState>
         );
-      case 'plays-from':
-        return (
-          <HUXStack className="mx-4 mt-1 items-center gap-2 rounded-xl bg-surface-tertiary pl-3">
-            <View className="size-2 rounded-full bg-success" />
-            <Text className="flex-1 text-[13px] text-muted">Plays from</Text>
-            {source}
-          </HUXStack>
-        );
       case 'about':
         return (
           <View onLayout={pinTabs}>
@@ -449,7 +440,19 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
         getItemType={(row) => row.kind}
         ListHeaderComponent={
           <View onLayout={(event) => headerBottom.set(event.nativeEvent.layout.height)}>
-            <InfoHeader onDownload={openDownload} focusPlay={drawn} />
+            <InfoHeader
+              onDownload={openDownload}
+              focusPlay={drawn}
+              afterActions={
+                isMovie && (
+                  <HUXStack className="items-center gap-2 rounded-xl bg-surface-tertiary pl-3">
+                    <View className="size-2 rounded-full bg-success" />
+                    <Text className="flex-1 text-[13px] text-muted">Plays from</Text>
+                    {source}
+                  </HUXStack>
+                )
+              }
+            />
           </View>
         }
         ListFooterComponent={<View className="h-28" />}
