@@ -10,4 +10,5 @@ The info page of a show, film or manga. Route: `app/info/[mediaType].tsx`.
 - `AboutTab`: the story, details, characters and voices (or cast), related titles and more like this.
 - `hooks/useContinueTarget.ts`: where Continue points, and how much is watched. `hooks/pageScroll.ts` shares the page's scroll with the top bar.
 - The bar: Android's is a Compose top app bar (`InfoTopBar.android.tsx`); iOS's is the native header, which turns solid with the title once the artwork has scrolled under it (`InfoTopBar.ios.tsx`).
+- TV has its own layout (`InfoTV`, no bar): the title and details over the artwork, Continue (first focus), Episodes, Trailer and favorite, then an Up next row. Episodes opens `TVEpisodes`: ranges or seasons on the left, the list, and a preview of the focused episode; Go to episode, or a number key on the remote, opens `TVJumpPad`. Back returns focus to Episodes.
 - Manga chapters are still `Chapters`, one list with the header above it.

@@ -7,10 +7,9 @@ import { Button } from '@/components/ui/Button';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { episodeNumber, type EpisodeItem } from '@/utils/episodes';
 import { isTV } from '@/utils/tv';
-import type { EpisodeRange } from './EpisodeStrip';
+import { useRangeWatchedCounts, type EpisodeRange } from '@/features/info/hooks/useEpisodeRanges';
 
 const FULL_HEIGHT = ['100%'];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -53,22 +52,7 @@ export const GoToEpisodeSheet = ({ open, onOpenChange, episodes, ranges, upNext,
   const latest = episodes[episodes.length - 1];
   const first = episodes[0];
 
-  // As a string, so progress saves don't re-render the grid unless a count changes
-  const watchedKey = useWatchProgressStore((state) =>
-    open
-      ? ranges
-          .map(({ start, end }) => {
-            let count = 0;
-            for (let i = start; i <= end; i++) {
-              const id = episodes[i]?.uniqueId;
-              if (id && state.progresses[id]?.isCompleted) count++;
-            }
-            return count;
-          })
-          .join(',')
-      : '',
-  );
-  const watched = watchedKey.split(',').map(Number);
+  const watched = useRangeWatchedCounts(ranges, episodes, open);
   const watchedTotal = watched.reduce((sum, count) => sum + (count || 0), 0);
 
   const go = (episode?: EpisodeItem) => {

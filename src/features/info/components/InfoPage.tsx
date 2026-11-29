@@ -39,7 +39,8 @@ import { EpisodeFilterSheet } from './EpisodeFilterSheet';
 import { EpisodeRow, PULSE_MS, PULSE_TIMES, usePulseStore } from './EpisodeRow';
 import { EpisodeScrubber } from './EpisodeScrubber';
 import { EpisodeSelectionBars } from './EpisodeSelectionBars';
-import { EpisodeStrip, type EpisodeRange } from './EpisodeStrip';
+import { EpisodeStrip } from './EpisodeStrip';
+import { RANGE_SIZE, useEpisodeRanges, type EpisodeRange } from '@/features/info/hooks/useEpisodeRanges';
 import { GoToEpisodeSheet } from './GoToEpisodeSheet';
 import { InfoHeader } from './InfoHeader';
 
@@ -57,8 +58,6 @@ type Row =
 
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as unknown as typeof FlashList;
 
-// Episodes past this many get range chips to jump between
-const RANGE_SIZE = 100;
 const NO_RANGES: EpisodeRange[] = [];
 // Lists this long get the fast-scroll thumb
 const SCRUBBER_MIN = 50;
@@ -148,17 +147,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const listsAll = shownEpisodes.length === episodes.length && order === 'oldest';
 
   // Every range, for the "Go to episode" sheet; the strip's chips only while the list shows every episode in order
-  const allRanges = useMemo<EpisodeRange[]>(() => {
-    if (episodes.length <= RANGE_SIZE) return [];
-    const result: EpisodeRange[] = [];
-    for (let start = 0; start < episodes.length; start += RANGE_SIZE) {
-      const end = Math.min(start + RANGE_SIZE, episodes.length) - 1;
-      const first = episodeNumber(episodes[start]) ?? start + 1;
-      const last = episodeNumber(episodes[end]) ?? end + 1;
-      result.push({ start, end, label: `${first}–${last}` });
-    }
-    return result;
-  }, [episodes]);
+  const allRanges = useEpisodeRanges(episodes);
   const ranges = listsAll ? allRanges : NO_RANGES;
 
   const nextAiring = mediaType === MediaType.ANIME ? nextAiringTime(data) : undefined;

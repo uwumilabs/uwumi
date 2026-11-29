@@ -7,14 +7,8 @@ import { SearchField } from '@/components/ui/heroui';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import type { EpisodeItem } from '@/utils/episodes';
-
-export interface EpisodeRange {
-  start: number;
-  end: number;
-  label: string;
-}
+import { useRangeWatchedCounts, type EpisodeRange } from '@/features/info/hooks/useEpisodeRanges';
 
 // A chip's width and the gap after it, to scroll the one in view near the end of the row
 const RANGE_CHIP_STEP = 96;
@@ -32,20 +26,7 @@ const RangeChips = ({
   onPick: (range: EpisodeRange) => void;
 }) => {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  // As a string, so progress saves don't re-render the chips unless a count changes
-  const watchedKey = useWatchProgressStore((state) =>
-    ranges
-      .map(({ start, end }) => {
-        let count = 0;
-        for (let i = start; i <= end; i++) {
-          const id = episodes[i]?.uniqueId;
-          if (id && state.progresses[id]?.isCompleted) count++;
-        }
-        return count;
-      })
-      .join(','),
-  );
-  const watched = watchedKey.split(',').map(Number);
+  const watched = useRangeWatchedCounts(ranges, episodes);
   // The native scroll view follows the list's range, as the D-pad or a jump moves it
   useLayoutEffect(() => {
     scrollRef.current?.scrollTo({ x: Math.max(0, current - 1) * RANGE_CHIP_STEP, animated: true });
