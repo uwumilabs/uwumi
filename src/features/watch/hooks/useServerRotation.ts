@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IEpisodeServer } from 'react-native-consumet';
 import { NoSourcesError, useEpisodeServers, useEpisodeSources, type EpisodeTarget } from '@/api/watchQueries';
 import { lastServerKey, useLastServerStore } from '@/stores/useLastServerStore';
 
-/** Why a server was skipped. */
-export type ServerFailure = 'unavailable' | 'no-video' | 'playback';
+/** Why a server was skipped. `timeout`: no video within ATTEMPT_TIMEOUT_MS */
+export type ServerFailure = 'unavailable' | 'no-video' | 'playback' | 'timeout';
 
 /** One try of one server. Results from any other try are ignored, so a late error can't skip the next server. */
 interface ServerAttempt {
@@ -97,6 +97,11 @@ function useServerRotation(key: string, servers: IEpisodeServer[], remembered: s
 const NO_SERVERS: IEpisodeServer[] = [];
 // A failure after this much playback is a broken stream rather than a bad server, so that server gets one reload
 const MID_PLAYBACK_MS = 10_000;
+/**
+ * How long a server gets from its first request to a loaded video, sources and stream together. A server that hangs
+ * neither errors nor loads, so without it the player would wait on it forever
+ */
+export const ATTEMPT_TIMEOUT_MS = 12_000;
 
 /**
  * Playing an episode from its provider's servers: each try of a server (an attempt) gets fresh sources and its own
@@ -143,6 +148,13 @@ export function useServerPlayback(target: EpisodeTarget, enabled: boolean) {
     },
     [attempt, loaded, key, reload, fail],
   );
+
+  // A timer is outside React, so an effect: it restarts with each attempt and stops once the video loads
+  useEffect(() => {
+    if (!enabled || !attempt || loaded) return;
+    const timer = setTimeout(() => fail(attempt, 'timeout'), ATTEMPT_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [enabled, attempt, loaded, fail]);
 
   const pick = useCallback(
     (name: string, playhead: number) => {

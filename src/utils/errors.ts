@@ -12,7 +12,8 @@ export interface DescribedError {
   detail?: string;
 }
 
-const WAITING_FOR_CONNECTION = new ProviderError('Waiting for a connection', { kind: 'network' });
+/** The error a request waiting for a connection stands for: describeError words it as offline */
+export const WAITING_FOR_CONNECTION = new ProviderError('Waiting for a connection', { kind: 'network' });
 
 /**
  * A query's error, counting one that is waiting for a connection: offline, a query with no data pauses instead of

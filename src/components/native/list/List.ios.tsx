@@ -27,6 +27,7 @@ import {
   accessibilityIdentifier,
   accessibilityLabel,
   menuIndicator,
+  onTapGesture,
   menuStyle,
   pickerStyle,
   tag,
@@ -68,7 +69,13 @@ const Item = ({
   const content = (
     <HStack
       spacing={flat ? 20 : 12}
-      modifiers={[padding({ all: INSET }), contentShape(shapes.rectangle()), ...(pressable ? [] : id())]}>
+      modifiers={[
+        padding({ all: INSET }),
+        contentShape(shapes.rectangle()),
+        ...(pressable ? [] : id()),
+        // The whole row flips its switch, as on Android; the switch itself still takes its own taps
+        ...(toggle && !disabled ? [onTapGesture(() => toggle.onValueChange(!toggle.value))] : []),
+      ]}>
       {icon ? <HostedIcon name={icon} size={flat ? 24 : 20} color={flat ? theme.accent : theme.foreground} /> : null}
       <VStack alignment="leading" spacing={2}>
         <Text modifiers={[font({ size: 16, weight: 'medium' }), foregroundStyle(theme.foreground)]}>{title}</Text>
@@ -87,7 +94,7 @@ const Item = ({
           isOn={toggle.value}
           onIsOnChange={toggle.onValueChange}
           // The row's title is a sibling Text, so VoiceOver would read the switch as just "0" or "1"
-          modifiers={[...toggleModifiers(theme), accessibilityLabel(title)]}
+          modifiers={[...toggleModifiers(theme, toggle.value), accessibilityLabel(title)]}
         />
       ) : (
         <Trailing

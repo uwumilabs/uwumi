@@ -1,3 +1,4 @@
+import { nextAiringTime } from '@/utils/media';
 import React, { useMemo, useState } from 'react';
 import { sharedTransitionTags, useInfoParams } from '@/utils/routes';
 import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
@@ -165,7 +166,7 @@ export const InfoHeader = ({ withRecommendations = true }: InfoHeaderProps) => {
               </HUXStack>
               <HUXStack className="justify-between">
                 <IconTitle iconName="star-outline" text={normalizeRating(data?.rating)} />
-                {(data?.nextAiringEpisode?.airingTime || data?.nextAiringEpisode?.releaseDate) && <AnimatedCountdown />}
+                {nextAiringTime(data) !== undefined && <AnimatedCountdown />}
                 <IconTitle iconName="film-outline" text={data?.type} />
               </HUXStack>
             </HUYStack>

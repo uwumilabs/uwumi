@@ -39,11 +39,10 @@ const ProviderSelection = ({ mediaType, isDubbed }: { mediaType: MediaType; isDu
     row.dub === undefined || (row.dub ? provider.dubbed : provider.subbed);
   const pureBlackBackground = useCurrentTheme().isPureBlack;
   const { width: windowWidth } = useWindowDimensions();
-  const selectedName = providers[mediaType]?.find(({ value }) => value === currentProvider)?.name;
   return (
     <View>
-      <Button testID="provider-select-button" variant="secondary" onPress={() => setOpen(true)}>
-        {selectedName ?? 'Provider Selection'}
+      <Button testID="provider-select-button" variant="outline" onPress={() => setOpen(true)}>
+        <Button.Label>Try another source</Button.Label>
       </Button>
       {/* The buttons' percent widths need a definite width; the dialog sizes itself to its content */}
       <Dialog

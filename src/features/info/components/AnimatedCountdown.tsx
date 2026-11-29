@@ -3,15 +3,14 @@ import { isTV } from '@/utils/tv';
 import { useMediaInfo } from '@/api/infoQueries';
 import React, { useEffect, useState } from 'react';
 import { View, Text } from 'react-native';
+import { nextAiringTime } from '@/utils/media';
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
 export const AnimatedCountdown = () => {
   const { data: mediaInfo } = useMediaInfo();
-  const targetDate = mediaInfo?.nextAiringEpisode?.airingTime || mediaInfo?.nextAiringEpisode?.releaseDate;
-  // A yyyy-mm-dd string, or a Unix timestamp in seconds
-  const target = typeof targetDate === 'string' ? new Date(targetDate).getTime() : targetDate ? targetDate * 1000 : 0;
+  const target = nextAiringTime(mediaInfo) ?? 0;
   const [now, setNow] = useState(Date.now);
   const difference = target - now;
 

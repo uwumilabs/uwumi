@@ -22,6 +22,20 @@ export const MEDIA_TABS = [
 ] as const;
 
 /** A title's name, which providers give as a string or as romaji/english: romaji first, as AniList's cards show it */
+/**
+ * When the next episode airs, in ms: AniList gives `airingTime` (Unix seconds), TMDB a `releaseDate` (yyyy-mm-dd).
+ * Undefined when nothing is scheduled.
+ */
+export const nextAiringTime = (info?: {
+  nextAiringEpisode?: { airingTime?: number } | { releaseDate?: string };
+}): number | undefined => {
+  const next = info?.nextAiringEpisode;
+  if (!next) return undefined;
+  if ('airingTime' in next && next.airingTime) return next.airingTime * 1000;
+  if ('releaseDate' in next && next.releaseDate) return new Date(next.releaseDate).getTime();
+  return undefined;
+};
+
 export const infoTitle = (info?: { title?: string | { english?: string; romaji?: string; native?: string } }) =>
   typeof info?.title === 'string'
     ? info.title

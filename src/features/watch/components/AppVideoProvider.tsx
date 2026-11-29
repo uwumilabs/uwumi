@@ -62,6 +62,8 @@ export const AppVideoProvider = ({ children }: { children: React.ReactNode }) =>
         buttonPrimaryBackground: theme.accent,
         buttonPrimaryText: theme.accentForeground,
         buttonSecondaryBorder: theme.border,
+        // Intro and outro marks on the seek bar, lighter than the unplayed track
+        sliderSegment: 'rgba(255, 255, 255, 0.55)',
       },
       captions: captionsTheme(subtitleStyle),
     }),

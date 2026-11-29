@@ -57,9 +57,11 @@ export interface PlayableSource {
   thumbnails?: string;
   /** Request headers; providers sometimes put other values in */
   headers?: Record<string, string>;
+  /** The intro and outro the provider's player knows (MegaPlay's, MegaCloud's), ahead of AniSkip's */
+  skipTimes: SkipTime[];
 }
 
-const playable = ({ sources, subtitles = [], headers }: ISource): PlayableSource => {
+const playable = ({ sources, subtitles = [], headers, intro, outro }: ISource): PlayableSource => {
   const requestHeaders =
     headers && typeof headers === 'object'
       ? (Object.fromEntries(Object.entries(headers).filter(([, value]) => typeof value === 'string')) as Record<
@@ -80,6 +82,10 @@ const playable = ({ sources, subtitles = [], headers }: ISource): PlayableSource
       })),
     thumbnails: subtitles.find((sub) => isThumbnailTrack(sub))?.url,
     headers: requestHeaders,
+    skipTimes: [
+      ...(intro && intro.end > intro.start ? [{ type: 'intro' as const, start: intro.start, end: intro.end }] : []),
+      ...(outro && outro.end > outro.start ? [{ type: 'outro' as const, start: outro.start, end: outro.end }] : []),
+    ],
   };
 };
 

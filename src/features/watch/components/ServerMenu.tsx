@@ -20,11 +20,14 @@ export const ServerMenuItem = ({ current }: { current?: string }) => (
 
 export const ServerMenuView = ({
   servers,
+  labels,
   current,
   failed,
   onPick,
 }: {
   servers: string[];
+  /** Each server's readable name, by its name */
+  labels: Record<string, string>;
   current?: string;
   failed: Record<string, ServerFailure>;
   onPick: (name: string) => void;
@@ -45,7 +48,7 @@ export const ServerMenuView = ({
               closeSettings();
               onPick(name);
             }}>
-            {serverLabel(name, failed[name])}
+            {serverLabel(labels[name] ?? name, failed[name])}
           </Menu.CheckboxItem>
         ))}
       </ScrollView>

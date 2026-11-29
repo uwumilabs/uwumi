@@ -1,7 +1,11 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { notOnProvider } from '@/utils/episodes';
+import { describeError } from '@/utils/errors';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { cn, useThemeColor } from '@/components/ui/heroui';
+import { cn } from '@/components/ui/heroui';
+import { Image } from '@/components/ui/Image';
+import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
+import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { Button } from '@/components/ui/Button';
 import { VideoPlayer } from 'react-native-video-toolkit';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
@@ -12,6 +16,8 @@ export type ServerPhase = 'finding' | 'exhausted' | 'unavailable' | 'missing';
 
 export interface ServerChip {
   name: string;
+  /** The readable name (serverDisplayName) */
+  label: string;
   state: 'failed' | 'current' | 'pending';
   reason?: ServerFailure;
 }
@@ -20,47 +26,49 @@ const FAILURE_LABELS: Record<ServerFailure, string> = {
   'no-video': 'no video',
   unavailable: 'error',
   playback: 'didn’t play',
+  timeout: 'no answer',
 };
 
-/** A server's name, and why it failed if it did, as the chips and the settings menu list it */
-export const serverLabel = (name: string, failure?: ServerFailure) =>
-  failure ? `${name} · ${FAILURE_LABELS[failure]}` : name;
+/** A server's readable name, and why it failed if it did, as the settings menu lists it */
+export const serverLabel = (label: string, failure?: ServerFailure) =>
+  failure ? `${label} · ${FAILURE_LABELS[failure]}` : label;
 
 const NOTICE_MS = 2500;
 
-const Chip = ({ chip, onPress }: { chip: ServerChip; onPress: () => void }) => {
-  const accentForeground = useThemeColor('accent-foreground');
+/** One server in the status card: its name and where it stands; tap to try it */
+const ServerRow = ({ chip, onPress }: { chip: ServerChip; onPress: () => void }) => {
   const current = chip.state === 'current';
+  const state = chip.reason ? FAILURE_LABELS[chip.reason] : current ? 'loading…' : 'next';
   return (
-    <Button
+    <TVFocusWrapper
       testID="server-chip"
-      size="sm"
-      variant={current ? 'primary' : 'tertiary'}
-      onPress={current ? undefined : onPress}
-      className={cn(chip.state === 'failed' && 'opacity-60')}>
-      {current ? (
-        <ActivityIndicator size="small" color={accentForeground} />
-      ) : (
-        <IoniconsIcon
-          name={chip.state === 'failed' ? 'close-circle' : 'ellipse-outline'}
-          size={14}
-          className="text-foreground"
-        />
-      )}
-      <Button.Label>{serverLabel(chip.name, chip.reason)}</Button.Label>
-    </Button>
+      accessibilityRole="button"
+      accessibilityLabel={`${chip.label}, ${state}`}
+      disabled={current}
+      onPress={onPress}
+      focusScale={1}
+      focusBorderRadius={12}
+      className="flex-row items-center justify-between rounded-xl px-3 py-2.5">
+      <Text className={cn('text-sm', current ? 'font-semibold text-foreground' : 'text-foreground')}>{chip.label}</Text>
+      <Text className={cn('text-[13px]', chip.reason ? 'text-danger' : current ? 'text-accent' : 'text-subtle')}>
+        {state}
+      </Text>
+    </TVFocusWrapper>
   );
 };
 
 /**
- * In place of the player while no server is playing: finding one, every server failed, the provider gave no servers,
- * or the episode isn't on this provider. Tapping a server tries it.
+ * In place of the player while no server is playing: finding one, every server failed, servers or the episode list
+ * couldn't be fetched (`error`), or the episode isn't on this provider. A card over the dimmed poster, as the player
+ * looks when a server fails: what's happening, each server and its state (tap one to try it), and the fixes.
  */
 export const ServerStatusScreen = ({
   phase,
   title,
+  poster,
   providerName,
   chips,
+  error,
   onBack,
   onPick,
   onRetry,
@@ -68,29 +76,47 @@ export const ServerStatusScreen = ({
 }: {
   phase: ServerPhase;
   title?: string;
+  poster?: string;
   providerName: string;
   chips: ServerChip[];
+  /** Why servers or the episode list are missing, for `unavailable` */
+  error?: unknown;
   onBack: () => void;
   onPick: (name: string) => void;
   onRetry?: () => void;
   changeProvider: ReactNode;
 }) => {
+  const { accent } = useCurrentTheme();
   const current = chips.findIndex((chip) => chip.state === 'current');
+  const lastFailed = [...chips].reverse().find((chip) => chip.reason);
+  const failure =
+    phase === 'unavailable' ? describeError(error, { source: providerName, what: 'this episode' }) : undefined;
   const heading = {
-    finding: chips.length ? 'Finding a working server…' : 'Getting servers…',
+    finding:
+      current < 0
+        ? 'Getting servers…'
+        : lastFailed
+          ? `${lastFailed.label} didn’t start, trying ${chips[current]!.label}`
+          : `Starting ${chips[current]!.label}…`,
     exhausted: 'No server worked for this episode',
-    unavailable: `Couldn’t get servers from ${providerName}`,
+    unavailable: failure?.title ?? '',
     missing: notOnProvider(providerName).title,
   }[phase];
   const detail = {
-    finding: current >= 0 ? `Server ${current + 1} of ${chips.length} · tap one to try it` : undefined,
-    exhausted: 'Try them again, or another provider.',
-    unavailable: 'Try again, or another provider.',
+    finding: current >= 0 ? `Server ${current + 1} of ${chips.length} · usually takes a few seconds` : undefined,
+    exhausted: 'Try them again, or another source.',
+    unavailable: failure?.message,
     missing: notOnProvider(providerName).detail,
   }[phase];
+  const showServers = chips.length > 0 && (phase === 'finding' || phase === 'exhausted');
+  const canRetry = !!onRetry && phase !== 'missing' && phase !== 'finding' && failure?.kind !== 'offline';
 
   return (
     <View testID="server-status" className="flex-1 bg-black">
+      {poster ? (
+        <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={6} />
+      ) : null}
+      <View className="absolute inset-0 bg-black/70" />
       <HUXStack className="items-center gap-2 p-4">
         <Pressable testID="server-status-back" onPress={onBack} hitSlop={12} accessibilityLabel="Back">
           <MaterialIconsIcon name="arrow-back" size={26} color="white" />
@@ -101,28 +127,34 @@ export const ServerStatusScreen = ({
           </Text>
         ) : null}
       </HUXStack>
-      <HUYStack className="flex-1 items-center justify-center gap-3 px-6">
-        {phase === 'finding' && !chips.length && <ActivityIndicator size="large" color="white" />}
-        <Text className="text-center text-lg font-semibold text-white">{heading}</Text>
-        {detail ? <Text className="text-center text-sm text-white/60">{detail}</Text> : null}
-        {chips.length > 0 && phase !== 'unavailable' && phase !== 'missing' && (
-          <HUXStack className="max-w-xl flex-wrap justify-center gap-2 pt-1">
-            {chips.map((chip) => (
-              <Chip key={chip.name} chip={chip} onPress={() => onPick(chip.name)} />
-            ))}
+      <View className="flex-1 items-center justify-center px-4">
+        <HUYStack
+          role={phase === 'finding' ? 'status' : 'alert'}
+          className="w-full max-w-md gap-3.5 rounded-[18px] bg-surface p-5">
+          <HUXStack className="items-center gap-3">
+            {phase === 'finding' && <ActivityIndicator size="small" color={accent} />}
+            <HUYStack className="flex-1 gap-0.5">
+              <Text className="text-base font-bold text-foreground">{heading}</Text>
+              {detail ? <Text className="text-[13px] text-muted">{detail}</Text> : null}
+            </HUYStack>
           </HUXStack>
-        )}
-        {phase !== 'finding' && (
-          <HUXStack className="items-center gap-3 pt-2">
-            {onRetry && phase !== 'missing' && (
-              <Button testID="server-status-retry" variant="primary" onPress={onRetry}>
+          {showServers && (
+            <HUYStack className="gap-0.5">
+              {chips.map((chip) => (
+                <ServerRow key={chip.name} chip={chip} onPress={() => onPick(chip.name)} />
+              ))}
+            </HUYStack>
+          )}
+          <HUXStack className="flex-wrap gap-2.5">
+            {canRetry && (
+              <Button testID="server-status-retry" size="sm" variant="primary" hasTVPreferredFocus onPress={onRetry}>
                 <Button.Label>Try again</Button.Label>
               </Button>
             )}
             {changeProvider}
           </HUXStack>
-        )}
-      </HUYStack>
+        </HUYStack>
+      </View>
     </View>
   );
 };

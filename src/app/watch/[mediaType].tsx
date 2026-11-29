@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useWindowDimensions, View } from 'react-native';
 import { BufferingStrategyType, OnLoadData, TextTrackType } from 'react-native-video';
 import { MediaType, SubtitleTrack } from '@/constants/types';
-import { IAnimeInfo } from 'react-native-consumet';
+import { IAnimeInfo, serverDisplayName } from 'react-native-consumet';
+import { queryError, WAITING_FOR_CONNECTION } from '@/utils/errors';
+import { useIsOnline } from '@/lib/network';
 import { HUXStack, ThemedView } from '@/components/ui/ui-primitives';
 import { MaterialIconsIcon } from '@/components/ui/Icons';
 import { PlayerOverlay, SkipSlot, type UpNext } from '@/features/watch/components/PlayerOverlay';
@@ -31,6 +33,7 @@ import {
   episodeLabel,
   episodeNumber as numberOf,
   getAdjacentEpisodes,
+  seasonEpisodeLabel,
   type EpisodeContext,
   type EpisodeItem,
 } from '@/utils/episodes';
@@ -107,7 +110,15 @@ const Watch = () => {
   const closeEpisodes = useCallback(() => setEpisodesOpen(false), []);
 
   // The same (cached) episode list the screen's EpisodeList shows
-  const { episodes, context, movieSeasons, setSeason, isLoading: episodesLoading } = useEpisodeList();
+  const {
+    episodes,
+    context,
+    movieSeasons,
+    setSeason,
+    isLoading: episodesLoading,
+    error: listError,
+    refetch: refetchList,
+  } = useEpisodeList();
   // The list only holds the season on screen, but a TV episode's neighbours can be in the seasons either side
   const allEpisodes = useMemo<EpisodeItem[]>(
     () => (movieSeasons ? movieSeasons.flatMap((season) => season.episodes ?? []) : episodes),
@@ -140,9 +151,13 @@ const Watch = () => {
   const [loadedLength, setLoadedLength] = useState(0);
   const malId = (mediaInfo as IAnimeInfo | undefined)?.malId;
   const aniSkip = usePlayerSettingsStore((state) => state.aniSkip);
-  const { data: skipTimes = [], isFetched: skipTimesFetched } = useSkipTimes({
+  const { data: aniSkipTimes = [], isFetched: skipTimesFetched } = useSkipTimes({
     malId,
-    episodeNumber,
+    // AniSkip numbers episodes as AniDB does, which a provider's numbering can differ from
+    episodeNumber:
+      listedEpisode && 'aniDbNumber' in listedEpisode && listedEpisode.aniDbNumber !== undefined
+        ? String(listedEpisode.aniDbNumber)
+        : episodeNumber,
     episodeLength: loadedLength,
     enabled: mediaType === MediaType.ANIME && aniSkip,
   });
@@ -157,6 +172,9 @@ const Watch = () => {
     () => ({ ...context, mediaId: activeMediaId }),
     [context, activeMediaId],
   );
+
+  // The route's title is the episode's when it came from Continue watching, so the show's name comes from its info
+  const shownTitle = infoTitle(mediaInfo) || title;
 
   const goBack = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/')), [router]);
 
@@ -236,6 +254,25 @@ const Watch = () => {
   const playback = useServerPlayback(target, !waitingForList && !localUri);
   const { serversQuery, rotation } = playback;
   const serverNames = useMemo(() => playback.servers.map((server) => server.name), [playback.servers]);
+  const serverLabels = useMemo(() => {
+    const names = playback.servers.map((server) => serverDisplayName(server.name, server.label));
+    // With one extractor behind every server its name adds nothing ("MegaPlay · HD-1"), so only the site's labels show
+    const prefix = names[0]?.includes(' · ') ? `${names[0].split(' · ')[0]} · ` : '';
+    const shared = !!prefix && names.every((name) => name.startsWith(prefix) && name.length > prefix.length);
+    return Object.fromEntries(
+      playback.servers.map((server, index) => [
+        server.name,
+        shared ? names[index]!.slice(prefix.length) : names[index]!,
+      ]),
+    );
+  }, [playback.servers]);
+  const labelOf = (name: string) => serverLabels[name] ?? serverDisplayName(name);
+  // After a switch: which server took over, and which failed before it
+  const switchNotice = (current: string) => {
+    const skipped = Object.keys(rotation.failed);
+    const which = skipped.length === 1 ? labelOf(skipped[0]!) : `${skipped.length} servers`;
+    return `Playing from ${labelOf(current)} (${which} skipped)`;
+  };
 
   const subtitleLanguage = useExternalSubtitleStore((state) => state.language);
   const subtitleSearch = useMemo(
@@ -253,6 +290,13 @@ const Watch = () => {
   });
 
   const data = playback.sources;
+  // The provider's own intro and outro first, AniSkip's where it has none
+  const skipTimes = data?.skipTimes.length ? data.skipTimes : aniSkipTimes;
+  // Drawn on the seek bar, the stretches the skip button jumps over
+  const skipSegments = useMemo(
+    () => skipTimes.map(({ start, end, type }) => ({ start, end, kind: type })),
+    [skipTimes],
+  );
 
   useBackHandler(episodesOpen, () => {
     setEpisodesOpen(false);
@@ -460,14 +504,19 @@ const Watch = () => {
     [queryClient, subtitleSearch, addSubtitleTracks],
   );
 
+  // Why no server can be tried: the episode list or the server list failed, or there's no connection
+  const online = useIsOnline();
+  const statusError = missingOnProvider
+    ? listError
+    : (queryError(serversQuery) ?? (!online && !playback.loaded ? WAITING_FOR_CONNECTION : null));
   const phase: ServerPhase | 'loading' | 'playing' = localUri
     ? playback.loaded
       ? 'playing'
       : 'loading'
-    : missingOnProvider
-      ? 'missing'
-      : serversQuery.isError
-        ? 'unavailable'
+    : statusError
+      ? 'unavailable'
+      : missingOnProvider
+        ? 'missing'
         : rotation.exhausted
           ? 'exhausted'
           : !source || waitingForList
@@ -481,10 +530,11 @@ const Watch = () => {
     () =>
       rotation.order.map((name) => ({
         name,
+        label: serverLabels[name] ?? serverDisplayName(name),
         state: rotation.failed[name] ? 'failed' : name === rotation.attempt?.server ? 'current' : 'pending',
         reason: rotation.failed[name],
       })),
-    [rotation.order, rotation.failed, rotation.attempt?.server],
+    [rotation.order, rotation.failed, rotation.attempt?.server, serverLabels],
   );
   const position = rotation.attempt ? rotation.order.indexOf(rotation.attempt.server) + 1 : 0;
   const { pick } = playback;
@@ -495,12 +545,18 @@ const Watch = () => {
       <ThemedView testID="watch-screen" useStatusBar={false} useSafeArea>
         <ServerStatusScreen
           phase={phase}
-          title={title}
+          title={shownTitle}
+          poster={poster}
+          error={statusError}
           providerName={providerName}
           chips={chips}
           onBack={goBack}
           onPick={rotation.pick}
-          onRetry={phase === 'unavailable' ? () => serversQuery.refetch() : rotation.retryAll}
+          onRetry={
+            phase === 'unavailable'
+              ? () => (missingOnProvider ? refetchList() : serversQuery.refetch())
+              : rotation.retryAll
+          }
           changeProvider={<ProviderSelection mediaType={mediaType} isDubbed={params.isDubbed} />}
         />
       </ThemedView>
@@ -558,10 +614,12 @@ const Watch = () => {
           },
         }}>
         <DefaultLayout
-          title={title}
+          title={shownTitle}
+          progressBarProps={{ segments: skipSegments }}
           titleProps={{ style: { width: windowWidth * 0.75 }, numberOfLines: 1 }}
           subtitle={[
-            !isMovieType(type) && `${seasonNumber ? `Season ${seasonNumber} ` : ''}Episode ${episodeNumber}`,
+            !isMovieType(type) && seasonEpisodeLabel(seasonNumber, episodeNumber),
+            !isMovieType(type) && listedEpisode?.title,
             localUri && 'Downloaded',
           ]
             .filter(Boolean)
@@ -577,11 +635,14 @@ const Watch = () => {
                 <SubtitleStyleItem />
               </>
             ),
-            beforeMenuItems: serverNames.length ? <ServerMenuItem current={rotation.attempt?.server} /> : undefined,
+            beforeMenuItems: serverNames.length ? (
+              <ServerMenuItem current={rotation.attempt ? labelOf(rotation.attempt.server) : undefined} />
+            ) : undefined,
             menuViews: (
               <>
                 <ServerMenuView
                   servers={serverNames}
+                  labels={serverLabels}
                   current={rotation.attempt?.server}
                   failed={rotation.failed}
                   onPick={pickServer}
@@ -612,7 +673,7 @@ const Watch = () => {
             beforeProgressBar: (
               <HUXStack>
                 <View className="flex-1 w-full" />
-                <SkipSlot skipTimes={skipTimes} upNext={upNext} onNext={handleNextEpisode} skipForward={skipForward} />
+                <SkipSlot skipTimes={skipTimes} skipForward={skipForward} />
               </HUXStack>
             ),
             beforeCenterPlayButton: (
@@ -641,9 +702,9 @@ const Watch = () => {
           label={
             localUri
               ? 'Loading the download'
-              : `Loading ${rotation.attempt?.server ?? ''} · ${position} of ${rotation.order.length}`
+              : `Loading ${rotation.attempt ? labelOf(rotation.attempt.server) : ''} · ${position} of ${rotation.order.length}`
           }
-          notice={rotation.switched && rotation.attempt ? `Playing on ${rotation.attempt.server}` : undefined}
+          notice={rotation.switched && rotation.attempt ? switchNotice(rotation.attempt.server) : undefined}
         />
         {/* The toolkit's ended flag outlives a source until the next one loads, so a new episode would otherwise
             count down to the one after it before it plays */}

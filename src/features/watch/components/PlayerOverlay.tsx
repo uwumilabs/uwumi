@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { BaseButton, VideoPlayer, useProgress, useVideoSelector } from 'react-native-video-toolkit';
 import { usePlayerSettingsStore } from '@/stores/usePlayerSettingsStore';
 import { type SkipTime } from '@/api/watchQueries';
+import { isTV } from '@/utils/tv';
 
 // An outro that runs this close to the end leads straight into the next episode
 const OUTRO_TAIL_SECONDS = 5;
@@ -19,30 +20,36 @@ export interface UpNext {
   title?: string;
 }
 
-/**
- * What the current position can skip, if it's inside an intro, recap or outro. Otherwise, with `skipForward`, a
- * plain jump where AniSkip has nothing for this part: no intro in the first half, no outro in the second (JJK S2
- * has E6 with only its outro, E12 with only its intro).
- */
-const useSkipAction = (skipTimes: SkipTime[], upNext: UpNext | undefined, onNext: () => void, skipForward = false) => {
+/** The intro, recap or outro playing now, or the outro that ends the episode (then the skip plays the next one) */
+const useSkipAction = (skipTimes: SkipTime[], upNext: UpNext | undefined, onNext: () => void) => {
   const { currentTime, duration, seek } = useProgress();
-  // About an anime opening's length by default, for episodes AniSkip has no times for
-  const skipSeconds = usePlayerSettingsStore((state) => state.skipIntroSeconds);
   // The player rewinds to 0:00 when a source ends, which would offer "Skip intro" under the Up next card
   const ended = useVideoSelector((state) => state.ended);
   // Ends a second early so the button doesn't flash as playback leaves the range
   const active = skipTimes.find(({ start, end }) => currentTime >= start && currentTime < end - 1);
-  if (ended) return null;
-  if (!active) {
-    const part = duration > 0 && currentTime >= duration / 2 ? 'outro' : 'intro';
-    return skipForward && !skipTimes.some(({ type }) => type === part)
-      ? { label: `+${skipSeconds}s`, onPress: () => seek(currentTime + skipSeconds) }
-      : null;
-  }
+  if (ended || !active) return null;
   if (active.type === 'outro' && upNext && duration > 0 && active.end >= duration - OUTRO_TAIL_SECONDS) {
     return { label: `Next · ${upNext.label}`, onPress: onNext };
   }
   return { label: SKIP_LABELS[active.type], onPress: () => seek(active.end) };
+};
+
+/**
+ * A plain jump (+85s by default) where AniSkip has nothing for this part: no intro in the first half, no outro in the
+ * second (JJK S2 has E6 with only its outro, E12 with only its intro).
+ */
+const useForwardJump = (skipTimes: SkipTime[], enabled: boolean) => {
+  const { currentTime, duration, seek } = useProgress();
+  // About an anime opening's length by default, for episodes AniSkip has no times for
+  const skipSeconds = usePlayerSettingsStore((state) => state.skipIntroSeconds);
+  const ended = useVideoSelector((state) => state.ended);
+  if (!enabled || ended || skipTimes.some(({ start, end }) => currentTime >= start && currentTime < end - 1)) {
+    return null;
+  }
+  const part = duration > 0 && currentTime >= duration / 2 ? 'outro' : 'intro';
+  return skipTimes.some(({ type }) => type === part)
+    ? null
+    : { label: `+${skipSeconds}s`, onPress: () => seek(currentTime + skipSeconds) };
 };
 
 interface SkipProps {
@@ -51,32 +58,57 @@ interface SkipProps {
   onNext: () => void;
 }
 
-/** For the controls' bottom row: the skip while one applies, or with `skipForward` a jump (+85s by default) where none is known. */
-export const SkipSlot = ({ skipTimes, upNext, onNext, skipForward }: SkipProps & { skipForward?: boolean }) => {
-  const action = useSkipAction(skipTimes, upNext, onNext, skipForward);
-  if (!action) return null;
+/**
+ * For the controls' bottom row, with `skipForward`: the jump where AniSkip knows no intro or outro. A plain button,
+ * so it doesn't take the TV focus at the start of every episode.
+ */
+export const SkipSlot = ({ skipTimes, skipForward = false }: { skipTimes: SkipTime[]; skipForward?: boolean }) => {
+  const jump = useForwardJump(skipTimes, skipForward);
+  if (!jump) return null;
   return (
-    <BaseButton testID="watch-skip" onTap={action.onPress}>
-      <Button variant="primary">{action.label}</Button>
+    <BaseButton testID="watch-jump" onTap={jump.onPress}>
+      <Button variant="secondary">{jump.label}</Button>
     </BaseButton>
   );
 };
 
-/** Over the video: the skip button while the controls are hidden (SkipSlot shows it with them). */
+/**
+ * Over the video, above the seek bar, with or without the controls: the skip while an intro, recap or outro plays.
+ * On TV it takes the focus as it appears, so one Select skips.
+ */
 export const PlayerOverlay = ({ skipTimes, upNext, onNext }: SkipProps) => {
-  const controlsVisible = useVideoSelector((state) => state.controlsVisible);
   const action = useSkipAction(skipTimes, upNext, onNext);
+  // Kept while the button fades out, so it doesn't shrink to an empty label
+  const [lastLabel, setLastLabel] = useState(action?.label);
+  if (action && action.label !== lastLabel) setLastLabel(action.label);
   return (
-    <VideoPlayer.Overlay visible={!!action && !controlsVisible} style={styles.floating}>
-      {action && (
-        <BaseButton testID="watch-skip-overlay" onTap={action.onPress}>
-          <Button variant="primary">{action.label}</Button>
-        </BaseButton>
-      )}
+    <VideoPlayer.Overlay pointerEvents="box-none" style={styles.floating}>
+      <VideoPlayer.SkipButton
+        testID="watch-skip"
+        label={action?.label ?? lastLabel ?? ''}
+        visible={!!action}
+        onPress={() => action?.onPress()}
+        style={styles.skip}
+        textStyle={styles.skipLabel}
+        tvFocusedStyle={styles.skipFocused}
+      />
     </VideoPlayer.Overlay>
   );
 };
 
+// Above the controls' bottom bar, where the board puts it, so it never covers the seek bar
 const styles = StyleSheet.create({
-  floating: { alignItems: 'flex-end', justifyContent: 'flex-end', padding: 16 },
+  floating: { alignItems: 'flex-end', justifyContent: 'flex-end', padding: 16, paddingBottom: isTV ? 168 : 104 },
+  // White and solid, so it reads over any frame
+  skip: {
+    height: isTV ? 72 : 38,
+    paddingHorizontal: isTV ? 34 : 16,
+    borderRadius: isTV ? 16 : 10,
+    borderWidth: 0,
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+  },
+  skipLabel: { color: '#000000', fontSize: isTV ? 26 : 14, fontWeight: '700' },
+  // The app's TV focus: a white ring a little off the button, which keeps its own fill
+  skipFocused: { transform: [{ scale: 1.06 }], outlineWidth: 4, outlineColor: '#ffffff', outlineOffset: 4 },
 });
