@@ -275,14 +275,17 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     [ranges.length, episodes],
   );
 
-  // The fast-scroll thumb moves the list without animating, the row under the strip being the one it names
+  // The fast-scroll thumb places the row it names under the pinned strip, from the list's own layout of it (estimated
+  // for rows not drawn yet, and measured from below the list's header), with one plain scroll
   const firstEpisodeRow = rows.findIndex((row) => row.kind === 'episode');
-  const scrubTo = (index: number) => {
+  const scrubTo = (fraction: number) => {
     if (firstEpisodeRow < 0) return;
-    listRef.current?.scrollToIndex({
-      index: firstEpisodeRow + index,
+    const index = firstEpisodeRow + Math.round(fraction * (shownEpisodes.length - 1));
+    const layout = listRef.current?.getLayout(index);
+    if (!layout) return;
+    listRef.current?.scrollToOffset({
+      offset: Math.max(0, strip.pinnedAt.get() + layout.y - strip.stripHeight),
       animated: false,
-      viewOffset: -(headerHeight + strip.stripHeight),
     });
   };
   const goTo = (episode: EpisodeItem) => {

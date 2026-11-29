@@ -20,8 +20,12 @@ interface EpisodeScrubberProps {
   /** How many episodes the list shows, and the number to show for one */
   count: number;
   labelOf: (index: number) => string;
-  /** Dragging moves the list to this episode, without animating */
-  onScrub: (index: number) => void;
+  /**
+   * Dragging moves the list: `fraction` is how far along the episodes the thumb is (0–1), which the page turns into a
+   * scroll offset. A plain offset, not FlashList's `scrollToIndex`, whose steps across renders would pile up
+   * and leave the list blank until the finger lifts.
+   */
+  onScrub: (fraction: number) => void;
   /** A tap on the thumb: the "Go to episode" sheet */
   onTap: () => void;
 }
@@ -46,9 +50,9 @@ export const EpisodeScrubber = ({
   const lastIndex = useSharedValue(-1);
   const [label, setLabel] = useState('');
   // On the JS thread: the label and the list's scroll for an episode the drag reached
-  const scrubbed = (index: number) => {
+  const scrubbed = (index: number, at: number) => {
     setLabel(labelOf(index));
-    onScrub(index);
+    onScrub(at);
   };
 
   // Where the thumb sits, 0–1: under the finger while dragging, else following the page
@@ -67,7 +71,7 @@ export const EpisodeScrubber = ({
     const index = Math.round(value * (count - 1));
     if (index === lastIndex.get()) return;
     lastIndex.set(index);
-    scheduleOnRN(scrubbed, index);
+    scheduleOnRN(scrubbed, index, value);
   };
 
   const pan = usePanGesture({

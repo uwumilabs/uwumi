@@ -255,14 +255,13 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
     [router, id, provider, mangaTitle, mangaImage],
   );
 
-  const scrollToChapter = (chapter: IMangaChapter, animated = true) => {
+  const scrollToChapter = (chapter: IMangaChapter) => {
     const index = rows.findIndex((row) => row.kind === 'chapter' && row.chapter === chapter);
     if (index < 0) return;
     // FlashList's viewOffset scrolls further when positive: negative leaves room for the bar and the strip
     const scrollTo = () =>
-      listRef.current?.scrollToIndex({ index, animated, viewOffset: -(headerHeight + strip.stripHeight) });
-    if (animated) scrollTo()?.then(scrollTo);
-    else scrollTo();
+      listRef.current?.scrollToIndex({ index, animated: true, viewOffset: -(headerHeight + strip.stripHeight) });
+    scrollTo()?.then(scrollTo);
   };
   const submitQuery = () => {
     const number = query.trim();
@@ -435,7 +434,16 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
           bottom={target ? 100 : 32}
           count={shown.length}
           labelOf={(index) => String(shown[index]?.chapterNumber ?? index + 1)}
-          onScrub={(index) => shown[index] && scrollToChapter(shown[index], false)}
+          onScrub={(fraction) => {
+            // The row the thumb names, from the list's own layout of it, under the strip
+            const layout = listRef.current?.getLayout(1 + Math.round(fraction * (shown.length - 1)));
+            if (layout) {
+              listRef.current?.scrollToOffset({
+                offset: Math.max(0, strip.pinnedAt.get() + layout.y - strip.stripHeight),
+                animated: false,
+              });
+            }
+          }}
           onTap={() => undefined}
         />
       )}
