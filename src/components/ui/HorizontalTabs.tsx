@@ -17,31 +17,59 @@ interface TabRowProps {
   scrollable?: boolean;
   /** TV: the first tab takes the screen's first focus */
   focusFirst?: boolean;
+  /**
+   * `underline` (default): the chosen tab underlined, over a screen's sections. `pill`: a segmented control, a grey
+   * rounded box sliding along a dark track, for a filter (Search's format)
+   */
+  look?: 'underline' | 'pill';
   testID?: string;
 }
 
+const PILL = {
+  list: 'rounded-[9px] bg-surface p-0.5',
+  indicator: 'rounded-[7px] bg-foreground/20',
+  trigger: 'flex-1 py-1.5',
+  label: 'text-center text-[13px] font-semibold',
+};
+
 /** The tabs alone, the chosen one underlined: for a row that switches what one view shows (Search's format) */
-export const TabRow = ({ tabs, value, onChange, scrollable, focusFirst = false, testID }: TabRowProps) => {
+export const TabRow = ({
+  tabs,
+  value,
+  onChange,
+  scrollable,
+  focusFirst = false,
+  look = 'underline',
+  testID,
+}: TabRowProps) => {
+  const pill = look === 'pill';
   const triggers = tabs.map((tab, index) => (
     <FocusableTrigger
       key={tab.key}
       testID={testID ? `${testID}-option` : 'horizontal-tab'}
       value={tab.key}
       isFirst={focusFirst && index === 0}
-      className={scrollable ? 'px-4 py-2' : 'flex-1 py-2'}>
-      <Tabs.Label className="text-center text-base font-semibold">{tab.label}</Tabs.Label>
+      className={pill ? PILL.trigger : scrollable ? 'px-4 py-2' : 'flex-1 py-2'}>
+      <Tabs.Label className={pill ? PILL.label : 'text-center text-base font-semibold'}>{tab.label}</Tabs.Label>
     </FocusableTrigger>
   ));
   const tabsRow = (
     <>
-      <Tabs.Indicator />
+      <Tabs.Indicator className={pill ? PILL.indicator : undefined} />
       {triggers}
     </>
   );
 
   return (
-    <Tabs testID={testID} value={value} onValueChange={onChange} variant="secondary" className="w-full">
-      <Tabs.List>{scrollable ? <Tabs.ScrollView scrollAlign="center">{tabsRow}</Tabs.ScrollView> : tabsRow}</Tabs.List>
+    <Tabs
+      testID={testID}
+      value={value}
+      onValueChange={onChange}
+      variant={pill ? 'primary' : 'secondary'}
+      className="w-full">
+      <Tabs.List className={pill ? PILL.list : undefined}>
+        {scrollable ? <Tabs.ScrollView scrollAlign="center">{tabsRow}</Tabs.ScrollView> : tabsRow}
+      </Tabs.List>
     </Tabs>
   );
 };

@@ -25,12 +25,15 @@ interface SearchFilterBarProps {
 /** What it is as tabs, then year, status and order as menu chips; TMDB's movies take only the type and year */
 export const SearchFilterBar = ({ mediaType, filters, onChange }: SearchFilterBarProps) => (
   <HUYStack testID="search-filters" className="gap-2.5 pb-2">
-    <TabRow
-      testID="search-format"
-      tabs={FORMAT_OPTIONS[mediaType].map(({ label, value }) => ({ key: value ?? ALL, label }))}
-      value={filters.format ?? ALL}
-      onChange={(key) => onChange({ ...filters, format: key === ALL ? undefined : key })}
-    />
+    <HUYStack className="px-4">
+      <TabRow
+        look="pill"
+        testID="search-format"
+        tabs={FORMAT_OPTIONS[mediaType].map(({ label, value }) => ({ key: value ?? ALL, label }))}
+        value={filters.format ?? ALL}
+        onChange={(key) => onChange({ ...filters, format: key === ALL ? undefined : key })}
+      />
+    </HUYStack>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-4">
       <MenuChip
         testID="search-year"
