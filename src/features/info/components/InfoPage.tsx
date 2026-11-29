@@ -8,6 +8,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -34,7 +35,9 @@ import { AboutTab } from './AboutTab';
 import EpisodeActionsSheet from './EpisodeActionsSheet';
 import { EpisodeFilterSheet } from './EpisodeFilterSheet';
 import { EpisodeRow, episodeKey, PULSE_MS, PULSE_TIMES, usePulseStore } from './EpisodeRow';
+import { EpisodeScrubber } from './EpisodeScrubber';
 import { EpisodeStrip, type EpisodeRange } from './EpisodeStrip';
+import { GoToEpisodeSheet } from './GoToEpisodeSheet';
 import { InfoHeader } from './InfoHeader';
 
 type Tab = 'episodes' | 'about';
@@ -53,6 +56,9 @@ const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as unknown
 
 // Episodes past this many get range chips to jump between
 const RANGE_SIZE = 100;
+const NO_RANGES: EpisodeRange[] = [];
+// Lists this long get the fast-scroll thumb
+const SCRUBBER_MIN = 50;
 const airingFormat = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
   month: 'short',
@@ -113,6 +119,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const [query, setQuery] = useState('');
   const [rangeIndex, setRangeIndex] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [goToOpen, setGoToOpen] = useState(false);
   const [sheet, setSheet] = useState<{ open: boolean; episode: EpisodeItem | null; startAt?: 'download' }>({
     open: false,
     episode: null,
@@ -124,6 +131,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const listRef = useRef<FlashListRef<Row>>(null);
   // Where the header ends and the strip begins, and how tall the pinned strip is
   const headerBottom = useSharedValue(0);
+  const pinnedAt = useDerivedValue(() => headerBottom.get() - headerHeight);
   const [stripHeight, setStripHeight] = useState(0);
 
   // TV shows list their episodes with stills, as the board does; anime keep to compact numbered rows
@@ -134,8 +142,9 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const shownEpisodes = useShownEpisodes(episodes, query);
   const listsAll = shownEpisodes.length === episodes.length && order === 'oldest';
 
-  const ranges = useMemo<EpisodeRange[]>(() => {
-    if (!listsAll || episodes.length <= RANGE_SIZE) return [];
+  // Every range, for the "Go to episode" sheet; the strip's chips only while the list shows every episode in order
+  const allRanges = useMemo<EpisodeRange[]>(() => {
+    if (episodes.length <= RANGE_SIZE) return [];
     const result: EpisodeRange[] = [];
     for (let start = 0; start < episodes.length; start += RANGE_SIZE) {
       const end = Math.min(start + RANGE_SIZE, episodes.length) - 1;
@@ -144,7 +153,8 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
       result.push({ start, end, label: `${first}–${last}` });
     }
     return result;
-  }, [episodes, listsAll]);
+  }, [episodes]);
+  const ranges = listsAll ? allRanges : NO_RANGES;
 
   const nextAiring = mediaType === MediaType.ANIME ? nextAiringTime(data) : undefined;
   const rows = useMemo<Row[]>(() => {
@@ -240,6 +250,21 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     },
     [ranges.length, episodes],
   );
+
+  // The fast-scroll thumb moves the list without animating, the row under the strip being the one it names
+  const firstEpisodeRow = rows.findIndex((row) => row.kind === 'episode');
+  const scrubTo = (index: number) => {
+    if (firstEpisodeRow < 0) return;
+    listRef.current?.scrollToIndex({
+      index: firstEpisodeRow + index,
+      animated: false,
+      viewOffset: -(headerHeight + stripHeight),
+    });
+  };
+  const goTo = (episode: EpisodeItem) => {
+    setQuery('');
+    requestAnimationFrame(() => scrollToEpisode(episode));
+  };
 
   const onScroll = useAnimatedScrollHandler((event) => trackPageScroll(scroll, event));
   const isPinned = () => {
@@ -418,6 +443,19 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           {strip}
         </Animated.View>
       )}
+      {tab === 'episodes' && pinned && !isTV && shownEpisodes.length >= SCRUBBER_MIN && (
+        <EpisodeScrubber
+          scroll={scroll}
+          pinnedAt={pinnedAt}
+          top={headerHeight + stripHeight + 8}
+          // Clear of the floating "Continue"
+          bottom={target ? 100 : 32}
+          count={shownEpisodes.length}
+          labelOf={(index) => String(episodeNumber(shownEpisodes[index]) ?? index + 1)}
+          onScrub={scrubTo}
+          onTap={() => setGoToOpen(true)}
+        />
+      )}
       {tab === 'episodes' && target && pinned && !isTV && (
         <View pointerEvents="box-none" className="absolute bottom-8 right-4">
           <Button
@@ -431,6 +469,14 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           </Button>
         </View>
       )}
+      <GoToEpisodeSheet
+        open={goToOpen}
+        onOpenChange={setGoToOpen}
+        episodes={episodes}
+        ranges={allRanges}
+        upNext={target && !hasSeasons ? target.episode : undefined}
+        onGo={goTo}
+      />
       <EpisodeFilterSheet
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
