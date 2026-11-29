@@ -40,7 +40,7 @@ export class NoSourcesError extends Error {
   }
 }
 
-async function fetchEpisodeServers({ mediaType, provider, episodeId, mediaId, dub }: EpisodeTarget) {
+export async function fetchEpisodeServers({ mediaType, provider, episodeId, mediaId, dub }: EpisodeTarget) {
   const servers =
     mediaType === MediaType.ANIME
       ? await (await loadAnimeProvider(provider)).fetchEpisodeServers(episodeId, dub ? SubOrDub.DUB : SubOrDub.SUB)
@@ -89,7 +89,7 @@ const playable = ({ sources, subtitles = [], headers, intro, outro }: ISource): 
   };
 };
 
-async function fetchServerSources(target: EpisodeTarget, server: IEpisodeServer): Promise<PlayableSource> {
+export async function fetchServerSources(target: EpisodeTarget, server: IEpisodeServer): Promise<PlayableSource> {
   const { mediaType, provider, episodeId, mediaId, dub } = target;
   const fromProvider = async () =>
     (mediaType === MediaType.ANIME

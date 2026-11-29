@@ -18,7 +18,7 @@ export type { MenuChipProps } from './MenuChipDialog';
 export const MenuChip = <T,>({ options, value, onChange, look = 'chip', testID }: MenuChipProps<T>) => {
   const theme = useCurrentTheme();
   return (
-    <Host matchContents>
+    <Host matchContents ignoreSafeArea="container">
       <Menu
         label={chipLabel(options, value)}
         modifiers={[
