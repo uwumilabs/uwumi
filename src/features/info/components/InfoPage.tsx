@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
 import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
@@ -133,6 +133,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   // TV's first focus waits for the list to be drawn: FlashList replaces what it renders on its first pass
   const [drawn, setDrawn] = useState(false);
   const listRef = useRef<FlashListRef<Row>>(null);
+  const savedRowRef = useRef<number | null>(null);
   // Where the header ends and the strip begins, and how tall the pinned strip is
   const headerBottom = useSharedValue(0);
   const pinnedAt = useDerivedValue(() => headerBottom.get() - headerHeight);
@@ -195,6 +196,23 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
         if (episode) setSheet({ open: true, episode });
       }),
     [episodes],
+  );
+  // The player turns the window to landscape over this page, which lays its rows out again and moves the list
+  // without a scroll event: keep the row the viewer was at, and go back to it (which refreshes the page's scroll)
+  useFocusEffect(
+    useCallback(() => {
+      const list = listRef.current;
+      const saved = savedRowRef.current;
+      if (list && saved !== null) {
+        savedRowRef.current = null;
+        requestAnimationFrame(() => list.scrollToIndex({ index: saved, animated: false }));
+      }
+      return () => {
+        const first = listRef.current?.getFirstVisibleIndex() ?? -1;
+        // Still on the header, the list is where it was left
+        savedRowRef.current = first > 0 ? first : null;
+      };
+    }, []),
   );
   // The selection is the page's: it ends with it
   useEffect(() => () => useEpisodeSelectionStore.getState().clear(), []);
