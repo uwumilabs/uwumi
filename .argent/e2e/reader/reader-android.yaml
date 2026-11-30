@@ -1,8 +1,11 @@
-# Incognito on → Manga → Popular See more → first manga → newest chapter first → open the newest chapter → pages →
-# swipe back to the chapter-start page → Previous chapter → its pages → back to info → back out → incognito off
+# Incognito on → Manga → Popular See more → first manga → chapter 1 → pages → tap the middle: the menu (slider,
+# chapters, mode) → next chapter from the menu → its pages → the reader settings sheet → Webtoon → the slider to the
+# last page → down to the chapter end card → Read the next chapter (the strip runs on into it) → back to Left to right
+# → back to info → back out → incognito off
 # Touches: network (AniList + the manga provider's pages), incognito (on for the run so no reading progress is saved,
-# then off). The chapter order toggle is screen state, not saved.
-# Next chapter isn't tested: in the default paged mode it sits after the chapter's last page (one swipe per page).
+# then off), the reading mode (Webtoon for a moment, then Left to right again: expects Left to right, the default).
+# Raw taps: the middle of a page opens and closes the menu (a tap zone, not a control), and the right end of the
+# page slider's track (x 0.805, y 0.85) jumps to the last page, as a long strip is too long to scroll through.
 steps:
   - run: ../_shared/start-android.yaml
   # A run that died midway leaves incognito on: turn it off first
@@ -33,32 +36,74 @@ steps:
   - await: { visible: { id: media-card, within: { id: browse-list } }, timeout: 20000 }
   - await: { idle: true }
 
-  - echo: Open the first manga in the grid
-  - tap: { id: media-card, within: { id: browse-list } }
+  - echo: Open the first manga in the grid, then its chapter 1
+  # The first card: a partly hidden card at the grid's foot has the smallest visible frame, and tapping it hits the
+  # navigation bar's Recents
+  - tap: { id: media-card, next: { text: Popular Manga } }
   - await: { visible: { id: info-screen } }
   - await: { idle: true }
-  - await: { visible: { id: chapter-list }, timeout: 30000 }
-  # The chapter controls sit under "More like this"; chapter 1 is the row right under the order toggle
-  - scroll-to: { target: { id: chapter-row, text: { matches: '^Ch\.0*1(?![\d.])' } } }
+  # The chapters load after the page: scroll to the list's source picker, and wait for the chapter search that
+  # shows once they have loaded
+  - scroll-to: { target: { id: chapter-provider-select } }
+  - await: { visible: { id: episode-search }, timeout: 60000 }
+  - scroll-to: { target: { id: chapter-row, text: { matches: '^(Ch\.0*|Chapter )1(?![\d.])' } } }
   - await: { idle: true }
-  - assert: { visible: { id: chapter-order-toggle } }
-  - echo: Newest chapter first, then open the top row (the newest chapter, so it has a previous one)
-  - tap: { id: chapter-order-toggle }
-  - await: { idle: true }
-  - tap: { id: chapter-row, next: { id: chapter-order-toggle } }
+  - tap: { id: chapter-row, text: { matches: '^(Ch\.0*|Chapter )1(?![\d.])' } }
   - await: { visible: { id: reader-screen } }
   - await: { visible: { id: reader-page, within: { id: reader-pages } }, timeout: 30000 }
   - await: { idle: true }
 
-  - echo: Pages shown. Swipe back to the chapter-start page and open the previous chapter
-  - swipe: right
-  - await: { visible: { id: reader-previous-chapter } }
-  - tap: { id: reader-previous-chapter }
-  - await: { hidden: { id: reader-previous-chapter } }
+  - echo: Tap the middle of the page for the menu (the first tap also takes away the one-time tap zones)
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.5 }
+  - await: { visible: { id: reader-menu } }
+  - await: { visible: { id: reader-page-slider } }
+  - await: { visible: { id: reader-mode-option, text: Left to right } }
+  - await: { visible: { id: reader-settings } }
+
+  - echo: Next chapter from the menu, opened in place; the menu stays
+  - tap: { id: reader-menu-next }
+  - await: { visible: { id: reader-page, within: { id: reader-pages } }, timeout: 30000 }
+  - await: { visible: { id: reader-menu } }
+  - await: { idle: true }
+
+  - echo: The reader settings sheet, over the pages; Back closes it
+  - tap: { id: reader-settings }
+  - await: { visible: { id: reader-settings-sheet } }
+  - await: { visible: { text: Reader settings } }
+  - await: { idle: true }
+  - tool: button
+    args: { button: back }
+  - await: { hidden: { id: reader-settings-sheet } }
+  - await: { idle: true }
+
+  - echo: Webtoon, then the slider to the last page and down to this chapter end card, which names the next one
+  - tap: { id: reader-mode-option, text: Webtoon }
+  - await: { visible: { id: reader-page, within: { id: reader-pages } }, timeout: 30000 }
+  - await: { idle: true }
+  - tool: gesture-tap
+    args: { x: 0.805, y: 0.85 }
+  - await: { idle: true }
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.4 }
+  - await: { hidden: { id: reader-menu } }
+  - scroll-to: { target: { id: reader-chapter-end } }
+  - await: { visible: { id: reader-next-chapter }, timeout: 20000 }
+  - await: { visible: { text: { matches: '^Read Chapter' } } }
+  - echo: Read the next chapter. The strip already runs on into it, so it scrolls there
+  - tap: { id: reader-next-chapter }
   - await: { visible: { id: reader-page, within: { id: reader-pages } }, timeout: 30000 }
   - await: { idle: true }
 
-  - echo: Back to info (a chapter switch replaces the reader), then out to the Manga tab
+  - echo: Back to Left to right, the default, from the menu
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.5 }
+  - await: { visible: { id: reader-menu } }
+  - tap: { id: reader-mode-option, text: Left to right }
+  - await: { visible: { id: reader-page, within: { id: reader-pages } }, timeout: 30000 }
+  - await: { idle: true }
+
+  - echo: Back to info, then out to the Manga tab
   - tool: button
     args: { button: back }
   - await: { visible: { id: info-screen } }

@@ -19,7 +19,7 @@ export const ChapterNav = ({ previous, next, onOpen }: ChapterNavProps) => {
     <HUXStack className="justify-between gap-3 px-4 py-3">
       <Button
         testID="reader-previous-chapter"
-        variant="secondary"
+        variant="outline"
         size="sm"
         isDisabled={!previous}
         onPress={() => previous && onOpen(previous)}>
@@ -28,7 +28,7 @@ export const ChapterNav = ({ previous, next, onOpen }: ChapterNavProps) => {
       </Button>
       <Button
         testID="reader-next-chapter"
-        variant="secondary"
+        variant="outline"
         size="sm"
         isDisabled={!next}
         onPress={() => next && onOpen(next)}>

@@ -1,15 +1,14 @@
 import React, { memo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRecyclingState } from '@shopify/flash-list';
 import type { IMangaChapterPage } from 'react-native-consumet';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { isTV } from '@/utils/tv';
 import { IoniconsIcon } from '@/components/ui/Icons';
 
 // A typical manga page (width / height), until the real one is known
 const DEFAULT_RATIO = 0.7;
-// Pages measured so far, by image URL, so a page keeps its height when the list mounts it again
+// Pages measured so far, by image URL, so a page keeps its height (and shows at once) when the list mounts it again
 const pageRatios = new Map<string, number>();
 
 /**
@@ -18,23 +17,14 @@ const pageRatios = new Map<string, number>();
  * some hosts refuse the image (403).
  */
 export const ReaderPage = memo(
-  ({
-    page,
-    width,
-    height: boxHeight,
-    preferredFocus,
-  }: {
-    page: IMangaChapterPage;
-    width: number;
-    height?: number;
-    /** TV: the page the reader opens on takes the D-pad, so Right and Down turn pages straight away */
-    preferredFocus?: boolean;
-  }) => {
+  ({ page, width, height: boxHeight }: { page: IMangaChapterPage; width: number; height?: number }) => {
     const theme = useCurrentTheme();
     // Reset when the list reuses this row for another page
     const [ratio, setRatio] = useRecyclingState<number | undefined>(() => pageRatios.get(page.img), [page.img]);
-    const [error, setError] = useRecyclingState<string | null>(null, [page.img]);
+    const [error, setError] = useRecyclingState(false, [page.img]);
     const [attempt, setAttempt] = useRecyclingState(0, [page.img]);
+    // A spinner until the page draws, rather than a black screen
+    const [loaded, setLoaded] = useRecyclingState(() => pageRatios.has(page.img), [page.img]);
     const height = boxHeight ?? width / (ratio ?? DEFAULT_RATIO);
 
     if (error) {
@@ -42,7 +32,7 @@ export const ReaderPage = memo(
         <Pressable
           testID="reader-page-retry"
           onPress={() => {
-            setError(null);
+            setError(false);
             setAttempt((count) => count + 1);
           }}
           accessibilityRole="button"
@@ -56,21 +46,18 @@ export const ReaderPage = memo(
           }}>
           <IoniconsIcon name="refresh" size={28} color={theme.foreground} />
           <Text className="text-base font-semibold text-foreground">{`Page ${page.page} couldn't load`}</Text>
-          <Text className="px-8 text-center text-xs text-foreground/60" numberOfLines={2}>
-            {error}
-          </Text>
           <Text className="text-sm font-semibold text-accent">Tap to retry</Text>
         </Pressable>
       );
     }
 
     return (
-      // TV: each page takes focus, so the D-pad scrolls through the chapter page by page
-      <View
-        testID="reader-page"
-        style={{ width, height }}
-        focusable={isTV}
-        hasTVPreferredFocus={isTV && preferredFocus}>
+      <View testID="reader-page" style={{ width, height }}>
+        {!loaded && (
+          <View style={[StyleSheet.absoluteFill, styles.center]}>
+            <ActivityIndicator color={theme.muted} />
+          </View>
+        )}
         <Image
           key={attempt}
           source={{ uri: page.img, headers: page.headerForImage }}
@@ -80,15 +67,19 @@ export const ReaderPage = memo(
           recyclingKey={page.img}
           accessibilityLabel={`Page ${page.page}`}
           onLoad={({ source }) => {
+            setLoaded(true);
             if (!(source.width > 0 && source.height > 0)) return;
             const measured = source.width / source.height;
             pageRatios.set(page.img, measured);
-            setRatio(measured);
+            // Paged, the page fits a box of its own; only the strip sizes it by its ratio
+            if (boxHeight === undefined) setRatio(measured);
           }}
-          onError={({ error: message }) => setError(message || 'The image failed to load')}
+          onError={() => setError(true)}
         />
       </View>
     );
   },
 );
 ReaderPage.displayName = 'ReaderPage';
+
+const styles = StyleSheet.create({ center: { alignItems: 'center', justifyContent: 'center' } });

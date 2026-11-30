@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readerHref, useReaderParams } from '@/utils/routes';
+import React, { useRef, useState } from 'react';
+import { infoHref, readerHref, useReaderParams } from '@/utils/routes';
 import {
   ActivityIndicator,
   type GestureResponderEvent,
@@ -8,29 +8,41 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
-import type { IMangaChapter, IMangaChapterPage } from 'react-native-consumet';
-import { HUYStack, ThemedView } from '@/components/ui/ui-primitives';
-import { ListEmptyState } from '@/components/ui/ListEmptyState';
-import { Button } from '@/components/ui/Button';
+import { useQueryClient } from '@tanstack/react-query';
+import type { IMangaChapter } from 'react-native-consumet';
+import { HUYStack } from '@/components/ui/ui-primitives';
 import { ChapterNav } from '@/features/reader/components/ChapterNav';
 import { KeepAwake } from '@/features/reader/components/KeepAwake';
-import { PagePill, setPillPage } from '@/features/reader/components/PagePill';
+import { PagePill } from '@/features/reader/components/PagePill';
+import { ReaderError } from '@/features/reader/components/ReaderError';
+import { ReaderHeader } from '@/features/reader/components/ReaderHeader';
+import { ReaderMenuBar } from '@/features/reader/components/ReaderMenuBar';
 import { ReaderPage } from '@/features/reader/components/ReaderPage';
+import { ReaderSettingsSheet } from '@/features/reader/components/ReaderSettingsSheet';
 import { TapZonesOverlay, tapActionAt } from '@/features/reader/components/TapZones';
 import { TransitionPage } from '@/features/reader/components/TransitionPage';
+import { ReaderRemote, TV_COLUMN_RATIO, type ReaderRemoteHandle } from '@/features/reader/components/ReaderRemote';
+import { TransitionPageTV } from '@/features/reader/components/TransitionPageTV';
+import { ReaderStoreContext, createReaderStore } from '@/features/reader/stores/useReaderStore';
+import { type ReaderItem, prefetchAhead, prefetchChapter, readerItemKey, readerItems } from '@/features/reader/pages';
 import { ZoomablePage } from '@/components/ui/ZoomablePage';
+import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { isTV } from '@/utils/tv';
-import { useProviderName } from '@/stores/useProviderStore';
+import { useProviderName, useProviderStore } from '@/stores/useProviderStore';
 import { MediaType } from '@/constants/types';
 import { mangaProgressKey, resumePage, useMangaProgressStore } from '@/stores/useMangaProgressStore';
-import { READING_MODES, type ReaderBackground, useReaderSettingsStore } from '@/stores/useReaderSettingsStore';
-import { useChapterPages, useMangaChapters } from '@/api/mangaQueries';
-import { adjacentChapters, chapterNumbers, chapterTitle } from '@/utils/manga';
+import {
+  READING_MODES,
+  type ReaderBackground,
+  type ReadingMode,
+  useReaderSettingsStore,
+} from '@/stores/useReaderSettingsStore';
+import { type ChapterSource, useChapterPages, useChaptersPages, useMangaChapters } from '@/api/mangaQueries';
+import { adjacentChapters, chapterTitle } from '@/utils/manga';
 
 const BACKGROUNDS: Record<Exclude<ReaderBackground, 'theme'>, string> = {
   black: '#000000',
@@ -40,241 +52,359 @@ const BACKGROUNDS: Record<Exclude<ReaderBackground, 'theme'>, string> = {
 
 // Long strip with gaps: Mihon's space between pages
 const PAGE_GAP = 16;
+const NO_CHAPTERS: IMangaChapter[] = [];
 
-/** The chapter's pages, between where it starts and ends (the chapter buttons, or Mihon's transition pages) */
-type ReaderItem = { kind: 'start' } | { kind: 'page'; page: IMangaChapterPage; number: number } | { kind: 'end' };
-
-// An item covering at least half the screen counts as on screen, so the topmost one is the page being read
-const VIEWABILITY = { viewAreaCoveragePercentThreshold: 50 };
-// Pages download this far ahead of the one being read, so turning to them doesn't wait on the network. A long-strip
-// page is taller than FlashList's draw distance, so without this each one only starts loading as it scrolls in.
-const PREFETCH_PAGES = 4;
-
-const prefetchPages = (upcoming: IMangaChapterPage[], done: Set<string>) => {
-  for (const { img, headerForImage } of upcoming) {
-    if (done.has(img)) continue;
-    done.add(img);
-    // To disk, not memory, so a long chapter doesn't hold decoded pages it isn't showing. A page that fails here
-    // loads, and reports its error, when it's shown.
-    Image.prefetch(img, { headers: headerForImage, cachePolicy: 'disk' }).catch(() => {});
-  }
-};
+// A page covering at least half the screen counts as on screen, so the topmost one is the page being read. A chapter
+// card is shorter than that: it counts once most of it shows. On TV, once all of it does: its button takes the focus
+// then, and focusing a view the scroll hasn't finished bringing in stops the scroll where the view first shows
+const PAGE_VIEWABILITY = { viewAreaCoveragePercentThreshold: 50 };
+const END_VIEWABILITY = { itemVisiblePercentThreshold: isTV ? 100 : 60 };
 
 /**
  * A chapter's pages, in the reading mode from the reader settings. `id` is the AniList manga; `chapter` and
  * `provider` say which chapter on which provider, so the chapter list (for previous and next) comes from the same
- * cached query as the info screen's.
+ * cached query as the info screen's. A tap in the middle shows the menu: the native header and a bar with the page
+ * slider, the chapters either side and the reading mode. The long strip runs on from one chapter into the next; the
+ * paged modes end on a card that opens it. TV turns pages with the remote (ReaderRemote).
  */
 const Read = () => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { id, chapter: chapterId, provider, continued, title: mangaTitle, image: mangaImage } = useReaderParams();
+  const navigation = useNavigation();
+  const queryClient = useQueryClient();
+  const theme = useCurrentTheme();
+  const { id, chapter: chapterParam, provider, title: mangaTitle, image: mangaImage } = useReaderParams();
   const progressKey = mangaProgressKey(id, provider);
-  // Where this chapter was left, read once: the page saves as it's read would move it otherwise
-  const [startPage] = useState(() => resumePage(useMangaProgressStore.getState().progress[progressKey], chapterId));
+  // The chapter the list starts from and where in it: the one opened, where it was left (read once, as the page
+  // saves would move it), then the chapter and page on screen when the mode changes
+  const [opening, setOpening] = useState(() => ({
+    chapterId: chapterParam,
+    page: resumePage(useMangaProgressStore.getState().progress[progressKey], chapterParam),
+  }));
+  const [store] = useState(() => createReaderStore(chapterParam));
+  // The chapters the long strip has run on into, after the opened one
+  const [flow, setFlow] = useState<string[]>([]);
   const chapters = useMangaChapters({ id, provider });
-  const pages = useChapterPages({ chapterId, provider });
-  const markRead = useMangaProgressStore((state) => state.markRead);
-  const { current, previous, next } = adjacentChapters(chapters.data ?? [], chapterId);
-  const providerName = useProviderName(MediaType.MANGA, provider);
-  const title = chapterTitle(current);
+  const chapterList = chapters.data ?? NO_CHAPTERS;
+  const pages = useChapterPages({ chapterId: opening.chapterId, provider });
   const readingMode = useReaderSettingsStore((state) => state.readingMode);
+  const { paged, horizontal, rtl, gaps } = READING_MODES[readingMode];
+  const flowPages = useChaptersPages(provider, paged ? [] : flow);
+  const providerName = useProviderName(MediaType.MANGA, provider);
   const background = useReaderSettingsStore((state) => state.background);
   const keepScreenOn = useReaderSettingsStore((state) => state.keepScreenOn);
   const showPageNumber = useReaderSettingsStore((state) => state.showPageNumber);
   const sidePadding = useReaderSettingsStore((state) => state.sidePadding);
   const tapZones = useReaderSettingsStore((state) => state.tapZones);
   const invertTapZones = useReaderSettingsStore((state) => state.invertTapZones);
-  const showTapZonesOverlay = useReaderSettingsStore((state) => state.showTapZonesOverlay);
-  const { paged, horizontal, rtl, gaps } = READING_MODES[readingMode];
-  const padding = paged ? 0 : Math.round((width * sidePadding) / 100);
-  const pageWidth = width - padding * 2;
+  const updateSettings = useReaderSettingsStore((state) => state.update);
+  // The sideways mode and the strip the bar's tabs go back to
+  const [lastModes, setLastModes] = useState(() => ({
+    paged: readingMode === 'paged-rtl' ? ('paged-rtl' as const) : ('paged-ltr' as const),
+    strip: readingMode === 'long-strip-gaps' ? ('long-strip-gaps' as const) : ('long-strip' as const),
+  }));
+  // TV: a strip page as wide as a typical page that fits the screen's height, rather than the TV's whole width
+  const stripWidth = isTV ? Math.min(width, Math.round(height * TV_COLUMN_RATIO)) : width;
+  const padding = paged ? 0 : isTV ? Math.round((width - stripWidth) / 2) : Math.round((width * sidePadding) / 100);
+  const pageWidth = isTV ? stripWidth : width - padding * 2;
   const listRef = useRef<FlashListRef<ReaderItem>>(null);
-  // The item on screen in the paged modes, for the tap zones to turn from
+  const remote = useRef<ReaderRemoteHandle>(null);
+  // The item on screen in the paged modes, for the tap zones and the remote to turn from
   const currentIndex = useRef(0);
-  const prefetched = useRef(new Set<string>());
+  const prefetched = useRef(new Map<string, 'disk' | 'memory'>());
+  const prefetchedChapters = useRef(new Set<string>());
+  // The chapter last marked read, so each is marked once as its first page shows
+  const marked = useRef('');
+  const hintChecked = useRef(false);
   // The paged modes size each page to the list exactly, so its snapping lands on whole pages
   const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
-
-  // The menu is the header, laid over the pages; the list keeps its height clear while it's hidden too
-  const [menuVisible, setMenuVisible] = useState(true);
-  // A zoomed page pans under a drag, so the list stops paging until it's zoomed back out. A new mode starts unzoomed
+  // A zoomed page pans under a drag, so the list stops paging until it's zoomed back out
   const [zoomed, setZoomed] = useState(false);
-  const [zoomMode, setZoomMode] = useState(readingMode);
-  if (zoomMode !== readingMode) {
-    setZoomMode(readingMode);
-    setZoomed(false);
-  }
   const headerHeight = useHeaderHeight();
   const [topInset, setTopInset] = useState(headerHeight);
   if (headerHeight > topInset) setTopInset(headerHeight);
 
-  // A chapter counts as read once its pages load
-  const loaded = !!pages.data?.length;
-  useEffect(() => {
-    if (loaded && current) {
-      markRead(progressKey, { id: current.id, title }, { title: mangaTitle, image: mangaImage });
-    }
-  }, [loaded, current, title, progressKey, mangaTitle, mangaImage, markRead]);
+  const chapterById = (chapterId: string) => chapterList.find((chapter) => chapter.id === chapterId);
+  const { current, previous, next } = adjacentChapters(chapterList, opening.chapterId);
 
-  const openChapter = useCallback(
-    (chapter: IMangaChapter) =>
-      router.replace(
-        readerHref({ id, chapter: chapter.id, provider, continued: '1', title: mangaTitle, image: mangaImage }),
-      ),
-    [router, id, provider, mangaTitle, mangaImage],
-  );
-  const nav = useMemo(
-    () => <ChapterNav previous={previous} next={next} onOpen={openChapter} />,
-    [previous, next, openChapter],
-  );
-
-  // Right to left lays the chapter out reversed, so it starts at the right-hand end
-  const items = useMemo(() => {
-    const list: ReaderItem[] = [
-      { kind: 'start' },
-      ...(pages.data ?? []).map((page, index) => ({ kind: 'page' as const, page, number: index + 1 })),
-      { kind: 'end' },
-    ];
-    return rtl ? list.reverse() : list;
-  }, [pages.data, rtl]);
+  const sections = [{ chapterId: opening.chapterId, pages: pages.data ?? [] }];
+  if (!paged) {
+    flow.forEach((chapterId, index) => {
+      const data = flowPages[index];
+      if (data) sections.push({ chapterId, pages: data });
+    });
+  }
+  const items = readerItems(sections, rtl);
+  // Where each chapter's first page sits in the list
+  const firstPageIndex = new Map<string, number>();
+  items.forEach((item, index) => {
+    if (item.kind === 'page' && item.number === 1) firstPageIndex.set(item.chapterId, index);
+  });
+  const pageIndex = (chapterId: string, page: number) => {
+    const first = firstPageIndex.get(chapterId);
+    return first === undefined ? undefined : first + (rtl ? 1 - page : page - 1);
+  };
   const pageCount = pages.data?.length ?? 0;
-  // The page's place in the list: after the start, counted from the other end when right to left
-  const pageIndex = (page: number) => (rtl ? items.length - 1 - page : page);
-  const startIndex = paged || startPage > 1 ? pageIndex(Math.min(startPage, pageCount)) : undefined;
-  const openingPage = Math.min(Math.max(startPage, 1), pageCount);
+  const openingPage = Math.min(Math.max(opening.page, 1), pageCount);
+  // Paged modes open on a page rather than the chapter's start; the strip opens at its top unless resuming
+  const startIndex = pageCount && (paged || opening.page > 1) ? pageIndex(opening.chapterId, openingPage) : undefined;
+
+  const openChapter = (chapter: IMangaChapter) => {
+    // Already in the strip: scroll to it
+    const first = firstPageIndex.get(chapter.id);
+    if (first !== undefined && chapter.id !== opening.chapterId) {
+      listRef.current?.scrollToIndex({ index: first, animated: true });
+      return;
+    }
+    setOpening({
+      chapterId: chapter.id,
+      page: resumePage(useMangaProgressStore.getState().progress[progressKey], chapter.id),
+    });
+    setFlow([]);
+    setZoomed(false);
+    store.getState().showPage(chapter.id, 0, 0);
+    if (isTV) remote.current?.focusPages();
+  };
+
+  // The source was changed for one that has this chapter: the reader opens it there, and the info page follows
+  const switchSource = (source: ChapterSource) => {
+    useProviderStore.getState().setProvider(MediaType.MANGA, source.provider);
+    router.replace(
+      readerHref({
+        id,
+        chapter: source.chapter.id,
+        provider: source.provider,
+        continued: '1',
+        title: mangaTitle,
+        image: mangaImage,
+      }),
+    );
+  };
+
+  // Back to this manga's info page if it opened the reader, else to it in the reader's place
+  const allChapters = () => {
+    const state = navigation.getState();
+    const below = state?.routes[state.index - 1];
+    if (below?.name === 'info/[mediaType]' && (below.params as { id?: string } | undefined)?.id === id) {
+      router.back();
+    } else {
+      router.replace(infoHref({ mediaType: MediaType.MANGA, id, title: mangaTitle, image: mangaImage }));
+    }
+  };
+
+  // A new mode starts where the reader is: the chapter and page on screen, unzoomed
+  const changeMode = (mode: ReadingMode) => {
+    if (mode === readingMode) return;
+    const shown = store.getState();
+    setOpening({ chapterId: shown.chapterId || opening.chapterId, page: Math.max(shown.page, 1) });
+    setFlow([]);
+    setZoomed(false);
+    if (READING_MODES[mode].paged && READING_MODES[mode].horizontal) {
+      setLastModes((modes) => ({ ...modes, paged: mode as 'paged-ltr' | 'paged-rtl' }));
+    } else if (!READING_MODES[mode].paged) {
+      setLastModes((modes) => ({ ...modes, strip: mode as 'long-strip' | 'long-strip-gaps' }));
+    }
+    updateSettings({ readingMode: mode });
+  };
+
+  // The slider's jumps: straight to the page, so a drag can follow the thumb (a scroll per step, not FlashList's
+  // stepped scrollToIndex, which piles up under a drag)
+  const jumpTo = (chapterId: string, page: number) => {
+    const index = pageIndex(chapterId, page);
+    const list = listRef.current;
+    if (index === undefined || !list) return;
+    const layout = list.getLayout(index);
+    if (layout) list.scrollToOffset({ offset: horizontal ? layout.x : layout.y, animated: false });
+    else list.scrollToIndex({ index, animated: false });
+  };
+
+  const prefetchNext = (chapterId: string) => {
+    const following = adjacentChapters(chapterList, chapterId).next;
+    if (!following || prefetchedChapters.current.has(following.id)) return;
+    prefetchedChapters.current.add(following.id);
+    prefetchChapter(queryClient, provider, following.id);
+  };
+
+  // The tap zones, once ever (and after they change), as the first chapter's first page shows
+  const hintOnce = () => {
+    if (hintChecked.current || isTV) return;
+    hintChecked.current = true;
+    const settings = useReaderSettingsStore.getState();
+    if (!settings.showTapZonesOverlay || settings.tapZonesHintShown || settings.tapZones === 'disabled') return;
+    store.getState().showHint();
+    settings.update({ tapZonesHintShown: true });
+  };
+
+  const onPageShown = (item: Extract<ReaderItem, { kind: 'page' }>) => {
+    const { chapterId, number, count } = item;
+    store.getState().showPage(chapterId, number, count);
+    const progress = useMangaProgressStore.getState();
+    // A chapter counts as read once a page of it shows; its name waits for the chapter list
+    const chapter = chapterById(chapterId);
+    if (marked.current !== chapterId && (chapter || !chapters.isPending)) {
+      marked.current = chapterId;
+      progress.markRead(
+        progressKey,
+        { id: chapterId, title: chapterTitle(chapter) },
+        { title: mangaTitle, image: mangaImage },
+      );
+      hintOnce();
+    }
+    progress.setPage(progressKey, chapterId, number, count);
+    const sectionPages = sections.find((section) => section.chapterId === chapterId)?.pages ?? [];
+    prefetchAhead(sectionPages, number - 1, prefetched.current);
+    // Halfway through, the next chapter loads, so its end card says it's ready and it opens at once
+    if (number >= count / 2) prefetchNext(chapterId);
+  };
+
+  const onPagesViewable = ({ viewableItems }: { viewableItems: ViewToken<ReaderItem>[] }) => {
+    const visible = viewableItems.filter(({ index }) => index != null);
+    if (!visible.length) return;
+    if (paged) currentIndex.current = visible[0].index as number;
+    if (isTV) remote.current?.onIndexShown(visible[0].index as number);
+    const shownPages = visible.flatMap(({ item }) => (item.kind === 'page' ? [item] : []));
+    if (!shownPages.length) return;
+    const top = shownPages[0];
+    // In the long strip the last page can be shorter than the screen and never be the topmost
+    const last = paged
+      ? undefined
+      : shownPages.find((page) => page.chapterId === top.chapterId && page.number === page.count);
+    onPageShown(last ?? top);
+  };
+
+  // An end card on screen: the chapter was read to its end, and the strip runs on into the next one
+  const onEndsViewable = ({ viewableItems }: { viewableItems: ViewToken<ReaderItem>[] }) => {
+    for (const { item } of viewableItems) {
+      if (item.kind === 'page') continue;
+      if (isTV && (paged || item.kind === 'end')) remote.current?.onCardShown(item.kind);
+      else if (paged) store.getState().showCard(item.kind);
+      if (item.kind !== 'end') continue;
+      const chapterPages = sections.find((section) => section.chapterId === item.chapterId)?.pages.length ?? 0;
+      if (chapterPages)
+        useMangaProgressStore.getState().setPage(progressKey, item.chapterId, chapterPages, chapterPages);
+      if (paged) continue;
+      prefetchNext(item.chapterId);
+      const following = adjacentChapters(chapterList, item.chapterId).next;
+      const lastSection = flow.length ? flow[flow.length - 1] : opening.chapterId;
+      if (following && lastSection === item.chapterId) setFlow((ids) => [...ids, following.id]);
+    }
+  };
 
   // By where the tap lands: the menu, or Mihon's next or previous (a page when paged, three quarters of a screen in
-  // the long strip)
-  const tapAt = useCallback(
-    (x: number, y: number) => {
-      const action = tapActionAt(x / width, y / height, tapZones, invertTapZones, rtl);
-      if (action === 'menu') return setMenuVisible((visible) => !visible);
-      const list = listRef.current;
-      if (!list) return;
-      const forward = action === 'next' ? 1 : -1;
-      if (!paged) {
-        const offset = list.getAbsoluteLastScrollOffset() + height * 0.75 * forward;
-        return list.scrollToOffset({ offset: Math.max(0, offset), animated: true });
-      }
-      const index = currentIndex.current + (rtl ? -forward : forward);
-      if (index >= 0 && index < items.length) list.scrollToIndex({ index, animated: true });
-    },
-    [width, height, tapZones, invertTapZones, rtl, paged, items.length],
-  );
-  const onPageTap = useCallback(
-    ({ nativeEvent }: GestureResponderEvent) => tapAt(nativeEvent.pageX, nativeEvent.pageY),
-    [tapAt],
-  );
+  // the long strip). With the menu or the tap zones showing, any tap just takes them away
+  const tapAt = (x: number, y: number) => {
+    const { menu, hint, toggleMenu, hideHint } = store.getState();
+    if (menu) return toggleMenu();
+    const action = tapActionAt(x / width, y / height, tapZones, invertTapZones, rtl);
+    if (hint && action !== 'menu') return hideHint();
+    if (action === 'menu') return toggleMenu();
+    const list = listRef.current;
+    if (!list) return;
+    const forward = action === 'next' ? 1 : -1;
+    if (!paged) {
+      const offset = list.getAbsoluteLastScrollOffset() + height * 0.75 * forward;
+      return list.scrollToOffset({ offset: Math.max(0, offset), animated: true });
+    }
+    const index = currentIndex.current + (rtl ? -forward : forward);
+    if (index >= 0 && index < items.length) list.scrollToIndex({ index, animated: true });
+  };
+  const onPageTap = ({ nativeEvent }: GestureResponderEvent) => tapAt(nativeEvent.pageX, nativeEvent.pageY);
 
-  const renderItem = useCallback(
-    ({ item }: { item: ReaderItem }) => {
-      let content: React.ReactNode;
-      if (item.kind !== 'page') {
-        if (!paged) return item.kind === 'start' ? <View style={{ paddingTop: topInset }}>{nav}</View> : nav;
-        content = (
-          <TransitionPage
-            kind={item.kind}
-            current={current}
-            target={item.kind === 'start' ? previous : next}
-            onOpen={openChapter}
-            width={viewport?.width ?? width}
-            height={viewport?.height ?? height}
+  const pageBox = { width: viewport?.width ?? width, height: viewport?.height ?? height };
+  const renderItem = ({ item }: { item: ReaderItem }) => {
+    if (item.kind !== 'page') {
+      const chapter = chapterById(item.chapterId);
+      const around = adjacentChapters(chapterList, item.chapterId);
+      const target = item.kind === 'start' ? around.previous : around.next;
+      // The strip opens at its start, so on TV it takes no focus there: the menu has the chapters
+      if (!paged && item.kind === 'start') {
+        return isTV ? (
+          <View style={{ height: PAGE_GAP }} />
+        ) : (
+          <View style={{ paddingTop: topInset }}>
+            <ChapterNav previous={around.previous} next={around.next} onOpen={openChapter} />
+          </View>
+        );
+      }
+      const card = {
+        kind: item.kind,
+        chapter,
+        target,
+        provider,
+        providerName,
+        onOpen: openChapter,
+        onAllChapters: allChapters,
+        flows: !paged,
+        width: paged ? pageBox.width : width,
+        height: paged ? pageBox.height : undefined,
+      };
+      if (isTV) {
+        const sectionPages = sections.find((section) => section.chapterId === item.chapterId)?.pages ?? [];
+        return (
+          <TransitionPageTV
+            {...card}
+            edgePage={item.kind === 'end' ? sectionPages.at(-1) : sectionPages[0]}
+            pageCount={sectionPages.length}
           />
         );
-      } else if (paged) {
-        const pageBox = { width: viewport?.width ?? width, height: viewport?.height ?? height };
-        const page = <ReaderPage page={item.page} {...pageBox} preferredFocus={item.number === openingPage} />;
-        // Zooms with a double tap or a pinch; the tap zones come through its single tap. Keyed by page, so a
-        // recycled cell starts unzoomed
-        return isTV ? (
-          page
-        ) : (
-          <ZoomablePage key={item.page.img} {...pageBox} onTap={tapAt} onZoomChange={setZoomed}>
-            {page}
-          </ZoomablePage>
-        );
-      } else {
-        content = <ReaderPage page={item.page} width={pageWidth} preferredFocus={item.number === openingPage} />;
       }
-      // Padded per page, so the chapter buttons keep the full width. TV pages take the D-pad's focus themselves,
-      // so they get no tap zones
+      return <TransitionPage {...card} />;
+    }
+    if (paged) {
+      const page = <ReaderPage page={item.page} {...pageBox} />;
+      // Zooms with a double tap or a pinch; the tap zones come through its single tap. Keyed by page, so a
+      // recycled cell starts unzoomed
       return isTV ? (
-        <View style={{ paddingHorizontal: padding }}>{content}</View>
+        page
       ) : (
-        <Pressable onPress={onPageTap} style={{ paddingHorizontal: padding }}>
-          {content}
-        </Pressable>
+        <ZoomablePage key={item.page.img} {...pageBox} onTap={tapAt} onZoomChange={setZoomed}>
+          {page}
+        </ZoomablePage>
       );
-    },
-    [
-      paged,
-      topInset,
-      nav,
-      current,
-      previous,
-      next,
-      openChapter,
-      viewport,
-      width,
-      height,
-      pageWidth,
-      padding,
-      onPageTap,
-      tapAt,
-      openingPage,
-    ],
-  );
+    }
+    const content = <ReaderPage page={item.page} width={pageWidth} />;
+    // Padded per page, so the chapter cards keep the full width. TV pages turn with the remote, not taps
+    return isTV ? (
+      <View style={{ paddingHorizontal: padding }}>{content}</View>
+    ) : (
+      <Pressable onPress={onPageTap} style={{ paddingHorizontal: padding }}>
+        {content}
+      </Pressable>
+    );
+  };
 
-  const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: ViewToken<ReaderItem>[] }) => {
-      const visible = viewableItems.filter(({ index }) => index != null);
-      if (!visible.length) return;
-      if (paged) currentIndex.current = visible[0].index as number;
-      const numbers = visible.flatMap(({ item }) => (item.kind === 'page' ? [item.number] : []));
-      if (!numbers.length) return;
-      // In the long strip the last page can be shorter than the screen and never be the topmost
-      const page = !paged && numbers.includes(pageCount) ? pageCount : Math.min(...numbers);
-      setPillPage(chapterId, page);
-      useMangaProgressStore.getState().setPage(progressKey, chapterId, page, pageCount);
-      prefetchPages(pages.data?.slice(page, page + PREFETCH_PAGES) ?? [], prefetched.current);
-    },
-    [paged, pageCount, chapterId, progressKey, pages.data],
-  );
-
+  const ready = !!pages.data?.length;
   let body: React.ReactNode;
   if (pages.isLoading) {
     body = (
-      <HUYStack className="flex-1 items-center justify-center gap-3" style={{ paddingTop: topInset }}>
-        <ActivityIndicator size="large" />
-        <Text className="text-sm text-foreground/60">{`Loading pages from ${providerName}…`}</Text>
+      <HUYStack
+        testID="reader-loading"
+        className="flex-1 items-center justify-center gap-3"
+        style={{ paddingTop: topInset }}>
+        <ActivityIndicator size="large" color={theme.muted} />
+        <Text className="text-sm text-muted">{`Loading pages from ${providerName}…`}</Text>
       </HUYStack>
     );
-  } else if (pages.error || !pages.data?.length) {
+  } else if (!ready) {
     body = (
       <View className="flex-1" style={{ paddingTop: topInset }}>
-        <ListEmptyState
-          icon={pages.error ? 'cloud-offline-outline' : 'document-outline'}
-          title={pages.error ? "Couldn't load this chapter" : 'This chapter has no pages'}
-          description={
-            pages.error ? `${providerName} didn't return its pages.` : `${providerName} lists no pages for it.`
-          }
-          detail={pages.error?.message}>
-          {!!pages.error && (
-            <Button testID="reader-retry" size="sm" hasTVPreferredFocus onPress={() => pages.refetch()}>
-              <Button.Label>Retry</Button.Label>
-            </Button>
-          )}
-        </ListEmptyState>
-        {nav}
+        <ReaderError
+          id={id}
+          provider={provider}
+          providerName={providerName}
+          chapter={current}
+          error={pages.error}
+          onRetry={() => pages.refetch()}
+          onUseSource={switchSource}
+        />
+        <ChapterNav previous={previous} next={next} onOpen={openChapter} />
       </View>
     );
   } else {
     body = (
       <View
         className="flex-1"
-        style={background === 'theme' ? undefined : { backgroundColor: BACKGROUNDS[background] }}
         onLayout={({ nativeEvent: { layout } }) =>
           setViewport((size) =>
             size?.width === layout.width && size.height === layout.height
@@ -286,10 +416,10 @@ const Read = () => {
           <FlashList
             testID="reader-pages"
             ref={listRef}
-            // A new chapter, or mode, starts at its first page
-            key={`${chapterId}-${readingMode}`}
+            // A new chapter, or mode, starts at its page
+            key={`${opening.chapterId}-${readingMode}`}
             data={items}
-            keyExtractor={(item) => (item.kind === 'page' ? `${item.page.page}-${item.page.img}` : item.kind)}
+            keyExtractor={readerItemKey}
             // Paged, every item is one screen; as one type, the chapter's start (unmeasured when opening further in)
             // is estimated at the pages' measured size rather than a guess, which put every page after it off the
             // paging snap
@@ -297,34 +427,78 @@ const Read = () => {
             renderItem={renderItem}
             horizontal={horizontal}
             pagingEnabled={paged}
-            scrollEnabled={!zoomed}
-            // Paged modes open on a page rather than the chapter's start; the strip opens at its top unless resuming
+            scrollEnabled={!zoomed && !isTV}
             initialScrollIndex={startIndex}
             ItemSeparatorComponent={gaps ? () => <View style={{ height: PAGE_GAP }} /> : undefined}
             contentContainerStyle={paged ? undefined : { paddingBottom: insets.bottom + 16 }}
             showsVerticalScrollIndicator={false}
             showsHorizontalScrollIndicator={false}
-            viewabilityConfig={VIEWABILITY}
-            onViewableItemsChanged={onViewableItemsChanged}
+            viewabilityConfigCallbackPairs={[
+              { viewabilityConfig: PAGE_VIEWABILITY, onViewableItemsChanged: onPagesViewable },
+              { viewabilityConfig: END_VIEWABILITY, onViewableItemsChanged: onEndsViewable },
+            ]}
           />
         )}
-        {showPageNumber && <PagePill chapterId={chapterId} total={pageCount} />}
-        {showTapZonesOverlay && !isTV && !continued && tapZones !== 'disabled' && (
-          <TapZonesOverlay layout={tapZones} invert={invertTapZones} rtl={rtl} />
-        )}
+        {showPageNumber && <PagePill />}
+        {!isTV && <TapZonesOverlay rtl={rtl} />}
       </View>
     );
   }
 
   return (
     // The list keeps the header's room itself, so hiding the menu (and the system bars, as Mihon does) moves nothing
-    <ThemedView testID="reader-screen" style={{ paddingTop: 0 }} useStatusBar={menuVisible}>
-      <Stack.Screen
-        options={{ title, headerBackTitle: chapterNumbers(current) || undefined, headerShown: menuVisible }}
-      />
-      {keepScreenOn && <KeepAwake />}
-      {body}
-    </ThemedView>
+    <ReaderStoreContext value={store}>
+      <View
+        testID="reader-screen"
+        className="flex-1"
+        style={{ backgroundColor: background === 'theme' ? theme.screenBackground : BACKGROUNDS[background] }}>
+        {keepScreenOn && <KeepAwake />}
+        {body}
+        {isTV ? (
+          <ReaderRemote
+            ref={remote}
+            ready={ready}
+            series={mangaTitle}
+            chapters={chapterList}
+            openedChapterId={opening.chapterId}
+            readingMode={readingMode}
+            pagedMode={lastModes.paged}
+            stripMode={lastModes.strip}
+            listRef={listRef}
+            currentIndexRef={currentIndex}
+            itemCount={items.length}
+            height={height}
+            onModeChange={changeMode}
+            onOpenChapter={openChapter}
+            onAllChapters={allChapters}
+            onJump={jumpTo}
+            onPageIndex={(chapterId, page) => pageIndex(chapterId, page)}
+          />
+        ) : (
+          <>
+            <ReaderHeader
+              ready={ready}
+              series={mangaTitle}
+              chapters={chapterList}
+              openedChapterId={opening.chapterId}
+            />
+            {ready && (
+              <ReaderMenuBar
+                chapters={chapterList}
+                openedChapterId={opening.chapterId}
+                readingMode={readingMode}
+                pagedMode={lastModes.paged}
+                stripMode={lastModes.strip}
+                onModeChange={changeMode}
+                onOpenChapter={openChapter}
+                onJump={jumpTo}
+              />
+            )}
+          </>
+        )}
+        <ReaderSettingsSheet readingMode={readingMode} onModeChange={changeMode} />
+      </View>
+    </ReaderStoreContext>
   );
 };
 

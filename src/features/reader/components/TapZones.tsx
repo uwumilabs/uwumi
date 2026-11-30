@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { css } from 'react-native-reanimated';
-import type { InvertTapZones, TapZonesLayout } from '@/stores/useReaderSettingsStore';
+import { type InvertTapZones, type TapZonesLayout, useReaderSettingsStore } from '@/stores/useReaderSettingsStore';
+import { useReaderStore } from '@/features/reader/stores/useReaderStore';
 
 export type TapAction = 'next' | 'previous' | 'menu';
 
@@ -61,44 +62,52 @@ const ZONES: Record<Region['action'], { label: string; color: string }> = {
   previous: { label: 'Previous', color: 'rgba(255, 119, 51, 0.8)' },
 };
 
-/** The zones in Mihon's colours, fading out after a moment. Mounted as the reader opens. */
-export const TapZonesOverlay = ({
-  layout,
-  invert,
-  rtl,
-}: {
-  layout: TapZonesLayout;
-  invert: InvertTapZones;
-  rtl?: boolean;
-}) => (
-  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, overlayStyles.fade]}>
-    {regionsFor(layout, invert, rtl).map(({ rect: [left, top, right, bottom], action }, index) => (
-      <View
-        key={index}
-        style={[
-          styles.zone,
-          {
-            left: `${left * 100}%`,
-            top: `${top * 100}%`,
-            width: `${(right - left) * 100}%`,
-            height: `${(bottom - top) * 100}%`,
-            backgroundColor: ZONES[action].color,
-          },
-        ]}>
-        <Text style={styles.label}>{ZONES[action].label}</Text>
-      </View>
-    ))}
-    {tapActionAt(0.5, 0.5, layout, invert) === 'menu' && (
-      <View style={[StyleSheet.absoluteFill, styles.center]}>
-        <Text style={styles.label}>Menu</Text>
-      </View>
-    )}
-  </Animated.View>
-);
+/**
+ * The zones in Mihon's colours, fading out after a few seconds: shown once, on the first chapter read and again after
+ * the zones change (the reader store's `hint`), not on every chapter. The next tap takes it away.
+ */
+export const TapZonesOverlay = ({ rtl }: { rtl?: boolean }) => {
+  const hint = useReaderStore((state) => state.hint);
+  const layout = useReaderSettingsStore((state) => state.tapZones);
+  const invert = useReaderSettingsStore((state) => state.invertTapZones);
+  if (!hint || layout === 'disabled') return null;
+  return (
+    <Animated.View
+      key={hint}
+      testID="reader-tap-zones"
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, overlayStyles.fade]}>
+      {regionsFor(layout, invert, rtl).map(({ rect: [left, top, right, bottom], action }, index) => (
+        <View
+          key={index}
+          style={[
+            styles.zone,
+            {
+              left: `${left * 100}%`,
+              top: `${top * 100}%`,
+              width: `${(right - left) * 100}%`,
+              height: `${(bottom - top) * 100}%`,
+              backgroundColor: ZONES[action].color,
+            },
+          ]}>
+          <Text style={styles.label}>{ZONES[action].label}</Text>
+        </View>
+      ))}
+      {tapActionAt(0.5, 0.5, layout, invert) === 'menu' && (
+        <View style={[StyleSheet.absoluteFill, styles.center]}>
+          <Text style={styles.label}>Menu</Text>
+          <Text className="rounded-full bg-black/60 px-3 py-1 text-[13px] font-semibold text-white">
+            Tap the middle to show the menu
+          </Text>
+        </View>
+      )}
+    </Animated.View>
+  );
+};
 
 const styles = StyleSheet.create({
   zone: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  center: { alignItems: 'center', justifyContent: 'center' },
+  center: { alignItems: 'center', justifyContent: 'center', gap: 4 },
   label: {
     color: 'white',
     fontSize: 18,
@@ -111,8 +120,8 @@ const styles = StyleSheet.create({
 const overlayStyles = css.create({
   fade: {
     opacity: 0,
-    animationName: css.keyframes({ from: { opacity: 1 }, '70%': { opacity: 1 }, to: { opacity: 0 } }),
-    animationDuration: 3000,
+    animationName: css.keyframes({ from: { opacity: 1 }, '80%': { opacity: 1 }, to: { opacity: 0 } }),
+    animationDuration: 5000,
     animationTimingFunction: 'ease-in',
   },
 });

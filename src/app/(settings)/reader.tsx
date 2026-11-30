@@ -108,8 +108,8 @@ const Reader = () => {
                 />
                 <NativeList.Item
                   testID="reader-settings-row-tap-zones-overlay"
-                  title="Show tap zones overlay"
-                  description="Briefly show when the reader opens"
+                  title="Show tap zones"
+                  description="Once, on your first chapter and after they change"
                   toggle={{
                     value: showTapZonesOverlay,
                     onValueChange: (value) => update({ showTapZonesOverlay: value }),

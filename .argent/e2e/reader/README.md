@@ -1,21 +1,24 @@
 # Reader e2e tests
 
-The manga reader: opening a chapter from manga info, its pages, and chapter navigation. Every test starts with `../_shared/start-<platform>.yaml`. Read `../README.md` first.
+The manga reader: opening a chapter from manga info, its pages, the menu, the reader settings sheet, the reading modes and the chapter end card. Every test starts with `../_shared/start-<platform>.yaml`. Read `../README.md` first.
 
 | Flow | Steps | Touches | Back to back? | Platforms |
 |---|---|---|---|---|
-| `reader` | Incognito on (More) → Manga → Popular See more → first manga → chapter list (scroll to chapter 1) → newest first → open the newest chapter → pages (`reader-page`) → swipe to the chapter-start page → Previous chapter → its pages → back to info → back to Manga → incognito off | network. Incognito is on for the run, so no reading progress is saved; it ends off (Android first turns it off if a failed run left it on). Chapter order is screen state | Yes | Android, iOS (2 passes each, 2026-11-14) |
+| `reader` | Incognito on (More) → Manga → Popular See more → first manga → chapter 1 → pages (`reader-page`) → tap the middle: the menu (`reader-menu`: slider, previous and next, mode) → Next chapter from the menu → its pages → the settings sheet (`reader-settings-sheet`) → Webtoon → the slider to the last page → down to the end card (`reader-chapter-end`) → Read the next chapter (the strip runs on into it) → Left to right again → back to info → back to Manga → incognito off | network. Incognito is on for the run, so no reading progress is saved; it ends off. The reading mode is Webtoon for a moment and ends on Left to right, so the test expects Left to right (the default) at the start | Yes | Android, iOS (2 passes each, 2026-11-30, after the reader redesign) |
 
 ## Bugs found
 
-None on the phone runs. On Android TV the reader can't be used at all (focus never reaches the pages): see `../tv/README.md`.
+- 2026-11-30 (reader redesign): none in the passes. On Android TV the reader is driven by `ReaderRemote` now (the remote turns pages, OK opens the menu, the end card takes the remote); TV has no e2e runner, its checks are in the report of that change.
 
 ## Quirks
 
-- The default reading mode is paged. `scroll-to` can't turn pages (momentum-free swipes snap back), so reaching the last page needs one swipe per page. The test uses Previous chapter from the chapter-start page instead (`swipe: right` from page 1).
-- The chapter list renders rows only near the screen, so `scroll-to` chapter 1 (the row under the order toggle) instead of waiting for a row to exist. Plain `scroll-to` a `chapter-row` overshoots past the toggle.
-- Providers fail on their own: MangaHere returned 404 for a Jujutsu Kaisen chapter ("Couldn't load this chapter", with Retry). That's a provider failure, not an app bug; pick a title the provider still serves (MangaHere removed One Piece).
+- The menu opens with a raw tap in the middle of a page (a tap zone, not a control), and the slider's last page with a raw tap at the right end of its track: a long strip is longer than `scroll-to`'s 25 scrolls, so the test jumps to the last page before it scrolls to the end card.
+- The first chapter ever read shows the tap zones once (`tapZonesHintShown` in the reader settings); the first tap takes them away and opens the menu as usual, so the test works either way.
+- The info page's chapter list is the page itself (`manga-page`); chapter 1 is found by its row text (`^(Ch\.0*|Chapter )1(?![\d.])`). The chapters can take 30–60 s on the Android emulator: the test scrolls to the source picker (`chapter-provider-select`) and waits for the chapter search (`episode-search`), which shows once they have loaded.
+- Android: the browse grid's first card is tapped as the one after the title (`next: { text: Popular Manga }`). `within: { id: browse-list }` picks the partly hidden card at the grid's foot (the smallest visible frame), whose centre is on the navigation bar: the tap opens Recents.
+- On iOS the More switches are SwiftUI rows: tapped at their describe frame (y 0.196 with incognito off, 0.224 with the banner on). A miss by one row toggles Downloaded only instead: check More after a failed run.
+- Providers fail on their own: MangaHere returned 404 for a Jujutsu Kaisen chapter. The reader then shows the failing-source card, which looks for another source that has the chapter ("Read on MangaPill"). That's a provider failure, not an app bug; pick a title the provider still serves.
 
 ## Not tested
 
-- Next chapter (one swipe per page in paged mode), long-strip mode, zoom, tap zones, and the reader settings changing behaviour.
+- Zoom, the tap zones turning pages, the settings sheet's rows changing behaviour, right to left, and the failing-source card (it needs a failing provider; checked by hand on iOS by making MangaPill's pages fail).

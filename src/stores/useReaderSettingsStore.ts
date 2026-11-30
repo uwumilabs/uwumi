@@ -42,8 +42,10 @@ export interface ReaderSettings {
   /** Where a tap on the pages goes back, forward or opens the menu */
   tapZones: TapZonesLayout;
   invertTapZones: InvertTapZones;
-  /** Briefly show the tap zones as the reader opens */
+  /** Show the tap zones once: on the first chapter read, and again after they change */
   showTapZonesOverlay: boolean;
+  /** The tap zones were shown, so the reader doesn't show them again until they change */
+  tapZonesHintShown: boolean;
 }
 
 interface ReaderSettingsState extends ReaderSettings {
@@ -61,9 +63,21 @@ export const useReaderSettingsStore = create<ReaderSettingsState>()(
       tapZones: 'l-shaped',
       invertTapZones: 'none',
       showTapZonesOverlay: true,
-      // A backup can carry a mode this version doesn't have; the reader needs one it knows
+      tapZonesHintShown: false,
+      // A backup can carry a mode this version doesn't have; the reader needs one it knows. New tap zones, or the
+      // hint turned back on, show the hint again
       update: ({ readingMode, ...settings }) =>
-        set(readingMode && readingMode in READING_MODES ? { ...settings, readingMode } : settings),
+        set((state) => {
+          const zonesChanged =
+            (settings.tapZones !== undefined && settings.tapZones !== state.tapZones) ||
+            (settings.invertTapZones !== undefined && settings.invertTapZones !== state.invertTapZones) ||
+            (settings.showTapZonesOverlay === true && !state.showTapZonesOverlay);
+          return {
+            ...(zonesChanged && { tapZonesHintShown: false }),
+            ...settings,
+            ...(readingMode && readingMode in READING_MODES && { readingMode }),
+          };
+        }),
     }),
     {
       name: 'readerSettings',
