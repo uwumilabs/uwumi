@@ -1,0 +1,184 @@
+/* Tako: Aniyomi's TakoColorScheme.kt. uwumi role ← Material role */
+@layer theme {
+  :root {
+    @variant tako-light {
+      /* Base */
+      /* background */
+      --background: #f7f5ff;
+      /* onBackground */
+      --foreground: #1b1b22;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #e8e0eb;
+      /* onSurface */
+      --surface-foreground: #1b1b22;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #dfd8e2;
+      /* onSurface */
+      --surface-secondary-foreground: #1b1b22;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #d7d0da;
+      /* onSurface */
+      --surface-tertiary-foreground: #1b1b22;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #eee6f1;
+      /* onSurface */
+      --overlay-foreground: #1b1b22;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #49454e;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #86838c;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #c8bed0;
+      /* onSecondaryContainer */
+      --default-foreground: #66577e;
+
+      /* surfaceVariant (segmented controls) */
+      --segment: #e8e0eb;
+      /* onSurface */
+      --segment-foreground: #1b1b22;
+
+      /* primary */
+      --accent: #66577e;
+      /* onPrimary */
+      --accent-foreground: #f3b375;
+
+      /* Status */
+      /* The default theme's tertiary: Tako's is too faint on its background for a success mark */
+      --success: #006e1b;
+      /* The default theme's onTertiary */
+      --success-foreground: #ffffff;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #7d5700;
+      --warning-foreground: #ffffff;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #b3261e;
+      /* onError (unset: Material 3 baseline) */
+      --danger-foreground: #ffffff;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #f7eefa;
+      /* onSurface */
+      --field-foreground: #1b1b22;
+      /* onSurfaceVariant */
+      --field-placeholder: #49454e;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #cac4d0;
+
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #cac4d0;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #cac4d0;
+      /* primary */
+      --link: #66577e;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    @variant tako-dark {
+      /* Base */
+      /* background */
+      --background: #21212e;
+      /* onBackground */
+      --foreground: #e3e0f2;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #2a2a3c;
+      /* onSurface */
+      --surface-foreground: #e3e0f2;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #262636;
+      /* onSurface */
+      --surface-secondary-foreground: #e3e0f2;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #20202e;
+      /* onSurface */
+      --surface-tertiary-foreground: #e3e0f2;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #303044;
+      /* onSurface */
+      --overlay-foreground: #e3e0f2;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #cbc4ce;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #908b96;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #5c4d4b;
+      /* onSecondaryContainer */
+      --default-foreground: #f3b375;
+
+      /* surfaceContainerHigh (segmented controls), as overlay */
+      --segment: #303044;
+      /* onSurface */
+      --segment-foreground: #e3e0f2;
+
+      /* primary */
+      --accent: #f3b375;
+      /* onPrimary */
+      --accent-foreground: #38294e;
+
+      /* Status */
+      /* The default theme's tertiary: Tako's is too faint on its background for a success mark */
+      --success: #7adc77;
+      /* The default theme's onTertiary */
+      --success-foreground: #003909;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #efb000;
+      --warning-foreground: #422f00;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #f2b8b5;
+      /* onError (unset: Material 3 baseline) */
+      --danger-foreground: #601410;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #36364d;
+      /* onSurface */
+      --field-foreground: #e3e0f2;
+      /* onSurfaceVariant */
+      --field-placeholder: #cbc4ce;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #49454f;
+
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #49454f;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #49454f;
+      /* primary */
+      --link: #f3b375;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+  }
+}

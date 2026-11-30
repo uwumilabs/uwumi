@@ -1,0 +1,184 @@
+/* Yin Yang: Aniyomi's YinYangColorScheme.kt. uwumi role ← Material role */
+@layer theme {
+  :root {
+    @variant yin-yang-light {
+      /* Base */
+      /* background */
+      --background: #fdfdfd;
+      /* onBackground */
+      --foreground: #222222;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #e8e8e8;
+      /* onSurface */
+      --surface-foreground: #222222;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #dadada;
+      /* onSurface */
+      --surface-secondary-foreground: #222222;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #cfcfcf;
+      /* onSurface */
+      --surface-tertiary-foreground: #222222;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #ececec;
+      /* onSurface */
+      --overlay-foreground: #222222;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #515151;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #8d8d8d;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #dddddd;
+      /* onSecondaryContainer */
+      --default-foreground: #0c0c0c;
+
+      /* surfaceVariant (segmented controls) */
+      --segment: #e8e8e8;
+      /* onSurface */
+      --segment-foreground: #222222;
+
+      /* primary */
+      --accent: #000000;
+      /* onPrimary */
+      --accent-foreground: #ffffff;
+
+      /* Status */
+      /* The default theme's tertiary: YinYang's is too faint on its background for a success mark */
+      --success: #006e1b;
+      /* The default theme's onTertiary */
+      --success-foreground: #ffffff;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #7d5700;
+      --warning-foreground: #ffffff;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #b3261e;
+      /* onError (unset: Material 3 baseline) */
+      --danger-foreground: #ffffff;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #efefef;
+      /* onSurface */
+      --field-foreground: #222222;
+      /* onSurfaceVariant */
+      --field-placeholder: #515151;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #cac4d0;
+
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #cac4d0;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #cac4d0;
+      /* primary */
+      --link: #000000;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    @variant yin-yang-dark {
+      /* Base */
+      /* background */
+      --background: #1e1e1e;
+      /* onBackground */
+      --foreground: #e6e6e6;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #313131;
+      /* onSurface */
+      --surface-foreground: #e6e6e6;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #2d2d2d;
+      /* onSurface */
+      --surface-secondary-foreground: #e6e6e6;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #2a2a2a;
+      /* onSurface */
+      --surface-tertiary-foreground: #e6e6e6;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #383838;
+      /* onSurface */
+      --overlay-foreground: #e6e6e6;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #d1d1d1;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #929292;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #717171;
+      /* onSecondaryContainer */
+      --default-foreground: #e4e4e4;
+
+      /* surfaceContainerHigh (segmented controls), as overlay */
+      --segment: #383838;
+      /* onSurface */
+      --segment-foreground: #e6e6e6;
+
+      /* primary */
+      --accent: #ffffff;
+      /* onPrimary */
+      --accent-foreground: #5a5a5a;
+
+      /* Status */
+      /* The default theme's tertiary: YinYang's is too faint on its background for a success mark */
+      --success: #7adc77;
+      /* The default theme's onTertiary */
+      --success-foreground: #003909;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #efb000;
+      --warning-foreground: #422f00;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #f2b8b5;
+      /* onError (unset: Material 3 baseline) */
+      --danger-foreground: #601410;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #3f3f3f;
+      /* onSurface */
+      --field-foreground: #e6e6e6;
+      /* onSurfaceVariant */
+      --field-placeholder: #d1d1d1;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #49454f;
+
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #49454f;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #49454f;
+      /* primary */
+      --link: #ffffff;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+  }
+}

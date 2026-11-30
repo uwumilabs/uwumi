@@ -2,21 +2,21 @@
 <resources>
   <style name="UwumiCastDialog_default_light" parent="Theme.MediaRouter.Light">
     <item name="android:windowBackground">@drawable/cast_dialog_background</item>
-    <item name="android:colorBackground">#FCF7FF</item>
-    <item name="android:textColorPrimary">#1B1B1F</item>
-    <item name="android:textColorSecondary">#44464F</item>
-    <item name="android:textColorLink">#0058CA</item>
-    <item name="android:colorAccent">#0058CA</item>
-    <item name="android:colorControlActivated">#0058CA</item>
-    <item name="colorAccent">#0058CA</item>
-    <item name="colorControlActivated">#0058CA</item>
-    <item name="colorPrimary">#0058CA</item>
-    <item name="colorPrimaryDark">#0058CA</item>
+    <item name="android:colorBackground">#fcf7ff</item>
+    <item name="android:textColorPrimary">#1b1b1f</item>
+    <item name="android:textColorSecondary">#44464f</item>
+    <item name="android:textColorLink">#0058ca</item>
+    <item name="android:colorAccent">#0058ca</item>
+    <item name="android:colorControlActivated">#0058ca</item>
+    <item name="colorAccent">#0058ca</item>
+    <item name="colorControlActivated">#0058ca</item>
+    <item name="colorPrimary">#0058ca</item>
+    <item name="colorPrimaryDark">#0058ca</item>
     <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_default_light</item>
   </style>
   <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
   <style name="UwumiCastDialogButton_default_light" parent="Widget.Material3.Button.TextButton">
-    <item name="android:textColor">#0058CA</item>
+    <item name="android:textColor">#0058ca</item>
   </style>
   <style name="UwumiCastDialogOverlay_default_light">
     <item name="mediaRouteTheme">@style/UwumiCastDialog_default_light</item>
@@ -24,21 +24,21 @@
 
   <style name="UwumiCastDialog_default_dark" parent="Theme.MediaRouter">
     <item name="android:windowBackground">@drawable/cast_dialog_background</item>
-    <item name="android:colorBackground">#27262D</item>
-    <item name="android:textColorPrimary">#E9E8EE</item>
-    <item name="android:textColorSecondary">#B4B3BF</item>
-    <item name="android:textColorLink">#B0C6FF</item>
-    <item name="android:colorAccent">#B0C6FF</item>
-    <item name="android:colorControlActivated">#B0C6FF</item>
-    <item name="colorAccent">#B0C6FF</item>
-    <item name="colorControlActivated">#B0C6FF</item>
-    <item name="colorPrimary">#B0C6FF</item>
-    <item name="colorPrimaryDark">#B0C6FF</item>
+    <item name="android:colorBackground">#27262d</item>
+    <item name="android:textColorPrimary">#e9e8ee</item>
+    <item name="android:textColorSecondary">#b4b3bf</item>
+    <item name="android:textColorLink">#b0c6ff</item>
+    <item name="android:colorAccent">#b0c6ff</item>
+    <item name="android:colorControlActivated">#b0c6ff</item>
+    <item name="colorAccent">#b0c6ff</item>
+    <item name="colorControlActivated">#b0c6ff</item>
+    <item name="colorPrimary">#b0c6ff</item>
+    <item name="colorPrimaryDark">#b0c6ff</item>
     <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_default_dark</item>
   </style>
   <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
   <style name="UwumiCastDialogButton_default_dark" parent="Widget.Material3.Button.TextButton">
-    <item name="android:textColor">#B0C6FF</item>
+    <item name="android:textColor">#b0c6ff</item>
   </style>
   <style name="UwumiCastDialogOverlay_default_dark">
     <item name="mediaRouteTheme">@style/UwumiCastDialog_default_dark</item>
@@ -46,21 +46,21 @@
 
   <style name="UwumiCastDialog_cloudflare_dark" parent="Theme.MediaRouter">
     <item name="android:windowBackground">@drawable/cast_dialog_background</item>
-    <item name="android:colorBackground">#292730</item>
-    <item name="android:textColorPrimary">#EFF2F5</item>
-    <item name="android:textColorSecondary">#FFFFFF</item>
-    <item name="android:textColorLink">#F38020</item>
-    <item name="android:colorAccent">#F38020</item>
-    <item name="android:colorControlActivated">#F38020</item>
-    <item name="colorAccent">#F38020</item>
-    <item name="colorControlActivated">#F38020</item>
-    <item name="colorPrimary">#F38020</item>
-    <item name="colorPrimaryDark">#F38020</item>
+    <item name="android:colorBackground">#2b2930</item>
+    <item name="android:textColorPrimary">#eff2f5</item>
+    <item name="android:textColorSecondary">#dcdcdd</item>
+    <item name="android:textColorLink">#f38020</item>
+    <item name="android:colorAccent">#f38020</item>
+    <item name="android:colorControlActivated">#f38020</item>
+    <item name="colorAccent">#f38020</item>
+    <item name="colorControlActivated">#f38020</item>
+    <item name="colorPrimary">#f38020</item>
+    <item name="colorPrimaryDark">#f38020</item>
     <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_cloudflare_dark</item>
   </style>
   <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
   <style name="UwumiCastDialogButton_cloudflare_dark" parent="Widget.Material3.Button.TextButton">
-    <item name="android:textColor">#F38020</item>
+    <item name="android:textColor">#f38020</item>
   </style>
   <style name="UwumiCastDialogOverlay_cloudflare_dark">
     <item name="mediaRouteTheme">@style/UwumiCastDialog_cloudflare_dark</item>
@@ -68,21 +68,21 @@
 
   <style name="UwumiCastDialog_cloudflare_light" parent="Theme.MediaRouter.Light">
     <item name="android:windowBackground">@drawable/cast_dialog_background</item>
-    <item name="android:colorBackground">#FCF7FF</item>
-    <item name="android:textColorPrimary">#1B1B22</item>
-    <item name="android:textColorSecondary">#49454E</item>
-    <item name="android:textColorLink">#F38020</item>
-    <item name="android:colorAccent">#F38020</item>
-    <item name="android:colorControlActivated">#F38020</item>
-    <item name="colorAccent">#F38020</item>
-    <item name="colorControlActivated">#F38020</item>
-    <item name="colorPrimary">#F38020</item>
-    <item name="colorPrimaryDark">#F38020</item>
+    <item name="android:colorBackground">#ece6f0</item>
+    <item name="android:textColorPrimary">#1b1b22</item>
+    <item name="android:textColorSecondary">#625f68</item>
+    <item name="android:textColorLink">#f38020</item>
+    <item name="android:colorAccent">#f38020</item>
+    <item name="android:colorControlActivated">#f38020</item>
+    <item name="colorAccent">#f38020</item>
+    <item name="colorControlActivated">#f38020</item>
+    <item name="colorPrimary">#f38020</item>
+    <item name="colorPrimaryDark">#f38020</item>
     <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_cloudflare_light</item>
   </style>
   <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
   <style name="UwumiCastDialogButton_cloudflare_light" parent="Widget.Material3.Button.TextButton">
-    <item name="android:textColor">#F38020</item>
+    <item name="android:textColor">#f38020</item>
   </style>
   <style name="UwumiCastDialogOverlay_cloudflare_light">
     <item name="mediaRouteTheme">@style/UwumiCastDialog_cloudflare_light</item>
@@ -90,21 +90,21 @@
 
   <style name="UwumiCastDialog_cotton_candy_dark" parent="Theme.MediaRouter">
     <item name="android:windowBackground">@drawable/cast_dialog_background</item>
-    <item name="android:colorBackground">#292730</item>
-    <item name="android:textColorPrimary">#ECE0E0</item>
-    <item name="android:textColorSecondary">#D6C2C4</item>
-    <item name="android:textColorLink">#FFB1C1</item>
-    <item name="android:colorAccent">#FFB1C1</item>
-    <item name="android:colorControlActivated">#FFB1C1</item>
-    <item name="colorAccent">#FFB1C1</item>
-    <item name="colorControlActivated">#FFB1C1</item>
-    <item name="colorPrimary">#FFB1C1</item>
-    <item name="colorPrimaryDark">#FFB1C1</item>
+    <item name="android:colorBackground">#2b2930</item>
+    <item name="android:textColorPrimary">#ece0e0</item>
+    <item name="android:textColorSecondary">#d6c2c4</item>
+    <item name="android:textColorLink">#ffb1c1</item>
+    <item name="android:colorAccent">#ffb1c1</item>
+    <item name="android:colorControlActivated">#ffb1c1</item>
+    <item name="colorAccent">#ffb1c1</item>
+    <item name="colorControlActivated">#ffb1c1</item>
+    <item name="colorPrimary">#ffb1c1</item>
+    <item name="colorPrimaryDark">#ffb1c1</item>
     <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_cotton_candy_dark</item>
   </style>
   <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
   <style name="UwumiCastDialogButton_cotton_candy_dark" parent="Widget.Material3.Button.TextButton">
-    <item name="android:textColor">#FFB1C1</item>
+    <item name="android:textColor">#ffb1c1</item>
   </style>
   <style name="UwumiCastDialogOverlay_cotton_candy_dark">
     <item name="mediaRouteTheme">@style/UwumiCastDialog_cotton_candy_dark</item>
@@ -112,23 +112,683 @@
 
   <style name="UwumiCastDialog_cotton_candy_light" parent="Theme.MediaRouter.Light">
     <item name="android:windowBackground">@drawable/cast_dialog_background</item>
-    <item name="android:colorBackground">#FCF7FF</item>
-    <item name="android:textColorPrimary">#201A1B</item>
+    <item name="android:colorBackground">#ece6f0</item>
+    <item name="android:textColorPrimary">#201a1b</item>
     <item name="android:textColorSecondary">#524345</item>
-    <item name="android:textColorLink">#9A4058</item>
-    <item name="android:colorAccent">#9A4058</item>
-    <item name="android:colorControlActivated">#9A4058</item>
-    <item name="colorAccent">#9A4058</item>
-    <item name="colorControlActivated">#9A4058</item>
-    <item name="colorPrimary">#9A4058</item>
-    <item name="colorPrimaryDark">#9A4058</item>
+    <item name="android:textColorLink">#9a4058</item>
+    <item name="android:colorAccent">#9a4058</item>
+    <item name="android:colorControlActivated">#9a4058</item>
+    <item name="colorAccent">#9a4058</item>
+    <item name="colorControlActivated">#9a4058</item>
+    <item name="colorPrimary">#9a4058</item>
+    <item name="colorPrimaryDark">#9a4058</item>
     <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_cotton_candy_light</item>
   </style>
   <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
   <style name="UwumiCastDialogButton_cotton_candy_light" parent="Widget.Material3.Button.TextButton">
-    <item name="android:textColor">#9A4058</item>
+    <item name="android:textColor">#9a4058</item>
   </style>
   <style name="UwumiCastDialogOverlay_cotton_candy_light">
     <item name="mediaRouteTheme">@style/UwumiCastDialog_cotton_candy_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_doom_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#2b2930</item>
+    <item name="android:textColorPrimary">#ffffff</item>
+    <item name="android:textColorSecondary">#dcdcdc</item>
+    <item name="android:textColorLink">#ff0000</item>
+    <item name="android:colorAccent">#ff0000</item>
+    <item name="android:colorControlActivated">#ff0000</item>
+    <item name="colorAccent">#ff0000</item>
+    <item name="colorControlActivated">#ff0000</item>
+    <item name="colorPrimary">#ff0000</item>
+    <item name="colorPrimaryDark">#ff0000</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_doom_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_doom_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#ff0000</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_doom_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_doom_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_doom_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#ece6f0</item>
+    <item name="android:textColorPrimary">#ffffff</item>
+    <item name="android:textColorSecondary">#433f47</item>
+    <item name="android:textColorLink">#ff0000</item>
+    <item name="android:colorAccent">#ff0000</item>
+    <item name="android:colorControlActivated">#ff0000</item>
+    <item name="colorAccent">#ff0000</item>
+    <item name="colorControlActivated">#ff0000</item>
+    <item name="colorPrimary">#ff0000</item>
+    <item name="colorPrimaryDark">#ff0000</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_doom_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_doom_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#ff0000</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_doom_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_doom_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_green_apple_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#262b26</item>
+    <item name="android:textColorPrimary">#dfe4db</item>
+    <item name="android:textColorSecondary">#becabc</item>
+    <item name="android:textColorLink">#7adb8f</item>
+    <item name="android:colorAccent">#7adb8f</item>
+    <item name="android:colorControlActivated">#7adb8f</item>
+    <item name="colorAccent">#7adb8f</item>
+    <item name="colorControlActivated">#7adb8f</item>
+    <item name="colorPrimary">#7adb8f</item>
+    <item name="colorPrimaryDark">#7adb8f</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_green_apple_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_green_apple_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#7adb8f</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_green_apple_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_green_apple_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_green_apple_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#e4eae1</item>
+    <item name="android:textColorPrimary">#181d18</item>
+    <item name="android:textColorSecondary">#3f493f</item>
+    <item name="android:textColorLink">#005927</item>
+    <item name="android:colorAccent">#005927</item>
+    <item name="android:colorControlActivated">#005927</item>
+    <item name="colorAccent">#005927</item>
+    <item name="colorControlActivated">#005927</item>
+    <item name="colorPrimary">#005927</item>
+    <item name="colorPrimaryDark">#005927</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_green_apple_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_green_apple_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#005927</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_green_apple_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_green_apple_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_lavender_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#241f41</item>
+    <item name="android:textColorPrimary">#e7e0ec</item>
+    <item name="android:textColorSecondary">#cbc3d6</item>
+    <item name="android:textColorLink">#a177ff</item>
+    <item name="android:colorAccent">#a177ff</item>
+    <item name="android:colorControlActivated">#a177ff</item>
+    <item name="colorAccent">#a177ff</item>
+    <item name="colorControlActivated">#a177ff</item>
+    <item name="colorPrimary">#a177ff</item>
+    <item name="colorPrimaryDark">#a177ff</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_lavender_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_lavender_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#a177ff</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_lavender_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_lavender_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_lavender_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#eadcfd</item>
+    <item name="android:textColorPrimary">#1d1a22</item>
+    <item name="android:textColorSecondary">#4a4453</item>
+    <item name="android:textColorLink">#6d41c8</item>
+    <item name="android:colorAccent">#6d41c8</item>
+    <item name="android:colorControlActivated">#6d41c8</item>
+    <item name="colorAccent">#6d41c8</item>
+    <item name="colorControlActivated">#6d41c8</item>
+    <item name="colorPrimary">#6d41c8</item>
+    <item name="colorPrimaryDark">#6d41c8</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_lavender_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_lavender_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#6d41c8</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_lavender_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_lavender_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_matrix_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#2b2930</item>
+    <item name="android:textColorPrimary">#ffffff</item>
+    <item name="android:textColorSecondary">#dbdbdb</item>
+    <item name="android:textColorLink">#00ff00</item>
+    <item name="android:colorAccent">#00ff00</item>
+    <item name="android:colorControlActivated">#00ff00</item>
+    <item name="colorAccent">#00ff00</item>
+    <item name="colorControlActivated">#00ff00</item>
+    <item name="colorPrimary">#00ff00</item>
+    <item name="colorPrimaryDark">#00ff00</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_matrix_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_matrix_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#00ff00</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_matrix_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_matrix_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_matrix_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#ece6f0</item>
+    <item name="android:textColorPrimary">#ffffff</item>
+    <item name="android:textColorSecondary">#3e3a42</item>
+    <item name="android:textColorLink">#00ff00</item>
+    <item name="android:colorAccent">#00ff00</item>
+    <item name="android:colorControlActivated">#00ff00</item>
+    <item name="colorAccent">#00ff00</item>
+    <item name="colorControlActivated">#00ff00</item>
+    <item name="colorPrimary">#00ff00</item>
+    <item name="colorPrimaryDark">#00ff00</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_matrix_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_matrix_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#00ff00</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_matrix_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_matrix_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_midnight_dusk_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#2d1c2a</item>
+    <item name="android:textColorPrimary">#e5e1e5</item>
+    <item name="android:textColorSecondary">#d6c1c4</item>
+    <item name="android:textColorLink">#f02475</item>
+    <item name="android:colorAccent">#f02475</item>
+    <item name="android:colorControlActivated">#f02475</item>
+    <item name="colorAccent">#f02475</item>
+    <item name="colorControlActivated">#f02475</item>
+    <item name="colorPrimary">#f02475</item>
+    <item name="colorPrimaryDark">#f02475</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_midnight_dusk_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_midnight_dusk_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#f02475</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_midnight_dusk_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_midnight_dusk_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_midnight_dusk_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#fcf3f8</item>
+    <item name="android:textColorPrimary">#1c1b1f</item>
+    <item name="android:textColorSecondary">#524346</item>
+    <item name="android:textColorLink">#bb0054</item>
+    <item name="android:colorAccent">#bb0054</item>
+    <item name="android:colorControlActivated">#bb0054</item>
+    <item name="colorAccent">#bb0054</item>
+    <item name="colorControlActivated">#bb0054</item>
+    <item name="colorPrimary">#bb0054</item>
+    <item name="colorPrimaryDark">#bb0054</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_midnight_dusk_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_midnight_dusk_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#bb0054</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_midnight_dusk_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_midnight_dusk_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_mocha_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#2b2930</item>
+    <item name="android:textColorPrimary">#e8e1d9</item>
+    <item name="android:textColorSecondary">#cfc5b4</item>
+    <item name="android:textColorLink">#ebc248</item>
+    <item name="android:colorAccent">#ebc248</item>
+    <item name="android:colorControlActivated">#ebc248</item>
+    <item name="colorAccent">#ebc248</item>
+    <item name="colorControlActivated">#ebc248</item>
+    <item name="colorPrimary">#ebc248</item>
+    <item name="colorPrimaryDark">#ebc248</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_mocha_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_mocha_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#ebc248</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_mocha_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_mocha_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_mocha_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#ece6f0</item>
+    <item name="android:textColorPrimary">#1e1b16</item>
+    <item name="android:textColorSecondary">#4c4639</item>
+    <item name="android:textColorLink">#745b00</item>
+    <item name="android:colorAccent">#745b00</item>
+    <item name="android:colorControlActivated">#745b00</item>
+    <item name="colorAccent">#745b00</item>
+    <item name="colorControlActivated">#745b00</item>
+    <item name="colorPrimary">#745b00</item>
+    <item name="colorPrimaryDark">#745b00</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_mocha_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_mocha_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#745b00</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_mocha_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_mocha_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_monochrome_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#000000</item>
+    <item name="android:textColorPrimary">#ffffff</item>
+    <item name="android:textColorSecondary">#ffffff</item>
+    <item name="android:textColorLink">#ffffff</item>
+    <item name="android:colorAccent">#ffffff</item>
+    <item name="android:colorControlActivated">#ffffff</item>
+    <item name="colorAccent">#ffffff</item>
+    <item name="colorControlActivated">#ffffff</item>
+    <item name="colorPrimary">#ffffff</item>
+    <item name="colorPrimaryDark">#ffffff</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_monochrome_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_monochrome_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#ffffff</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_monochrome_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_monochrome_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_monochrome_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#ffffff</item>
+    <item name="android:textColorPrimary">#000000</item>
+    <item name="android:textColorSecondary">#000000</item>
+    <item name="android:textColorLink">#000000</item>
+    <item name="android:colorAccent">#000000</item>
+    <item name="android:colorControlActivated">#000000</item>
+    <item name="colorAccent">#000000</item>
+    <item name="colorControlActivated">#000000</item>
+    <item name="colorPrimary">#000000</item>
+    <item name="colorPrimaryDark">#000000</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_monochrome_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_monochrome_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#000000</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_monochrome_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_monochrome_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_nord_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#4e5766</item>
+    <item name="android:textColorPrimary">#eceff4</item>
+    <item name="android:textColorSecondary">#eceff4</item>
+    <item name="android:textColorLink">#88c0d0</item>
+    <item name="android:colorAccent">#88c0d0</item>
+    <item name="android:colorControlActivated">#88c0d0</item>
+    <item name="colorAccent">#88c0d0</item>
+    <item name="colorControlActivated">#88c0d0</item>
+    <item name="colorPrimary">#88c0d0</item>
+    <item name="colorPrimaryDark">#88c0d0</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_nord_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_nord_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#88c0d0</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_nord_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_nord_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_nord_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#e9edf3</item>
+    <item name="android:textColorPrimary">#2e3440</item>
+    <item name="android:textColorSecondary">#2e3440</item>
+    <item name="android:textColorLink">#5e81ac</item>
+    <item name="android:colorAccent">#5e81ac</item>
+    <item name="android:colorControlActivated">#5e81ac</item>
+    <item name="colorAccent">#5e81ac</item>
+    <item name="colorControlActivated">#5e81ac</item>
+    <item name="colorPrimary">#5e81ac</item>
+    <item name="colorPrimaryDark">#5e81ac</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_nord_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_nord_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#5e81ac</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_nord_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_nord_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_sapphire_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#2b2930</item>
+    <item name="android:textColorPrimary">#ffffff</item>
+    <item name="android:textColorSecondary">#dddddd</item>
+    <item name="android:textColorLink">#1e88e5</item>
+    <item name="android:colorAccent">#1e88e5</item>
+    <item name="android:colorControlActivated">#1e88e5</item>
+    <item name="colorAccent">#1e88e5</item>
+    <item name="colorControlActivated">#1e88e5</item>
+    <item name="colorPrimary">#1e88e5</item>
+    <item name="colorPrimaryDark">#1e88e5</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_sapphire_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_sapphire_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#1e88e5</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_sapphire_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_sapphire_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_sapphire_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#ece6f0</item>
+    <item name="android:textColorPrimary">#212121</item>
+    <item name="android:textColorSecondary">#656169</item>
+    <item name="android:textColorLink">#1e88e5</item>
+    <item name="android:colorAccent">#1e88e5</item>
+    <item name="android:colorControlActivated">#1e88e5</item>
+    <item name="colorAccent">#1e88e5</item>
+    <item name="colorControlActivated">#1e88e5</item>
+    <item name="colorPrimary">#1e88e5</item>
+    <item name="colorPrimaryDark">#1e88e5</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_sapphire_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_sapphire_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#1e88e5</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_sapphire_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_sapphire_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_strawberry_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#3c2f2f</item>
+    <item name="android:textColorPrimary">#f7dcdd</item>
+    <item name="android:textColorSecondary">#e1bec0</item>
+    <item name="android:textColorLink">#ffb2b8</item>
+    <item name="android:colorAccent">#ffb2b8</item>
+    <item name="android:colorControlActivated">#ffb2b8</item>
+    <item name="colorAccent">#ffb2b8</item>
+    <item name="colorControlActivated">#ffb2b8</item>
+    <item name="colorPrimary">#ffb2b8</item>
+    <item name="colorPrimaryDark">#ffb2b8</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_strawberry_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_strawberry_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#ffb2b8</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_strawberry_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_strawberry_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_strawberry_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#fff0f0</item>
+    <item name="android:textColorPrimary">#261819</item>
+    <item name="android:textColorSecondary">#594042</item>
+    <item name="android:textColorLink">#a10833</item>
+    <item name="android:colorAccent">#a10833</item>
+    <item name="android:colorControlActivated">#a10833</item>
+    <item name="colorAccent">#a10833</item>
+    <item name="colorControlActivated">#a10833</item>
+    <item name="colorPrimary">#a10833</item>
+    <item name="colorPrimaryDark">#a10833</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_strawberry_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_strawberry_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#a10833</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_strawberry_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_strawberry_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_tako_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#303044</item>
+    <item name="android:textColorPrimary">#e3e0f2</item>
+    <item name="android:textColorSecondary">#cbc4ce</item>
+    <item name="android:textColorLink">#f3b375</item>
+    <item name="android:colorAccent">#f3b375</item>
+    <item name="android:colorControlActivated">#f3b375</item>
+    <item name="colorAccent">#f3b375</item>
+    <item name="colorControlActivated">#f3b375</item>
+    <item name="colorPrimary">#f3b375</item>
+    <item name="colorPrimaryDark">#f3b375</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_tako_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_tako_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#f3b375</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_tako_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_tako_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_tako_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#eee6f1</item>
+    <item name="android:textColorPrimary">#1b1b22</item>
+    <item name="android:textColorSecondary">#49454e</item>
+    <item name="android:textColorLink">#66577e</item>
+    <item name="android:colorAccent">#66577e</item>
+    <item name="android:colorControlActivated">#66577e</item>
+    <item name="colorAccent">#66577e</item>
+    <item name="colorControlActivated">#66577e</item>
+    <item name="colorPrimary">#66577e</item>
+    <item name="colorPrimaryDark">#66577e</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_tako_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_tako_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#66577e</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_tako_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_tako_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_teal_turquoise_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#28383a</item>
+    <item name="android:textColorPrimary">#dfdeda</item>
+    <item name="android:textColorSecondary">#dfdeda</item>
+    <item name="android:textColorLink">#40e0d0</item>
+    <item name="android:colorAccent">#40e0d0</item>
+    <item name="android:colorControlActivated">#40e0d0</item>
+    <item name="colorAccent">#40e0d0</item>
+    <item name="colorControlActivated">#40e0d0</item>
+    <item name="colorPrimary">#40e0d0</item>
+    <item name="colorPrimaryDark">#40e0d0</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_teal_turquoise_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_teal_turquoise_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#40e0d0</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_teal_turquoise_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_teal_turquoise_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_teal_turquoise_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#f0f8f6</item>
+    <item name="android:textColorPrimary">#050505</item>
+    <item name="android:textColorSecondary">#050505</item>
+    <item name="android:textColorLink">#008080</item>
+    <item name="android:colorAccent">#008080</item>
+    <item name="android:colorControlActivated">#008080</item>
+    <item name="colorAccent">#008080</item>
+    <item name="colorControlActivated">#008080</item>
+    <item name="colorPrimary">#008080</item>
+    <item name="colorPrimaryDark">#008080</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_teal_turquoise_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_teal_turquoise_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#008080</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_teal_turquoise_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_teal_turquoise_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_tidal_wave_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#093257</item>
+    <item name="android:textColorPrimary">#d5e3ff</item>
+    <item name="android:textColorSecondary">#bfc8cc</item>
+    <item name="android:textColorLink">#5ed4fc</item>
+    <item name="android:colorAccent">#5ed4fc</item>
+    <item name="android:colorControlActivated">#5ed4fc</item>
+    <item name="colorAccent">#5ed4fc</item>
+    <item name="colorControlActivated">#5ed4fc</item>
+    <item name="colorPrimary">#5ed4fc</item>
+    <item name="colorPrimaryDark">#5ed4fc</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_tidal_wave_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_tidal_wave_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#5ed4fc</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_tidal_wave_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_tidal_wave_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_tidal_wave_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#edf4fa</item>
+    <item name="android:textColorPrimary">#001c3b</item>
+    <item name="android:textColorSecondary">#40484c</item>
+    <item name="android:textColorLink">#006780</item>
+    <item name="android:colorAccent">#006780</item>
+    <item name="android:colorControlActivated">#006780</item>
+    <item name="colorAccent">#006780</item>
+    <item name="colorControlActivated">#006780</item>
+    <item name="colorPrimary">#006780</item>
+    <item name="colorPrimaryDark">#006780</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_tidal_wave_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_tidal_wave_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#006780</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_tidal_wave_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_tidal_wave_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_yin_yang_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#383838</item>
+    <item name="android:textColorPrimary">#e6e6e6</item>
+    <item name="android:textColorSecondary">#d1d1d1</item>
+    <item name="android:textColorLink">#ffffff</item>
+    <item name="android:colorAccent">#ffffff</item>
+    <item name="android:colorControlActivated">#ffffff</item>
+    <item name="colorAccent">#ffffff</item>
+    <item name="colorControlActivated">#ffffff</item>
+    <item name="colorPrimary">#ffffff</item>
+    <item name="colorPrimaryDark">#ffffff</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_yin_yang_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_yin_yang_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#ffffff</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_yin_yang_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_yin_yang_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_yin_yang_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#ececec</item>
+    <item name="android:textColorPrimary">#222222</item>
+    <item name="android:textColorSecondary">#515151</item>
+    <item name="android:textColorLink">#000000</item>
+    <item name="android:colorAccent">#000000</item>
+    <item name="android:colorControlActivated">#000000</item>
+    <item name="colorAccent">#000000</item>
+    <item name="colorControlActivated">#000000</item>
+    <item name="colorPrimary">#000000</item>
+    <item name="colorPrimaryDark">#000000</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_yin_yang_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_yin_yang_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#000000</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_yin_yang_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_yin_yang_light</item>
+  </style>
+
+  <style name="UwumiCastDialog_yotsuba_dark" parent="Theme.MediaRouter">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#413531</item>
+    <item name="android:textColorPrimary">#ede0dd</item>
+    <item name="android:textColorSecondary">#d8c2bc</item>
+    <item name="android:textColorLink">#ffb59d</item>
+    <item name="android:colorAccent">#ffb59d</item>
+    <item name="android:colorControlActivated">#ffb59d</item>
+    <item name="colorAccent">#ffb59d</item>
+    <item name="colorControlActivated">#ffb59d</item>
+    <item name="colorPrimary">#ffb59d</item>
+    <item name="colorPrimaryDark">#ffb59d</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_yotsuba_dark</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_yotsuba_dark" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#ffb59d</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_yotsuba_dark">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_yotsuba_dark</item>
+  </style>
+
+  <style name="UwumiCastDialog_yotsuba_light" parent="Theme.MediaRouter.Light">
+    <item name="android:windowBackground">@drawable/cast_dialog_background</item>
+    <item name="android:colorBackground">#faf4f2</item>
+    <item name="android:textColorPrimary">#211a18</item>
+    <item name="android:textColorSecondary">#53433f</item>
+    <item name="android:textColorLink">#ae3200</item>
+    <item name="android:colorAccent">#ae3200</item>
+    <item name="android:colorControlActivated">#ae3200</item>
+    <item name="colorAccent">#ae3200</item>
+    <item name="colorControlActivated">#ae3200</item>
+    <item name="colorPrimary">#ae3200</item>
+    <item name="colorPrimaryDark">#ae3200</item>
+    <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_yotsuba_light</item>
+  </style>
+  <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
+  <style name="UwumiCastDialogButton_yotsuba_light" parent="Widget.Material3.Button.TextButton">
+    <item name="android:textColor">#ae3200</item>
+  </style>
+  <style name="UwumiCastDialogOverlay_yotsuba_light">
+    <item name="mediaRouteTheme">@style/UwumiCastDialog_yotsuba_light</item>
   </style>
 </resources>

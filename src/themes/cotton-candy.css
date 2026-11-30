@@ -1,89 +1,88 @@
+/* Cotton Candy: Aniyomi's CottoncandyColorScheme.kt. uwumi role ← Material role */
 @layer theme {
   :root {
     @variant cotton-candy-light {
-      /* Theme-Specific Base Colors */
-      /* Android: background */
-      --background: #fffffb;
-      /* Android: onBackground */
+      /* Base */
+      /* background */
+      --background: #fffbff;
+      /* onBackground */
       --foreground: #201a1b;
 
-      /* Android: surfaceContainer (Nav bar/Cards) (from default.css) */
+      /* surfaceContainer (unset: Material 3 baseline): nav bar, cards */
       --surface: #f3edf7;
-      /* Android: onSurface */
+      /* onSurface */
       --surface-foreground: #201a1b;
 
-      /* Android: surfaceContainerLow (from default.css) */
+      /* surfaceContainerLow (unset: Material 3 baseline) */
       --surface-secondary: #f7f2fa;
-      /* Android: onSurface */
+      /* onSurface */
       --surface-secondary-foreground: #201a1b;
 
-      /* Android: surfaceContainerLowest (from default.css) */
-      --surface-tertiary: #f5f1f8;
-      /* Android: onSurface */
+      /* surfaceContainerLowest (unset: Material 3 baseline) */
+      --surface-tertiary: #ffffff;
+      /* onSurface */
       --surface-tertiary-foreground: #201a1b;
 
-      /* Android: surfaceContainerHigh (Dialogs) (from default.css) */
-      --overlay: #fcf7ff;
-      /* Android: onSurface */
+      /* surfaceContainerHigh (unset: Material 3 baseline): dialogs, menus */
+      --overlay: #ece6f0;
+      /* onSurface */
       --overlay-foreground: #201a1b;
-      /* Android: scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
       --backdrop: rgba(0, 0, 0, 0.32);
 
-      /* Android: onSurfaceVariant */
+      /* onSurfaceVariant */
       --muted: #524345;
-      /* Text 3 (design system): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
       --subtle: #8f8585;
 
-      /* Android: secondaryContainer */
+      /* secondaryContainer (the nav bar pill) */
       --default: #bce9ff;
-      /* Android: onSecondaryContainer */
+      /* onSecondaryContainer */
       --default-foreground: #001f2a;
 
-      /* Align with surfaceVariant for cards/segments */
+      /* surfaceVariant (segmented controls) */
       --segment: #f3dde0;
-      /* Text on segment */
+      /* onSurface */
       --segment-foreground: #201a1b;
 
-      /* Android: primary */
+      /* primary */
       --accent: #9a4058;
-      /* Android: onPrimary */
+      /* onPrimary */
       --accent-foreground: #ffffff;
 
-      /* Status Colors */
-      /* Android: tertiary (Downloaded badge) */
+      /* Status */
+      /* tertiary (the Downloaded badge) */
       --success: #9a4058;
-      /* Android: onTertiary */
+      /* onTertiary */
       --success-foreground: #ffffff;
 
-      /* Generated (Missing in input) (from default.css) */
+      /* No Aniyomi role: Material 3 amber */
       --warning: #7d5700;
-      /* Generated */
       --warning-foreground: #ffffff;
 
-      /* Android: error (from default.css) */
-      --danger: #ba1a1a;
-      /* Android: onError */
+      /* error (unset: Material 3 baseline) */
+      --danger: #b3261e;
+      /* onError (unset: Material 3 baseline) */
       --danger-foreground: #ffffff;
 
-      /* Form Field Base Colors */
-      /* Android: surfaceContainerHighest (from default.css) */
-      --field-background: #fcf7ff;
-      /* Android: onSurface */
+      /* Fields */
+      /* surfaceContainerHighest (unset: Material 3 baseline) */
+      --field-background: #e6e0e9;
+      /* onSurface */
       --field-foreground: #201a1b;
-      /* Android: onSurfaceVariant */
+      /* onSurfaceVariant */
       --field-placeholder: #524345;
-      /* Android: outlineVariant (from default.css) */
-      --field-border: #c5c6d0;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #cac4d0;
 
-      /* Miscellaneous Colors */
-      /* Android: outlineVariant (from default.css) */
-      --border: #c5c6d0;
-      /* Android: outlineVariant (from default.css) */
-      --separator: #c5c6d0;
-      /* Android: primary */
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #cac4d0;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #cac4d0;
+      /* primary */
       --link: #9a4058;
       --focus: var(--accent);
-
       /* Shadows */
       /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
       --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
@@ -93,89 +92,87 @@
     }
 
     @variant cotton-candy-dark {
-      /* Theme-Specific Base Colors */
-      /* Android: background */
+      /* Base */
+      /* background */
       --background: #201a1b;
-      /* Android: onBackground */
+      /* onBackground */
       --foreground: #ece0e0;
 
-      /* Android: surfaceContainer (from default.css) */
+      /* surfaceContainer (unset: Material 3 baseline): nav bar, cards */
       --surface: #211f26;
-      /* Android: onSurface */
+      /* onSurface */
       --surface-foreground: #ece0e0;
 
-      /* Android: surfaceContainerLow (from default.css) */
-      --surface-secondary: #1e1c22;
-      /* Android: onSurface */
+      /* surfaceContainerLow (unset: Material 3 baseline) */
+      --surface-secondary: #1d1b20;
+      /* onSurface */
       --surface-secondary-foreground: #ece0e0;
 
-      /* Android: surfaceContainerLowest (from default.css) */
-      --surface-tertiary: #1a181d;
-      /* Android: onSurface */
+      /* surfaceContainerLowest (unset: Material 3 baseline) */
+      --surface-tertiary: #0f0d13;
+      /* onSurface */
       --surface-tertiary-foreground: #ece0e0;
 
-      /* Android: surfaceContainerHigh (from default.css) */
-      --overlay: #292730;
-      /* Android: onSurface */
+      /* surfaceContainerHigh (unset: Material 3 baseline): dialogs, menus */
+      --overlay: #2b2930;
+      /* onSurface */
       --overlay-foreground: #ece0e0;
-      /* Android: scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
       --backdrop: rgba(0, 0, 0, 0.32);
 
-      /* Android: onSurfaceVariant */
+      /* onSurfaceVariant */
       --muted: #d6c2c4;
-      /* Text 3 (design system): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
       --subtle: #968789;
 
-      /* Android: secondaryContainer */
+      /* secondaryContainer (the nav bar pill) */
       --default: #004d63;
-      /* Android: onSecondaryContainer */
+      /* onSecondaryContainer */
       --default-foreground: #bce9ff;
 
-      /* Align with surfaceContainerHigh for segments (from default.css) */
-      --segment: #292730;
-      /* Text on segment */
+      /* surfaceContainerHigh (segmented controls), as overlay */
+      --segment: #2b2930;
+      /* onSurface */
       --segment-foreground: #ece0e0;
 
-      /* Android: primary */
+      /* primary */
       --accent: #ffb1c1;
-      /* Android: onPrimary */
+      /* onPrimary */
       --accent-foreground: #5f112b;
 
-      /* Status Colors */
-      /* Android: tertiary (Downloaded badge) */
+      /* Status */
+      /* tertiary (the Downloaded badge) */
       --success: #ffb1c1;
-      /* Android: onTertiary */
+      /* onTertiary */
       --success-foreground: #5f112b;
 
-      /* Generated (Missing in input) (from default.css) */
+      /* No Aniyomi role: Material 3 amber */
       --warning: #efb000;
-      /* Generated */
       --warning-foreground: #422f00;
 
-      /* Android: error (from default.css) */
-      --danger: #ffb4ab;
-      /* Android: onError */
-      --danger-foreground: #690005;
+      /* error (unset: Material 3 baseline) */
+      --danger: #f2b8b5;
+      /* onError (unset: Material 3 baseline) */
+      --danger-foreground: #601410;
 
-      /* Form Field Base Colors */
-      /* Android: surfaceContainerHighest (from default.css) */
-      --field-background: #302e38;
-      /* Android: onSurface */
+      /* Fields */
+      /* surfaceContainerHighest (unset: Material 3 baseline) */
+      --field-background: #36343b;
+      /* onSurface */
       --field-foreground: #ece0e0;
-      /* Android: onSurfaceVariant */
+      /* onSurfaceVariant */
       --field-placeholder: #d6c2c4;
-      /* Android: outlineVariant (from default.css) */
-      --field-border: #44464f;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #49454f;
 
-      /* Miscellaneous Colors */
-      /* Android: outlineVariant (from default.css) */
-      --border: #44464f;
-      /* Android: outlineVariant (from default.css) */
-      --separator: #44464f;
-      /* Android: primary */
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #49454f;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #49454f;
+      /* primary */
       --link: #ffb1c1;
       --focus: var(--accent);
-
       /* Shadows */
       /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
       --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);

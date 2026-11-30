@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { themes, type ThemeName } from '@/themes/theme';
 import { isDarkTheme, usePureBlackBackground, useThemeStore } from '@/stores/useThemeStore';
 
-const AMOLED_SURFACE = '#0c0c0c';
+/** Pure black's bars and sheets: near black, as content scrolls behind them */
+export const AMOLED_SURFACE = '#0c0c0c';
 
 const themeColors = (themeName: ThemeName, pureBlack: boolean) => {
   const theme = themes[themeName];

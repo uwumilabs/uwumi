@@ -1,0 +1,184 @@
+/* Strawberry: Aniyomi's StrawberryColorScheme.kt. uwumi role ← Material role */
+@layer theme {
+  :root {
+    @variant strawberry-light {
+      /* Base */
+      /* background */
+      --background: #fafafa;
+      /* onBackground */
+      --foreground: #261819;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #f6eaed;
+      /* onSurface */
+      --surface-foreground: #261819;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #fde2e3;
+      /* onSurface */
+      --surface-secondary-foreground: #261819;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #f7dcdd;
+      /* onSurface */
+      --surface-tertiary-foreground: #261819;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #fff0f0;
+      /* onSurface */
+      --overlay-foreground: #261819;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #594042;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #918182;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #d53855;
+      /* onSecondaryContainer */
+      --default-foreground: #f6eaed;
+
+      /* surfaceVariant (segmented controls) */
+      --segment: #f6eaed;
+      /* onSurface */
+      --segment-foreground: #261819;
+
+      /* primary */
+      --accent: #a10833;
+      /* onPrimary */
+      --accent-foreground: #ffffff;
+
+      /* Status */
+      /* tertiary (the Downloaded badge) */
+      --success: #5f441d;
+      /* onTertiary */
+      --success-foreground: #ffffff;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #7d5700;
+      --warning-foreground: #ffffff;
+
+      /* error */
+      --danger: #ba1a1a;
+      /* onError */
+      --danger-foreground: #ffffff;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #ffffff;
+      /* onSurface */
+      --field-foreground: #261819;
+      /* onSurfaceVariant */
+      --field-placeholder: #594042;
+      /* outlineVariant */
+      --field-border: #e1bec0;
+
+      /* Lines and links */
+      /* outlineVariant */
+      --border: #e1bec0;
+      /* outlineVariant */
+      --separator: #e1bec0;
+      /* primary */
+      --link: #a10833;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    @variant strawberry-dark {
+      /* Base */
+      /* background */
+      --background: #201a1a;
+      /* onBackground */
+      --foreground: #f7dcdd;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #322727;
+      /* onSurface */
+      --surface-foreground: #f7dcdd;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #302525;
+      /* onSurface */
+      --surface-secondary-foreground: #f7dcdd;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #2c2222;
+      /* onSurface */
+      --surface-tertiary-foreground: #f7dcdd;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #3c2f2f;
+      /* onSurface */
+      --overlay-foreground: #f7dcdd;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #e1bec0;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #9d8586;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #91002a;
+      /* onSecondaryContainer */
+      --default-foreground: #ffffff;
+
+      /* surfaceContainerHigh (segmented controls), as overlay */
+      --segment: #3c2f2f;
+      /* onSurface */
+      --segment-foreground: #f7dcdd;
+
+      /* primary */
+      --accent: #ffb2b8;
+      /* onPrimary */
+      --accent-foreground: #67001d;
+
+      /* Status */
+      /* tertiary (the Downloaded badge) */
+      --success: #e8c08e;
+      /* onTertiary */
+      --success-foreground: #201a1a;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #efb000;
+      --warning-foreground: #422f00;
+
+      /* error */
+      --danger: #ffb4ab;
+      /* onError */
+      --danger-foreground: #690005;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #463737;
+      /* onSurface */
+      --field-foreground: #f7dcdd;
+      /* onSurfaceVariant */
+      --field-placeholder: #e1bec0;
+      /* outlineVariant */
+      --field-border: #594042;
+
+      /* Lines and links */
+      /* outlineVariant */
+      --border: #594042;
+      /* outlineVariant */
+      --separator: #594042;
+      /* primary */
+      --link: #ffb2b8;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+  }
+}

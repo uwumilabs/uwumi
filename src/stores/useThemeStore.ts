@@ -9,6 +9,18 @@ const themeNames = Object.keys(themes) as ThemeName[];
 /** A theme's family, without its light or dark: `cloudflare-dark` → `cloudflare` */
 export const themeBase = (name: string) => name.replace(/-(light|dark)$/i, '');
 
+// Aniyomi's names where a family's own words don't read as one
+const FAMILY_LABELS: Record<string, string> = { 'teal-turquoise': 'Teal & Turquoise', 'yin-yang': 'Yin & Yang' };
+
+/** A theme family's name on screen: "Cotton Candy" for cotton-candy */
+export const themeLabel = (name: string) => {
+  const base = themeBase(name);
+  return (
+    FAMILY_LABELS[base] ??
+    base.replace(/(^|-)(\w)/g, (_, dash: string, letter: string) => (dash ? ' ' : '') + letter.toUpperCase())
+  );
+};
+
 export const isDarkTheme = (name: string) => name.endsWith('-dark');
 
 /** Light or dark: `system` follows the device's own setting, as it changes */

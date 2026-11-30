@@ -1,0 +1,184 @@
+/* Nord: Aniyomi's NordColorScheme.kt. uwumi role ← Material role */
+@layer theme {
+  :root {
+    @variant nord-light {
+      /* Base */
+      /* background */
+      --background: #eceff4;
+      /* onBackground */
+      --foreground: #2e3440;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #dae0ea;
+      /* onSurface */
+      --surface-foreground: #2e3440;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #d6dce6;
+      /* onSurface */
+      --surface-secondary-foreground: #2e3440;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #d1d7e0;
+      /* onSurface */
+      --surface-tertiary-foreground: #2e3440;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #e9edf3;
+      /* onSurface */
+      --overlay-foreground: #2e3440;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #2e3440;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #70757f;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #91b4d7;
+      /* onSecondaryContainer */
+      --default-foreground: #2e3440;
+
+      /* surfaceVariant (segmented controls) */
+      --segment: #dae0ea;
+      /* onSurface */
+      --segment-foreground: #2e3440;
+
+      /* primary */
+      --accent: #5e81ac;
+      /* onPrimary */
+      --accent-foreground: #000000;
+
+      /* Status */
+      /* The default theme's tertiary: Nord's is too faint on its background for a success mark */
+      --success: #006e1b;
+      /* The default theme's onTertiary */
+      --success-foreground: #ffffff;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #7d5700;
+      --warning-foreground: #ffffff;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #b3261e;
+      /* onError */
+      --danger-foreground: #eceff4;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #f2f4f8;
+      /* onSurface */
+      --field-foreground: #2e3440;
+      /* onSurfaceVariant */
+      --field-placeholder: #2e3440;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #cac4d0;
+
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #cac4d0;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #cac4d0;
+      /* primary */
+      --link: #5e81ac;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    @variant nord-dark {
+      /* Base */
+      /* background */
+      --background: #2e3440;
+      /* onBackground */
+      --foreground: #eceff4;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #414c5c;
+      /* onSurface */
+      --surface-foreground: #eceff4;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #3e4756;
+      /* onSurface */
+      --surface-secondary-foreground: #eceff4;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #373f4d;
+      /* onSurface */
+      --surface-tertiary-foreground: #eceff4;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #4e5766;
+      /* onSurface */
+      --overlay-foreground: #eceff4;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #eceff4;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #aaaeb5;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #506275;
+      /* onSecondaryContainer */
+      --default-foreground: #88c0d0;
+
+      /* surfaceContainerHigh (segmented controls), as overlay */
+      --segment: #4e5766;
+      /* onSurface */
+      --segment-foreground: #eceff4;
+
+      /* primary */
+      --accent: #88c0d0;
+      /* onPrimary */
+      --accent-foreground: #2e3440;
+
+      /* Status */
+      /* tertiary (the Downloaded badge) */
+      --success: #5e81ac;
+      /* onTertiary */
+      --success-foreground: #000000;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #efb000;
+      --warning-foreground: #422f00;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #f2b8b5;
+      /* onError */
+      --danger-foreground: #2e3440;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #505968;
+      /* onSurface */
+      --field-foreground: #eceff4;
+      /* onSurfaceVariant */
+      --field-placeholder: #eceff4;
+      /* outlineVariant */
+      --field-border: #90939a;
+
+      /* Lines and links */
+      /* outlineVariant */
+      --border: #90939a;
+      /* outlineVariant */
+      --separator: #90939a;
+      /* primary */
+      --link: #88c0d0;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+  }
+}

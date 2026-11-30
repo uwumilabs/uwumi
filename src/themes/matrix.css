@@ -1,0 +1,184 @@
+/* Matrix: Aniyomi's MatrixColorScheme.kt. uwumi role ← Material role */
+@layer theme {
+  :root {
+    @variant matrix-light {
+      /* Base */
+      /* background */
+      --background: #000000;
+      /* onBackground */
+      --foreground: #ffffff;
+
+      /* surfaceContainer (unset: Material 3 baseline): nav bar, cards */
+      --surface: #f3edf7;
+      /* onSurface */
+      --surface-foreground: #ffffff;
+
+      /* surfaceContainerLow (unset: Material 3 baseline) */
+      --surface-secondary: #f7f2fa;
+      /* onSurface */
+      --surface-secondary-foreground: #ffffff;
+
+      /* surfaceContainerLowest (unset: Material 3 baseline) */
+      --surface-tertiary: #ffffff;
+      /* onSurface */
+      --surface-tertiary-foreground: #ffffff;
+
+      /* surfaceContainerHigh (unset: Material 3 baseline): dialogs, menus */
+      --overlay: #ece6f0;
+      /* onSurface */
+      --overlay-foreground: #ffffff;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant (85% #49454e in Aniyomi, flattened onto the background) */
+      --muted: #3e3a42;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #28262b;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #00ff00;
+      /* onSecondaryContainer */
+      --default-foreground: #000000;
+
+      /* surfaceVariant (segmented controls) */
+      --segment: #111111;
+      /* onSurface */
+      --segment-foreground: #ffffff;
+
+      /* primary */
+      --accent: #00ff00;
+      /* onPrimary */
+      --accent-foreground: #000000;
+
+      /* Status */
+      /* The default theme's tertiary: Matrix's is too faint on its background for a success mark */
+      --success: #006e1b;
+      /* The default theme's onTertiary */
+      --success-foreground: #ffffff;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #7d5700;
+      --warning-foreground: #ffffff;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #b3261e;
+      /* onError (unset: Material 3 baseline) */
+      --danger-foreground: #ffffff;
+
+      /* Fields */
+      /* surfaceContainerHighest (unset: Material 3 baseline) */
+      --field-background: #e6e0e9;
+      /* onSurface */
+      --field-foreground: #ffffff;
+      /* onSurfaceVariant */
+      --field-placeholder: #3e3a42;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #cac4d0;
+
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #cac4d0;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #cac4d0;
+      /* primary */
+      --link: #00ff00;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    @variant matrix-dark {
+      /* Base */
+      /* background */
+      --background: #111111;
+      /* onBackground */
+      --foreground: #ffffff;
+
+      /* surfaceContainer (unset: Material 3 baseline): nav bar, cards */
+      --surface: #211f26;
+      /* onSurface */
+      --surface-foreground: #ffffff;
+
+      /* surfaceContainerLow (unset: Material 3 baseline) */
+      --surface-secondary: #1d1b20;
+      /* onSurface */
+      --surface-secondary-foreground: #ffffff;
+
+      /* surfaceContainerLowest (unset: Material 3 baseline) */
+      --surface-tertiary: #0f0d13;
+      /* onSurface */
+      --surface-tertiary-foreground: #ffffff;
+
+      /* surfaceContainerHigh (unset: Material 3 baseline): dialogs, menus */
+      --overlay: #2b2930;
+      /* onSurface */
+      --overlay-foreground: #ffffff;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant (85% #ffffff in Aniyomi, flattened onto the background) */
+      --muted: #dbdbdb;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #949494;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #00ff00;
+      /* onSecondaryContainer */
+      --default-foreground: #fafafa;
+
+      /* surfaceContainerHigh (segmented controls), as overlay */
+      --segment: #2b2930;
+      /* onSurface */
+      --segment-foreground: #ffffff;
+
+      /* primary */
+      --accent: #00ff00;
+      /* onPrimary */
+      --accent-foreground: #fafafa;
+
+      /* Status */
+      /* tertiary (the Downloaded badge) */
+      --success: #ffffff;
+      /* onTertiary */
+      --success-foreground: #00ff00;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #efb000;
+      --warning-foreground: #422f00;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #f2b8b5;
+      /* onError (unset: Material 3 baseline) */
+      --danger-foreground: #601410;
+
+      /* Fields */
+      /* surfaceContainerHighest (unset: Material 3 baseline) */
+      --field-background: #36343b;
+      /* onSurface */
+      --field-foreground: #ffffff;
+      /* onSurfaceVariant */
+      --field-placeholder: #dbdbdb;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #49454f;
+
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #49454f;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #49454f;
+      /* primary */
+      --link: #00ff00;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+  }
+}

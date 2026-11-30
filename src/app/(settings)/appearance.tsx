@@ -1,8 +1,9 @@
 import React, { memo, useCallback, useMemo } from 'react';
-import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { AMOLED_SURFACE, useCurrentTheme } from '@/hooks/useCurrentTheme';
 import {
   isDarkTheme,
   themeBase,
+  themeLabel,
   useThemeStore,
   usePureBlackBackground,
   THEME_MODES,
@@ -71,7 +72,7 @@ const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, onPress
       height: 150,
       width: 100,
       borderRadius: 10,
-      borderColor: isSelected ? theme?.accent : theme?.separator,
+      borderColor: isSelected ? theme?.accent : theme?.border,
       backgroundColor: pureBlackBackground ? '#000' : theme?.background,
       borderWidth: 2,
       overflow: 'hidden',
@@ -84,45 +85,41 @@ const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, onPress
       <TVFocusWrapper
         onPress={onPress}
         accessibilityRole="radio"
-        accessibilityLabel={`${themeBase(themeName)} accent`}
+        accessibilityLabel={`${themeLabel(themeName)} accent`}
         accessibilityState={{ selected: isSelected }}
         focusBorderColor={theme?.accent}
         focusBorderRadius={12}
         focusScale={1}
         containerStyle={{ padding: 2 }}
         hasTVPreferredFocus={isSelected}>
+        {/* Aniyomi's preview, in the card theme's own colours: app bar, a cover with its downloaded and unread
+            badges, the nav bar */}
         <View style={cardStyle}>
-          <HUYStack className="flex-1">
-            <HUYStack className="flex-1 justify-between">
-              <HUYStack className="gap-4 p-2">
-                <HUXStack className="h-5 gap-4">
-                  <View className="w-12 rounded-3xl bg-foreground" />
-                  {isSelected && (
-                    <Circle size={15} backgroundColor={theme?.accent}>
-                      <IoniconsIcon name="checkmark" size={14} className="text-accent-foreground" />
-                    </Circle>
-                  )}
-                </HUXStack>
-                <View className="w-1/2 h-12 rounded-xl bg-muted">
-                  <HUXStack className="m-2">
-                    <View className="h-3 w-full rounded-md" style={{ backgroundColor: theme?.accent }} />
-                  </HUXStack>
-                </View>
-              </HUYStack>
-              <View className="h-5 items-center justify-center" style={{ backgroundColor: theme?.default }}>
-                <HUXStack className="px-2 gap-4">
-                  <Circle size={15} backgroundColor={theme?.accent} />
-                  <View
-                    className="flex-1 rounded-lg"
-                    style={{ backgroundColor: pureBlackBackground ? theme?.muted : theme?.surface }}
-                  />
-                </HUXStack>
-              </View>
-            </HUYStack>
-          </HUYStack>
+          <HUXStack className="h-8 items-center justify-between px-2">
+            <View className="h-3.5 w-3/5 rounded-md" style={{ backgroundColor: theme.foreground }} />
+            {isSelected && (
+              <Circle size={15} backgroundColor={theme.accent}>
+                <IoniconsIcon name="checkmark" size={12} color={theme.accentForeground} />
+              </Circle>
+            )}
+          </HUXStack>
+          <View className="ml-2 w-1/2 rounded-md" style={{ aspectRatio: 2 / 3, backgroundColor: theme.border }}>
+            <HUXStack className="m-1 h-3 w-6 overflow-hidden rounded-[4px]">
+              <View className="flex-1" style={{ backgroundColor: theme.success }} />
+              <View className="flex-1" style={{ backgroundColor: theme.accent }} />
+            </HUXStack>
+          </View>
+          <View className="flex-1 justify-end">
+            <HUXStack
+              className="h-6 items-center gap-2 px-2"
+              style={{ backgroundColor: pureBlackBackground ? AMOLED_SURFACE : theme.surface }}>
+              <Circle size={13} backgroundColor={theme.accent} />
+              <View className="h-3 flex-1 rounded-md" style={{ backgroundColor: theme.foreground, opacity: 0.6 }} />
+            </HUXStack>
+          </View>
         </View>
       </TVFocusWrapper>
-      <Text className="text-accent font-medium text-center capitalize">{themeBase(themeName)}</Text>
+      <Text className="text-accent font-medium text-center">{themeLabel(themeName)}</Text>
     </HUYStack>
   );
 });

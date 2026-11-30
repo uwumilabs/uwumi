@@ -11,7 +11,7 @@ import { useExtensionCounts } from '@/stores/useExtensionStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import {
   isDarkTheme,
-  themeBase,
+  themeLabel,
   THEME_MODES,
   usePureBlackBackground,
   useThemeStore,
@@ -34,7 +34,6 @@ const Group = ({ children, first }: { children: React.ReactNode; first?: boolean
     </>
   );
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
@@ -50,7 +49,7 @@ const Settings = () => {
   const setPureBlack = usePureBlackBackground((state) => state.setPureBlackBackground);
   const episodeNotifications = usePreferencesStore((state) => state.episodeNotifications);
   const sources = useExtensionCounts();
-  const family = capitalize(themeBase(themeName));
+  const family = themeLabel(themeName);
   const modeLabel = THEME_MODES.find(({ value }) => value === mode)?.label ?? '';
   const icon = <T,>(name: T) => (IOS ? undefined : name);
   const summary = (text: string) => (IOS ? undefined : text);

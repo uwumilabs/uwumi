@@ -10,6 +10,21 @@
 @import './src/themes/default.css';
 @import './src/themes/cloudflare.css';
 @import './src/themes/cotton-candy.css';
+@import './src/themes/doom.css';
+@import './src/themes/green-apple.css';
+@import './src/themes/lavender.css';
+@import './src/themes/matrix.css';
+@import './src/themes/midnight-dusk.css';
+@import './src/themes/mocha.css';
+@import './src/themes/monochrome.css';
+@import './src/themes/nord.css';
+@import './src/themes/sapphire.css';
+@import './src/themes/strawberry.css';
+@import './src/themes/tako.css';
+@import './src/themes/teal-turquoise.css';
+@import './src/themes/tidal-wave.css';
+@import './src/themes/yin-yang.css';
+@import './src/themes/yotsuba.css';
 
 /* Text 3 of the design system (dates, counts, captions); every theme defines --subtle, including heroui's own
    light and dark, which uniwind checks too */

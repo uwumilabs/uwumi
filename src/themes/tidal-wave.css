@@ -1,0 +1,184 @@
+/* Tidal Wave: Aniyomi's TidalWaveColorScheme.kt. uwumi role ← Material role */
+@layer theme {
+  :root {
+    @variant tidal-wave-light {
+      /* Base */
+      /* background */
+      --background: #fdfbff;
+      /* onBackground */
+      --foreground: #001c3b;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #e8eff5;
+      /* onSurface */
+      --surface-foreground: #001c3b;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #e5ecf1;
+      /* onSurface */
+      --surface-secondary-foreground: #001c3b;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #e2e8ec;
+      /* onSurface */
+      --surface-tertiary-foreground: #001c3b;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #edf4fa;
+      /* onSurface */
+      --overlay-foreground: #001c3b;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #40484c;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #82878b;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #9ae1ff;
+      /* onSecondaryContainer */
+      --default-foreground: #001f28;
+
+      /* surfaceVariant (segmented controls) */
+      --segment: #e8eff5;
+      /* onSurface */
+      --segment-foreground: #001c3b;
+
+      /* primary */
+      --accent: #006780;
+      /* onPrimary */
+      --accent-foreground: #ffffff;
+
+      /* Status */
+      /* The default theme's tertiary: TidalWave's is too faint on its background for a success mark */
+      --success: #006e1b;
+      /* The default theme's onTertiary */
+      --success-foreground: #ffffff;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #7d5700;
+      --warning-foreground: #ffffff;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #b3261e;
+      /* onError (unset: Material 3 baseline) */
+      --danger-foreground: #ffffff;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #f5faff;
+      /* onSurface */
+      --field-foreground: #001c3b;
+      /* onSurfaceVariant */
+      --field-placeholder: #40484c;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #cac4d0;
+
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #cac4d0;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #cac4d0;
+      /* primary */
+      --link: #006780;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    @variant tidal-wave-dark {
+      /* Base */
+      /* background */
+      --background: #001c3b;
+      /* onBackground */
+      --foreground: #d5e3ff;
+
+      /* surfaceContainer: nav bar, cards */
+      --surface: #082b4b;
+      /* onSurface */
+      --surface-foreground: #d5e3ff;
+
+      /* surfaceContainerLow */
+      --surface-secondary: #072947;
+      /* onSurface */
+      --surface-secondary-foreground: #d5e3ff;
+
+      /* surfaceContainerLowest */
+      --surface-tertiary: #072642;
+      /* onSurface */
+      --surface-tertiary-foreground: #d5e3ff;
+
+      /* surfaceContainerHigh: dialogs, menus */
+      --overlay: #093257;
+      /* onSurface */
+      --overlay-foreground: #d5e3ff;
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      --backdrop: rgba(0, 0, 0, 0.32);
+
+      /* onSurfaceVariant */
+      --muted: #bfc8cc;
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      --subtle: #7c8c99;
+
+      /* secondaryContainer (the nav bar pill) */
+      --default: #004d61;
+      /* onSecondaryContainer */
+      --default-foreground: #b8eaff;
+
+      /* surfaceContainerHigh (segmented controls), as overlay */
+      --segment: #093257;
+      /* onSurface */
+      --segment-foreground: #d5e3ff;
+
+      /* primary */
+      --accent: #5ed4fc;
+      /* onPrimary */
+      --accent-foreground: #003544;
+
+      /* Status */
+      /* tertiary (the Downloaded badge) */
+      --success: #92f7bc;
+      /* onTertiary */
+      --success-foreground: #001c3b;
+
+      /* No Aniyomi role: Material 3 amber */
+      --warning: #efb000;
+      --warning-foreground: #422f00;
+
+      /* error (unset: Material 3 baseline) */
+      --danger: #f2b8b5;
+      /* onError (unset: Material 3 baseline) */
+      --danger-foreground: #601410;
+
+      /* Fields */
+      /* surfaceContainerHighest */
+      --field-background: #0a3861;
+      /* onSurface */
+      --field-foreground: #d5e3ff;
+      /* onSurfaceVariant */
+      --field-placeholder: #bfc8cc;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --field-border: #49454f;
+
+      /* Lines and links */
+      /* outlineVariant (unset: Material 3 baseline) */
+      --border: #49454f;
+      /* outlineVariant (unset: Material 3 baseline) */
+      --separator: #49454f;
+      /* primary */
+      --link: #5ed4fc;
+      --focus: var(--accent);
+      /* Shadows */
+      /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
+      --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+      /* Overlay shadow */
+      --overlay-shadow: 0 4px 16px 0 rgba(24, 24, 27, 0.08), 0 8px 24px 0 rgba(24, 24, 27, 0.09);
+      --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+    }
+  }
+}

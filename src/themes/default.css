@@ -1,89 +1,88 @@
+/* Default: Aniyomi's TachiyomiColorScheme.kt. uwumi role ← Material role */
 @layer theme {
   :root {
     @variant default-light {
-      /* Theme-Specific Base Colors */
-      /* Android: background */
+      /* Base */
+      /* background */
       --background: #fefbff;
-      /* Android: onBackground */
+      /* onBackground */
       --foreground: #1b1b1f;
 
-      /* Android: surfaceContainer (Nav bar/Cards) */
+      /* surfaceContainer: nav bar, cards */
       --surface: #f3edf7;
-      /* Android: onSurface */
+      /* onSurface */
       --surface-foreground: #1b1b1f;
 
-      /* Android: surfaceContainerLow */
+      /* surfaceContainerLow */
       --surface-secondary: #f7f2fa;
-      /* Android: onSurface */
+      /* onSurface */
       --surface-secondary-foreground: #1b1b1f;
 
-      /* Android: surfaceContainerLowest */
+      /* surfaceContainerLowest */
       --surface-tertiary: #f5f1f8;
-      /* Android: onSurface */
+      /* onSurface */
       --surface-tertiary-foreground: #1b1b1f;
 
-      /* Android: surfaceContainerHigh (Dialogs) */
+      /* surfaceContainerHigh: dialogs, menus */
       --overlay: #fcf7ff;
-      /* Android: onSurface */
+      /* onSurface */
       --overlay-foreground: #1b1b1f;
-      /* Android: scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
       --backdrop: rgba(0, 0, 0, 0.32);
 
-      /* Android: onSurfaceVariant */
+      /* onSurfaceVariant */
       --muted: #44464f;
-      /* Text 3 (design system): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
       --subtle: #85858d;
 
-      /* Android: secondaryContainer */
+      /* secondaryContainer (the nav bar pill) */
       --default: #d9e2ff;
-      /* Android: onSecondaryContainer */
+      /* onSecondaryContainer */
       --default-foreground: #001945;
 
-      /* Align with surfaceVariant for cards/segments */
+      /* surfaceContainer (segmented controls) */
       --segment: #f3edf7;
-      /* Text on segment */
+      /* onSurface */
       --segment-foreground: #1b1b1f;
 
-      /* Android: primary */
+      /* primary */
       --accent: #0058ca;
-      /* Android: onPrimary */
+      /* onPrimary */
       --accent-foreground: #ffffff;
 
-      /* Status Colors */
-      /* Android: tertiary (Downloaded badge) */
+      /* Status */
+      /* tertiary (the Downloaded badge) */
       --success: #006e1b;
-      /* Android: onTertiary */
+      /* onTertiary */
       --success-foreground: #ffffff;
 
-      /* Generated (Missing in input) */
+      /* No Aniyomi role: Material 3 amber */
       --warning: #7d5700;
-      /* Generated */
       --warning-foreground: #ffffff;
 
-      /* Android: error */
+      /* error */
       --danger: #ba1a1a;
-      /* Android: onError */
+      /* onError */
       --danger-foreground: #ffffff;
 
-      /* Form Field Base Colors */
-      /* Android: surfaceContainerHighest */
+      /* Fields */
+      /* surfaceContainerHighest */
       --field-background: #fcf7ff;
-      /* Android: onSurface */
+      /* onSurface */
       --field-foreground: #1b1b1f;
-      /* Android: onSurfaceVariant */
+      /* onSurfaceVariant */
       --field-placeholder: #44464f;
-      /* Android: outline */
-      --field-border: #757780;
+      /* outlineVariant */
+      --field-border: #c5c6d0;
 
-      /* Miscellaneous Colors */
-      /* Android: outline */
-      --border: #757780;
-      /* Android: outlineVariant (from default.css) */
+      /* Lines and links */
+      /* outlineVariant */
+      --border: #c5c6d0;
+      /* outlineVariant */
       --separator: #c5c6d0;
-      /* Android: primary */
+      /* primary */
       --link: #0058ca;
       --focus: var(--accent);
-
       /* Shadows */
       /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
       --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
@@ -93,89 +92,87 @@
     }
 
     @variant default-dark {
-      /* Theme-Specific Base Colors */
-      /* Android: background */
+      /* Base */
+      /* background */
       --background: #1b1b1f;
-      /* Android: onBackground */
+      /* onBackground, the redesign's System board; Aniyomi #e3e2e6 */
       --foreground: #e9e8ee;
 
-      /* Android: surfaceContainer */
+      /* surfaceContainer: nav bar, cards; the redesign's System board; Aniyomi #211f26 */
       --surface: #1c1b21;
-      /* Android: onSurface */
+      /* onSurface, the redesign's System board; Aniyomi #e3e2e6 */
       --surface-foreground: #e9e8ee;
 
-      /* Android: surfaceContainerLow */
+      /* surfaceContainerLow */
       --surface-secondary: #1e1c22;
-      /* Android: onSurface */
+      /* onSurface */
       --surface-secondary-foreground: #e9e8ee;
 
-      /* Android: surfaceContainerLowest */
+      /* surfaceContainerLowest, the redesign's System board; Aniyomi #1a181d */
       --surface-tertiary: #121115;
-      /* Android: onSurface */
+      /* onSurface */
       --surface-tertiary-foreground: #e9e8ee;
 
-      /* Android: surfaceContainerHigh */
+      /* surfaceContainerHigh: dialogs, menus; the redesign's System board; Aniyomi #292730 */
       --overlay: #27262d;
-      /* Android: onSurface */
+      /* onSurface */
       --overlay-foreground: #e9e8ee;
-      /* Android: scrim, which Material 3 dims to 32% behind sheets and dialogs */
+      /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
       --backdrop: rgba(0, 0, 0, 0.32);
 
-      /* Android: onSurfaceVariant */
+      /* onSurfaceVariant, the redesign's System board; Aniyomi #c5c6d0 */
       --muted: #b4b3bf;
-      /* Text 3 (design system): dates, counts, captions */
+      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
       --subtle: #8a8995;
 
-      /* Android: secondaryContainer */
+      /* secondaryContainer (the nav bar pill) */
       --default: #00429b;
-      /* Android: onSecondaryContainer */
+      /* onSecondaryContainer */
       --default-foreground: #d9e2ff;
 
-      /* Android: primary */
-      --accent: #b0c6ff;
-      /* Android: onPrimary */
-      --accent-foreground: #002d6e;
-
-      /* Align with surfaceContainerHigh for segments */
+      /* surfaceContainerHigh (segmented controls), as overlay */
       --segment: #27262d;
-      /* Text on segment */
+      /* onSurface */
       --segment-foreground: #e9e8ee;
 
-      /* Status Colors */
-      /* Android: tertiary (Downloaded badge) */
+      /* primary */
+      --accent: #b0c6ff;
+      /* onPrimary */
+      --accent-foreground: #002d6e;
+
+      /* Status */
+      /* tertiary (the Downloaded badge) */
       --success: #7adc77;
-      /* Android: onTertiary */
+      /* onTertiary */
       --success-foreground: #003909;
 
-      /* Generated (Missing in input) */
+      /* No Aniyomi role: Material 3 amber */
       --warning: #efb000;
-      /* Generated */
       --warning-foreground: #422f00;
 
-      /* Android: error */
+      /* error */
       --danger: #ffb4ab;
-      /* Android: onError */
+      /* onError */
       --danger-foreground: #690005;
 
-      /* Form Field Base Colors */
-      /* Android: surfaceContainerHighest */
+      /* Fields */
+      /* surfaceContainerHighest */
       --field-background: #302e38;
-      /* Android: onSurface */
+      /* onSurface */
       --field-foreground: #e9e8ee;
-      /* Android: onSurfaceVariant */
+      /* onSurfaceVariant */
       --field-placeholder: #b4b3bf;
-      /* Android: outlineVariant (from default.css) */
+      /* outlineVariant */
       --field-border: #44464f;
 
-      /* Miscellaneous Colors */
-      /* Android: outlineVariant (from default.css) */
+      /* Lines and links */
+      /* outlineVariant */
       --border: #44464f;
-      /* Android: outlineVariant (from default.css) */
+      /* outlineVariant, the redesign's System board; Aniyomi #44464f: a quieter divider */
       --separator: #2c2b33;
-      /* Android: primary */
+      /* primary */
       --link: #b0c6ff;
       --focus: var(--accent);
-
       /* Shadows */
       /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */
       --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
