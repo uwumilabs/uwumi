@@ -1,7 +1,7 @@
 import React, { ReactNode, forwardRef, useContext } from 'react';
 import { View, ViewProps, Text, StyleProp, ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { useScreenTopInset } from '@/hooks/useScreenTopInset';
 import { StatusBar } from 'expo-status-bar';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { cn, PressableFeedback, PressableFeedbackProps } from './heroui';
@@ -94,7 +94,7 @@ export function ThemedView({
   ...props
 }: ThemedViewProps) {
   const currentTheme = useCurrentTheme();
-  const insets = useSafeAreaInsets();
+  const topInset = useScreenTopInset();
   // A native stack header already covers the status bar
   const headerShown = useContext(HeaderShownContext);
 
@@ -103,7 +103,7 @@ export function ThemedView({
       <View
         style={[
           {
-            paddingTop: useSafeArea || headerShown ? 0 : insets.top,
+            paddingTop: useSafeArea || headerShown ? 0 : topInset,
             backgroundColor: currentTheme.screenBackground,
           },
           style,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshControl, ScrollView, Share, Text } from 'react-native';
+import { ScrollView, Share, Text } from 'react-native';
 import * as Application from 'expo-application';
 import { reloadApp } from 'react-native-nitro-ota';
 import { Chip } from '@/components/ui/heroui';
@@ -13,6 +13,7 @@ import { pendingOtaVersion, runningOtaVersion, useCanRestartForUpdate } from '@/
 import { useOtaUpdateStore } from '@/features/updates/stores/useOtaUpdateStore';
 import { EXTERNAL_LINKS, DASH_HOST } from '@/constants/config';
 import { openBrowser } from '@/lib/share';
+import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
 
 const COMMUNITY_LINKS: { label: string; description: string; icon: IoniconProps['name']; url: string }[] = [
   {
@@ -55,7 +56,7 @@ const About = () => {
       <ScrollView
         contentContainerClassName="gap-6 px-4 pb-24 pt-4"
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={() => void checkForUpdates()} />}>
+        refreshControl={<ThemedRefreshControl refreshing={isLoading} onRefresh={() => void checkForUpdates()} />}>
         <HUYStack className="items-center gap-3">
           <Image
             source={require('../../../assets/images/icon.png')}

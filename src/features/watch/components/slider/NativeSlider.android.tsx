@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { Host, Slider as ComposeSlider } from '@expo/ui/jetpack-compose';
 import { testID as testTag } from '@expo/ui/jetpack-compose/modifiers';
 import type { NativeSliderProps } from './NativeSlider';
+import { useMaterialHost } from '@/components/native/materialHost';
 
 export const NativeSlider = ({
   value,
@@ -15,9 +16,10 @@ export const NativeSlider = ({
   onSlidingEnd,
 }: NativeSliderProps) => {
   const isSliding = useRef(false);
+  const materialHost = useMaterialHost();
 
   return (
-    <Host matchContents={{ vertical: true }} style={{ width }}>
+    <Host {...materialHost} matchContents={{ vertical: true }} style={{ width }}>
       <ComposeSlider
         value={value}
         min={min}

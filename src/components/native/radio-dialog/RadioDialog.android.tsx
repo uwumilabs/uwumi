@@ -11,6 +11,7 @@ import {
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { ChoiceDialog, type ChoiceDialogProps } from '@/components/ui/ChoiceDialog';
 import { isTV } from '@/utils/tv';
+import { useMaterialHost } from '@/components/native/materialHost';
 
 /**
  * Material's single-choice dialog: radio rows that apply on tap, and Cancel. TV keeps the app's dialog, as Compose
@@ -21,11 +22,12 @@ export const RadioDialog = <T,>(props: ChoiceDialogProps<T>) =>
 
 const ComposeRadioDialog = <T,>({ open, onOpenChange, title, options, value, onChange }: ChoiceDialogProps<T>) => {
   const theme = useCurrentTheme();
+  const materialHost = useMaterialHost();
   if (!open) return null;
   const close = () => onOpenChange(false);
 
   return (
-    <Host matchContents style={{ position: 'absolute', zIndex: 9999 }}>
+    <Host {...materialHost} matchContents style={{ position: 'absolute', zIndex: 9999 }}>
       <AlertDialog
         onDismissRequest={close}
         colors={{

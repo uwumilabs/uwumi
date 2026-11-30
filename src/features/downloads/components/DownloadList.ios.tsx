@@ -34,6 +34,7 @@ import {
   scrollContentBackground,
   shapes,
   strokeBorder,
+  tint as tintModifier,
 } from '@expo/ui/swift-ui/modifiers';
 import { EpisodeThumbnail } from '@/components/media/EpisodeThumbnail';
 import type { MenuAction } from '@/components/native/context-menu/MenuDialog';
@@ -47,7 +48,9 @@ import { infoHref } from '@/utils/routes';
 import { DownloadsEmpty } from './DownloadsEmpty';
 import { GROUP, ROW, type DownloadListProps } from './shared';
 
-const menuButtons = (actions: MenuAction[]) =>
+// Swipe buttons take a fill (`tint`, the theme's): their label is always white, so a destructive one keeps the
+// system red, which the theme's pale dark-mode danger would leave unreadable. Menu items stay UIKit's own
+const menuButtons = (actions: MenuAction[], tint?: string) =>
   actions.map((action) => (
     <Button
       key={action.label}
@@ -55,6 +58,7 @@ const menuButtons = (actions: MenuAction[]) =>
       systemImage={MENU_ICONS[action.icon].ios}
       role={action.destructive ? 'destructive' : undefined}
       onPress={action.onPress}
+      modifiers={tint && !action.destructive ? [tintModifier(tint)] : undefined}
     />
   ));
 
@@ -159,7 +163,7 @@ const Item = ({ id }: { id: string }) => {
         <ContextMenu.Trigger>{content}</ContextMenu.Trigger>
       </ContextMenu>
       <SwipeActions.Actions edge="trailing" allowsFullSwipe={false}>
-        {menuButtons(row.actions.filter(({ icon }) => icon !== 'play').reverse())}
+        {menuButtons(row.actions.filter(({ icon }) => icon !== 'play').reverse(), theme.default)}
       </SwipeActions.Actions>
     </SwipeActions>
   );

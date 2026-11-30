@@ -5,10 +5,19 @@ import * as IntentLauncher from 'expo-intent-launcher';
 import { File as FsFile } from 'expo-file-system';
 import { Image as ExpoImage } from 'expo-image';
 import { infoShareLink } from '@/utils/routes';
+import { currentTheme } from '@/hooks/useCurrentTheme';
 import { CACHE_DIR, ensureDirectory, fileUri } from './files';
 
-// In the app's own task: Android's default opens a second uwumi card in recents
-export const openBrowser = (url: string) => openBrowserAsync(url, { createTask: false });
+// In the app's own task: Android's default opens a second uwumi card in recents. Its bars take the app's colours
+export const openBrowser = (url: string) => {
+  const theme = currentTheme();
+  return openBrowserAsync(url, {
+    createTask: false,
+    toolbarColor: theme.barBackground,
+    secondaryToolbarColor: theme.barBackground,
+    controlsColor: theme.accent,
+  });
+};
 
 const FLAG_GRANT_READ_URI_PERMISSION = 1;
 

@@ -23,6 +23,7 @@ import {
   foregroundStyle,
   frame,
   padding,
+  presentationBackground,
   shapes,
   tint,
   accessibilityAddTraits,
@@ -41,10 +42,6 @@ import { HostedIcon, INSET, listItems } from '@/components/native/card/card';
 import { HostedIconButton } from '@/components/native/card/HostedIconButton';
 import { NativeCard } from '@/components/native/card/NativeCard';
 import { createTrailing, FlatListContext, type ListItemProps, type ListProps } from './shared';
-
-// UIKit's systemRed, which the system's own badges use
-const IOS_RED = '#ff3b30';
-const IOS_RED_DARK = '#ff453a';
 
 const Trailing = createTrailing({
   spinner: (color) => <ProgressView modifiers={[controlSize('small'), tint(color)]} />,
@@ -67,6 +64,7 @@ const Item = ({
   toggle,
   choice,
   selected,
+  chevron = true,
   testID,
 }: ListItemProps) => {
   const theme = useCurrentTheme();
@@ -74,7 +72,9 @@ const Item = ({
   const pressable = !!onPress && !disabled && !toggle && !choice;
   const chosen = choice ? choice.options.findIndex((option) => option.value === choice.value) : -1;
   const pick = selected !== undefined;
-  const opens = !!onPress && !action && !flat && !pick;
+  const opens = !!onPress && chevron && !flat && !pick;
+  // A row with its own button keeps the chevron after the button, as UIKit's detail disclosure does
+  const besideButton = !!action || !!info;
   const id = (suffix = '') => [
     ...(testID ? [accessibilityIdentifier(testID + suffix)] : []),
     ...(selected && !suffix ? [accessibilityAddTraits(['isSelected'])] : []),
@@ -113,25 +113,32 @@ const Item = ({
       ) : (
         <HStack spacing={8}>
           {badge ? (
-            // SwiftUI's own `badge` draws only in List rows and tab bars, so this is iOS Settings' badge: system red,
-            // white, a circle that widens into a capsule
+            // SwiftUI's own `badge` draws only in List rows and tab bars: iOS Settings' badge shape in the theme's
+            // danger colours, a circle that widens into a capsule
             <Text
               modifiers={[
                 font({ size: 16 }),
-                foregroundStyle('#ffffff'),
+                foregroundStyle(theme.dangerForeground),
                 padding({ horizontal: 7 }),
                 frame({ minWidth: 24, minHeight: 24 }),
-                background(theme.isDark ? IOS_RED_DARK : IOS_RED, shapes.capsule()),
+                background(theme.danger, shapes.capsule()),
+                // Drawn over the row's padding rather than making the row taller than its neighbours
+                padding({ vertical: -2 }),
               ]}>
               {badge}
             </Text>
           ) : null}
-          <Trailing text={trailing} trailingLoading={trailingLoading} trailingTone={trailingTone} chevron={opens} />
+          <Trailing
+            text={trailing}
+            trailingLoading={trailingLoading}
+            trailingTone={trailingTone}
+            chevron={opens && !besideButton}
+          />
           {selected && !trailingLoading ? (
             <Image systemName="checkmark" size={15} color={theme.accent} modifiers={[accessibilityHidden(true)]} />
           ) : null}
           {/* iOS Settings shows a row's value and, when it opens a screen, the chevron after it ("Default ›") */}
-          {trailing && !trailingLoading && opens ? (
+          {trailing && !trailingLoading && opens && !besideButton ? (
             <Image systemName="chevron.right" size={14} color={theme.muted} />
           ) : null}
         </HStack>
@@ -176,6 +183,11 @@ const Item = ({
       ) : info ? (
         <InfoButton {...info} />
       ) : null}
+      {opens && !disabled ? (
+        <Button onPress={onPress} modifiers={[buttonStyle('plain'), padding({ leading: 6 })]}>
+          <Image systemName="chevron.right" size={14} color={theme.muted} />
+        </Button>
+      ) : null}
     </HStack>
   );
 };
@@ -192,7 +204,10 @@ const InfoButton = ({ title, text }: NonNullable<ListItemProps['info']>) => {
         </Button>
       </Popover.Trigger>
       <Popover.Content>
-        <VStack alignment="leading" spacing={6} modifiers={[padding({ all: 16 }), frame({ width: 300 })]}>
+        <VStack
+          alignment="leading"
+          spacing={6}
+          modifiers={[padding({ all: 16 }), frame({ width: 300 }), presentationBackground(theme.overlay)]}>
           <Text modifiers={[font({ size: 16, weight: 'semibold' }), foregroundStyle(theme.foreground)]}>{title}</Text>
           <Text
             modifiers={[

@@ -15,6 +15,7 @@ import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useOtaUpdates } from '@/features/updates/hooks/useOtaUpdates';
 import { useEpisodeAlertTaps } from '@/features/favorites/episodeAlerts';
 import { useNativeHeaderOptions } from '@/hooks/useNativeHeaderOptions';
+import { TopBannerContext } from '@/hooks/useScreenTopInset';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { Platform, Text, View } from 'react-native';
 import { ensureNotificationPermission } from '@/lib/notifications';
@@ -61,7 +62,9 @@ const IncognitoFrame = ({ children }: { children: (bannerShown: boolean) => Reac
           </Text>
         </Animated.View>
       )}
-      <SafeAreaInsetsContext.Provider value={childInsets}>{children(shown)}</SafeAreaInsetsContext.Provider>
+      <TopBannerContext.Provider value={shown}>
+        <SafeAreaInsetsContext.Provider value={childInsets}>{children(shown)}</SafeAreaInsetsContext.Provider>
+      </TopBannerContext.Provider>
     </View>
   );
 };

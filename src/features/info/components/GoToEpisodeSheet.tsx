@@ -99,6 +99,8 @@ export const GoToEpisodeSheet = ({ open, onOpenChange, episodes, ranges, upNext,
               autoCorrect={false}
               placeholder={upNext ? String(episodeNumber(upNext) ?? '') : '1'}
               placeholderTextColor={theme.subtle}
+              selectionColor={theme.accent}
+              cursorColor={theme.accent}
               className="h-[52px] min-w-0 flex-1 rounded-xl border-2 border-accent bg-segment px-3.5 text-[22px] font-bold text-foreground"
             />
             <Button

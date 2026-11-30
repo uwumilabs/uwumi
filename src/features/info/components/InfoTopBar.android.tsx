@@ -36,6 +36,7 @@ import { useSelectionActions } from '@/features/info/hooks/useSelectionActions';
 import { useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import type { InfoTopBarProps } from './InfoTopBar';
+import { useMaterialHost } from '@/components/native/materialHost';
 
 // Material 3's small top app bar, below the status bar
 const BAR_HEIGHT = 64;
@@ -120,10 +121,11 @@ const useFadeWhen = (isPast: () => boolean) => {
 /** While episodes are selected: Material's floating toolbar of what to do with them, over the list's bottom */
 const SelectionToolbar = ({ actions }: { actions: ReturnType<typeof useSelectionActions> }) => {
   const theme = useCurrentTheme();
+  const materialHost = useMaterialHost();
   const { bottom } = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={[styles.toolbar, { bottom: bottom + 16 }]}>
-      <Host matchContents>
+      <Host {...materialHost} matchContents>
         <HorizontalFloatingToolbar
           colors={{ toolbarContainerColor: theme.surface, toolbarContentColor: theme.foreground }}>
           <BarButton icon="check" label="Mark watched" testID="selection-watched" onPress={actions.watched} />
@@ -151,6 +153,7 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
   const { top } = useSafeAreaInsets();
   const height = top + BAR_HEIGHT;
   const theme = useCurrentTheme();
+  const materialHost = useMaterialHost();
   const { title } = useShownTitle();
   const { share, favorite } = useInfoActions();
   const selecting = useIsSelecting();
@@ -200,7 +203,7 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
         <Animated.View
           style={[StyleSheet.absoluteFill, { backgroundColor: theme.barBackground }, selecting ? undefined : fillStyle]}
         />
-        <Host style={StyleSheet.absoluteFill}>
+        <Host {...materialHost} style={StyleSheet.absoluteFill}>
           <TopAppBar windowInsets={{ top }} colors={{ containerColor: 'transparent' }}>
             <TopAppBar.NavigationIcon>
               {selecting ? (

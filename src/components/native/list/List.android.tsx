@@ -28,6 +28,7 @@ import { HostedIcon, listItems } from '@/components/native/card/card';
 import { HostedIconButton } from '@/components/native/card/HostedIconButton';
 import { NativeCard } from '@/components/native/card/NativeCard';
 import { createTrailing, FlatListContext, type ListItemProps, type ListProps } from './shared';
+import { useMaterialHost } from '@/components/native/materialHost';
 
 const Trailing = createTrailing({
   spinner: (color) => <CircularProgressIndicator color={color} modifiers={[size(18, 18)]} />,
@@ -54,6 +55,7 @@ const Item = ({
   info,
   toggle,
   selected,
+  chevron: opens = true,
   testID,
 }: ListItemProps) => {
   const theme = useCurrentTheme();
@@ -61,7 +63,7 @@ const Item = ({
   const pressable = !!onPress && !disabled;
   // Aniyomi's flat rows go without one
   const pick = selected !== undefined;
-  const chevron = !!onPress && !action && !toggle && !flat && !pick;
+  const chevron = !!onPress && opens && !toggle && !flat && !pick;
   const hasTrailing = !!trailingLoading || !!trailing || !!badge || chevron || !!toggle || !!selected;
   const press = toggle
     ? [toggleable(toggle.value, () => toggle.onValueChange(!toggle.value), { role: 'switch', enabled: !disabled })]
@@ -168,12 +170,13 @@ const InfoButton = ({ title, text }: NonNullable<ListItemProps['info']>) => {
 };
 
 const ListRoot = ({ children, variant = 'card' }: ListProps) => {
+  const materialHost = useMaterialHost();
   const items = listItems(children);
   if (items.length === 0) return null;
 
   if (variant === 'flat') {
     return (
-      <Host matchContents={{ vertical: true }} style={{ width: '100%' }}>
+      <Host {...materialHost} matchContents={{ vertical: true }} style={{ width: '100%' }}>
         <FlatListContext.Provider value>
           <Column modifiers={[fillMaxWidth()]}>{items}</Column>
         </FlatListContext.Provider>

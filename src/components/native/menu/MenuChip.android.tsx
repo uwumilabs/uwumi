@@ -5,6 +5,7 @@ import { testID as testTag } from '@expo/ui/jetpack-compose/modifiers';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { isTV } from '@/utils/tv';
 import { chipLabel, MenuChipDialog, type MenuChipProps } from './MenuChipDialog';
+import { useMaterialHost } from '@/components/native/materialHost';
 
 export type { MenuChipProps } from './MenuChipDialog';
 
@@ -14,6 +15,7 @@ export const MenuChip = <T,>(props: MenuChipProps<T>) =>
 
 const ComposeMenuChip = <T,>({ options, value, onChange, look = 'chip', testID }: MenuChipProps<T>) => {
   const theme = useCurrentTheme();
+  const materialHost = useMaterialHost();
   const [open, setOpen] = useState(false);
   const openMenu = () => {
     // The popup takes the window's focus, and closing it would hand it back to a text field with its keyboard
@@ -21,7 +23,7 @@ const ComposeMenuChip = <T,>({ options, value, onChange, look = 'chip', testID }
     setOpen(true);
   };
   return (
-    <Host matchContents>
+    <Host {...materialHost} matchContents>
       <DropdownMenu expanded={open} onDismissRequest={() => setOpen(false)} color={theme.overlay}>
         <DropdownMenu.Trigger>
           {look === 'link' ? (

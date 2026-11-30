@@ -15,12 +15,14 @@ import { isTV } from '@/utils/tv';
 import { DownloadList } from './DownloadList';
 import { DownloadListTV } from './DownloadListTV';
 import { StorageBar } from './StorageBar';
+import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 
 const plural = (n: number) => `${n} download${n === 1 ? '' : 's'}`;
 
 /** Downloads by show, with the device's space; Clear completed and Clear all sit in the header's ⋯ menu */
 export const DownloadsScreen = () => {
   const router = useRouter();
+  const theme = useCurrentTheme();
   const { toast } = useToast();
   const isInitialized = useDownloadStore((state) => state.isInitialized);
   const groups = useDownloadGroups();
@@ -75,7 +77,7 @@ export const DownloadsScreen = () => {
     return (
       <ThemedView testID="downloads-screen">
         <View testID="downloads-loading" className="flex-1 items-center justify-center gap-4">
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={theme.muted} />
           <Text className="text-base text-muted">Getting your downloads…</Text>
         </View>
       </ThemedView>

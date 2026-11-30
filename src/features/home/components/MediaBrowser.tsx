@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { searchHref } from '@/utils/routes';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { SearchField } from '@/components/ui/heroui';
@@ -26,6 +26,7 @@ import { HomeHero } from './HomeHero';
 import { useHomeHeroStore } from '@/features/home/stores/useHomeHeroStore';
 import { PerfProfiler } from '@/perf/perfHarness';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
+import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
 
 interface MediaBrowserProps {
   mediaType: MediaType;
@@ -88,7 +89,7 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
       contentContainerClassName="gap-6 pb-32"
       showsVerticalScrollIndicator={false}
       {...tvFocusScrollProps(16)}
-      refreshControl={isTV ? undefined : <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+      refreshControl={isTV ? undefined : <ThemedRefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
       {/* Looks like the search field but only opens the search screen, so the keyboard never opens here */}
       <View scrollSnapAlign={TV_SNAP_CENTER}>
         <OfflineBanner />

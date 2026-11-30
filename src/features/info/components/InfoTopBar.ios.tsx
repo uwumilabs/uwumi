@@ -25,29 +25,41 @@ const SelectionHeader = () => {
         }}
       />
       <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon="xmark" accessibilityLabel="End selection" onPress={actions.clear} />
+        <Stack.Toolbar.Button
+          tintColor={theme.foreground}
+          icon="xmark"
+          accessibilityLabel="End selection"
+          onPress={actions.clear}
+        />
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button onPress={actions.selectAll}>Select all</Stack.Toolbar.Button>
+        <Stack.Toolbar.Button tintColor={theme.foreground} onPress={actions.selectAll}>
+          Select all
+        </Stack.Toolbar.Button>
       </Stack.Toolbar>
+      {/* The bottom toolbar doesn't take headerTintColor: unset, its items are the window's system blue */}
       <Stack.Toolbar>
-        <Stack.Toolbar.Button icon="checkmark" onPress={actions.watched}>
+        <Stack.Toolbar.Button tintColor={theme.foreground} icon="checkmark" onPress={actions.watched}>
           Mark watched
         </Stack.Toolbar.Button>
         <Stack.Toolbar.Spacer />
-        <Stack.Toolbar.Button icon="circle.slash" onPress={actions.unwatched}>
+        <Stack.Toolbar.Button tintColor={theme.foreground} icon="circle.slash" onPress={actions.unwatched}>
           Mark unwatched
         </Stack.Toolbar.Button>
         <Stack.Toolbar.Spacer />
-        <Stack.Toolbar.Button icon="checkmark.circle" onPress={actions.upToHere}>
+        <Stack.Toolbar.Button tintColor={theme.foreground} icon="checkmark.circle" onPress={actions.upToHere}>
           Mark watched up to here
         </Stack.Toolbar.Button>
         <Stack.Toolbar.Spacer />
-        <Stack.Toolbar.Button icon="arrow.down.circle" onPress={actions.download}>
+        <Stack.Toolbar.Button tintColor={theme.foreground} icon="arrow.down.circle" onPress={actions.download}>
           Download
         </Stack.Toolbar.Button>
         <Stack.Toolbar.Spacer />
-        <Stack.Toolbar.Button icon="ellipsis.circle" disabled={!actions.more} onPress={actions.more}>
+        <Stack.Toolbar.Button
+          tintColor={theme.foreground}
+          icon="ellipsis.circle"
+          disabled={!actions.more}
+          onPress={actions.more}>
           More
         </Stack.Toolbar.Button>
       </Stack.Toolbar>

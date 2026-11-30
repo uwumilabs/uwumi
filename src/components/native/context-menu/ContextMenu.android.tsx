@@ -8,6 +8,7 @@ import { isTV } from '@/utils/tv';
 import { MenuDialog, type ContextMenuProps } from './MenuDialog';
 import { ComposeMenuItems } from './ComposeMenuItems';
 import { useHoldSelect } from './useHoldSelect';
+import { useMaterialHost } from '@/components/native/materialHost';
 
 export type { CardPressProps, MenuAction } from './MenuDialog';
 
@@ -17,6 +18,7 @@ export type { CardPressProps, MenuAction } from './MenuDialog';
  * faint ripple.
  */
 export const ContextMenu = ({ href, actions, title, testID, children }: ContextMenuProps) => {
+  const materialHost = useMaterialHost();
   const theme = useCurrentTheme();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -53,7 +55,7 @@ export const ContextMenu = ({ href, actions, title, testID, children }: ContextM
       })}
       {open && (
         // A zero-size anchor at the card's bottom-left corner: the menu drops from there, or rises when there's no room
-        <Host matchContents style={{ position: 'absolute', left: 0, bottom: 0 }}>
+        <Host {...materialHost} matchContents style={{ position: 'absolute', left: 0, bottom: 0 }}>
           <DropdownMenu expanded onDismissRequest={close} color={theme.overlay}>
             <DropdownMenu.Items>
               <ComposeMenuItems actions={actions} onClose={close} testID={testID} />

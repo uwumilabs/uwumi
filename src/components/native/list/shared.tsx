@@ -9,7 +9,7 @@ export interface ListItemProps {
   testID?: string;
   description?: string;
   icon?: IoniconProps['name'];
-  /** A count before the chevron, such as source updates: iOS Settings' red badge, Material's Badge on Android */
+  /** A count before the chevron, such as source updates, in the theme's danger colours: iOS Settings' badge shape, Material's Badge on Android */
   badge?: string;
   /** Value at the end of the row, drawn natively. Pressable rows show a chevron when it's left out. */
   trailing?: string;
@@ -18,6 +18,8 @@ export interface ListItemProps {
   /** `danger` colours `trailing` red, e.g. for an error; muted otherwise */
   trailingTone?: 'muted' | 'danger';
   onPress?: () => void;
+  /** Pressable rows show a chevron, as their tap opens something; false for a row whose tap acts in place */
+  chevron?: boolean;
   disabled?: boolean;
   /** A separate button at the end of the row, like "remove". On TV it is its own focus stop. */
   action?: { icon: IoniconProps['name']; label: string; onPress: () => void };

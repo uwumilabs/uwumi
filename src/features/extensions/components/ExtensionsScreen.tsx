@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { isCompatibleEntry, type ExtensionManifest } from 'react-native-consumet';
 import { List as NativeList } from '@/components/native/list/List';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,8 @@ import { updateAvailable, useExtensionStore } from '@/stores/useExtensionStore';
 import { useActiveProvider, useProviders, useProviderStore } from '@/stores/useProviderStore';
 import { isTV } from '@/utils/tv';
 import { ExtensionDetailSheet } from './ExtensionDetailSheet';
+import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
+import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 
 type ExtensionTab = 'anime' | 'manga' | 'movies';
 
@@ -60,6 +62,7 @@ const MangaSources = () => {
  */
 export const ExtensionsScreen = () => {
   const { toast } = useToast();
+  const theme = useCurrentTheme();
   const registry = useExtensionStore((state) => state.registry);
   const installed = useExtensionStore((state) => state.installed);
   const isLoading = useExtensionStore((state) => state.isLoading);
@@ -95,7 +98,7 @@ export const ExtensionsScreen = () => {
       <ThemedView testID="extensions-screen">
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator testID="extensions-loading" size="large" />
+            <ActivityIndicator testID="extensions-loading" size="large" color={theme.muted} />
           </View>
         ) : (
           <ListEmptyState
@@ -123,7 +126,10 @@ export const ExtensionsScreen = () => {
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
           isTV ? undefined : (
-            <RefreshControl refreshing={isLoading} onRefresh={() => useExtensionStore.getState().updateRegistry()} />
+            <ThemedRefreshControl
+              refreshing={isLoading}
+              onRefresh={() => useExtensionStore.getState().updateRegistry()}
+            />
           )
         }>
         <View className="px-4 pt-3">

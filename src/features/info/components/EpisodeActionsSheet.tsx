@@ -106,16 +106,19 @@ const ListState = ({
   title: string;
   subtitle?: string;
   severity?: 'default' | 'error';
-}) => (
-  <HUYStack className="items-center justify-center gap-1.5 px-4 py-6">
-    {loading ? <ActivityIndicator /> : null}
-    <Text
-      className={`text-center text-[15px] font-semibold ${severity === 'error' ? 'text-danger' : 'text-foreground'}`}>
-      {title}
-    </Text>
-    {subtitle ? <Text className="text-center text-[13px] text-muted">{subtitle}</Text> : null}
-  </HUYStack>
-);
+}) => {
+  const theme = useCurrentTheme();
+  return (
+    <HUYStack className="items-center justify-center gap-1.5 px-4 py-6">
+      {loading ? <ActivityIndicator color={theme.muted} /> : null}
+      <Text
+        className={`text-center text-[15px] font-semibold ${severity === 'error' ? 'text-danger' : 'text-foreground'}`}>
+        {title}
+      </Text>
+      {subtitle ? <Text className="text-center text-[13px] text-muted">{subtitle}</Text> : null}
+    </HUYStack>
+  );
+};
 
 const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
   ({ open, onOpenChange, episode, context, startAt }) => {

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Host, BasicAlertDialog, Column, RNHostView, Surface } from '@expo/ui/jetpack-compose';
 import { wrapContentWidth, wrapContentHeight, clip, Shapes } from '@expo/ui/jetpack-compose/modifiers';
 import type { DialogProps } from './Dialog';
+import { useMaterialHost } from '@/components/native/materialHost';
 
 export const Dialog: React.FC<DialogProps> = ({
   open,
@@ -11,12 +12,13 @@ export const Dialog: React.FC<DialogProps> = ({
   contentContainerProps,
   testID = 'native-dialog',
 }) => {
+  const materialHost = useMaterialHost();
   if (!open) return null;
 
   const handleDismiss = () => onOpenChange(false);
 
   return (
-    <Host matchContents style={{ position: 'absolute', zIndex: 9999 }}>
+    <Host {...materialHost} matchContents style={{ position: 'absolute', zIndex: 9999 }}>
       <BasicAlertDialog onDismissRequest={handleDismiss} properties={{ usePlatformDefaultWidth: false }}>
         <Surface
           tonalElevation={0}

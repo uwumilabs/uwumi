@@ -24,9 +24,9 @@
 
   <style name="UwumiCastDialog_default_dark" parent="Theme.MediaRouter">
     <item name="android:windowBackground">@drawable/cast_dialog_background</item>
-    <item name="android:colorBackground">#292730</item>
-    <item name="android:textColorPrimary">#E3E2E6</item>
-    <item name="android:textColorSecondary">#C5C6D0</item>
+    <item name="android:colorBackground">#27262D</item>
+    <item name="android:textColorPrimary">#E9E8EE</item>
+    <item name="android:textColorSecondary">#B4B3BF</item>
     <item name="android:textColorLink">#B0C6FF</item>
     <item name="android:colorAccent">#B0C6FF</item>
     <item name="android:colorControlActivated">#B0C6FF</item>

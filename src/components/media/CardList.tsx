@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { AnimatedImage } from '@/components/ui/Image';
 import { MediaFeedType, MediaType } from '@/constants/types';
 import { ISearch } from 'react-native-consumet';
-import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { isTV } from '@/utils/tv';
 import { InfiniteData } from '@tanstack/react-query';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -19,6 +19,8 @@ import { List } from '@/components/ui/List';
 import { Card, SkeletonGroup } from '@/components/ui/heroui';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
+import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
+import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 
 /** A poster card's height to its width; TV cards are taller */
 export const CARD_ASPECT = isTV ? 3.2 / 2 : 3 / 2;
@@ -177,6 +179,7 @@ const CardListView: React.FC<CardListProps> = ({
   emptyState,
   badges,
 }) => {
+  const theme = useCurrentTheme();
   const isSearch = mediaFeedType === 'search';
   const searchResult = useSearch<MediaItem>(mediaType, searchQuery, !staticData && isSearch);
   const feedResult = useMediaFeed<MediaItem>(mediaType, isSearch || !mediaFeedType ? 'trending' : mediaFeedType, {
@@ -252,7 +255,9 @@ const CardListView: React.FC<CardListProps> = ({
       numColumns={grid.numColumns}
       keyExtractor={(item, index) => (item.id != null ? cardKey(item) : `fallback-${index}`)}
       contentContainerStyle={{ paddingHorizontal: grid.horizontalPadding, paddingVertical: grid.verticalPadding }}
-      refreshControl={isTV ? undefined : <RefreshControl refreshing={!!isLoading} onRefresh={() => void refetch()} />}
+      refreshControl={
+        isTV ? undefined : <ThemedRefreshControl refreshing={!!isLoading} onRefresh={() => void refetch()} />
+      }
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       onEndReached={() => {
@@ -264,7 +269,7 @@ const CardListView: React.FC<CardListProps> = ({
       ListFooterComponent={
         hasNextPage ? (
           <HUXStack className="p-2 justify-center">
-            <ActivityIndicator size="small" />
+            <ActivityIndicator size="small" color={theme.muted} />
           </HUXStack>
         ) : (
           <View className="h-25" />

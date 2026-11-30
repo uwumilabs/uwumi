@@ -31,6 +31,7 @@ export const RecentSearches = ({ mediaType, onPick }: { mediaType: MediaType; on
             icon="time-outline"
             title={item}
             onPress={() => onPick(item)}
+            chevron={false}
             action={{
               icon: 'close',
               label: `Remove ${item} from recent searches`,
