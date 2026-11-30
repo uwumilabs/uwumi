@@ -1,84 +1,118 @@
-# Movies search → Breaking Bad info (a TV show, so it has the season select): episode list, Season 2, back to Season 1,
-# back to search, then remove the recent search that opening a result adds, and edge-swipe back to Movies
+# Movies search → Breaking Bad info (a TV show, so it has season chips): Season 1's episodes, the S2 chip → Season 2's
+# episodes, the S1 chip → Season 1 again, back to search, then remove the recent search that opening a result adds, and
+# Cancel back to Movies
+# Needs: a movie provider with Breaking Bad (VegaMovies on this simulator); "breaking bad" isn't a recent movie search.
 # Touches: network (TMDB + the movie provider), recent searches (one entry added by opening the result, then removed).
+# The season is session state and ends on Season 1. TV shows list their episodes with stills: "1 · Pilot".
 # The movies feed is one trending row, so a multi-season show is reached through search; Breaking Bad's TMDB entry is stable.
+# The chips name the season shown in full ("Season 1 · 7") and the others short ("S2 · 13").
+# iOS: recent searches are a NativeList (SwiftUI), outside the runner's tree: checked with raw await-ui-element and
+# removed at the newest row's describe frame.
+# argent's taps are sometimes dropped on this simulator (iOS 27.2; several per run while authoring, on any control). So
+# each tap whose effect can be read is repeated once under a `when:` if, once the screen is still, nothing changed. The
+# check after it still has to pass.
+version: 2
 steps:
   - run: ../_shared/start-ios.yaml
 
   - echo: Movies tab. Search breaking bad
   - tap: { id: tab-movies }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: movies-screen } }
+    steps:
+      - tap: { id: tab-movies }
   - await: { visible: { id: movies-screen } }
-  - await: { idle: true }
+  - await: { visible: { id: home-search } }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: home-search }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: search-screen } }
+    steps:
+      - tap: { id: home-search }
   - await: { visible: { id: search-screen } }
   - await: { visible: { id: search-input } }
-  - await: { idle: true }
+  - await: { idle: true, stableFor: 800 }
+  - tool: await-ui-element
+    args: { condition: hidden, selector: { text: Remove breaking bad from recent searches }, timeoutMs: 2000 }
   - type: { into: { id: search-input }, text: breaking bad, submit: false }
-  - await: { visible: { id: search-list }, timeout: 15000 }
-  - await: { visible: { id: media-card, text: { matches: '^Breaking Bad$' } }, timeout: 20000 }
+  - await: { visible: { id: search-result, text: 'Breaking Bad, TV · 2008' }, timeout: 20000 }
   - await: { idle: true }
 
-  - echo: Open the show
-  - tap: { id: media-card, text: { matches: '^Breaking Bad$' } }
-  - await: { visible: { id: info-screen } }
-  - await: { visible: { id: episode-row, within: { id: episode-list } }, timeout: 30000 }
-  - await: { idle: true }
-  - assert: { visible: { id: episode-provider-select } }
-  - assert: { text: { in: { id: episode-season-select }, contains: Season 1 } }
+  - echo: Open the show; expect Season 1 and its episodes
+  - tap: { id: search-result, text: 'Breaking Bad, TV · 2008' }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: info-screen } }
+    steps:
+      - tap: { id: search-result, text: 'Breaking Bad, TV · 2008' }
+  - await: { visible: { id: info-screen }, timeout: 15000 }
+  - await: { visible: { id: info-cover }, timeout: 15000 }
+  - await: { visible: { id: episode-season, text: Season 1 }, timeout: 30000 }
+  - await: { visible: { id: episode-row, text: { matches: '^1 · Pilot' } }, timeout: 30000 }
+  - await: { idle: true, stableFor: 800 }
+  # The source chip is a SwiftUI menu, outside the runner's tree
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: episode-provider-select }, timeoutMs: 5000 }
 
-  - echo: Switch to Season 2
-  - tap: { id: episode-season-select }
-  - await: { visible: { id: episode-season-select-option } }
-  - tap: { id: episode-season-select-option, text: Season 2 }
-  - await: { hidden: { id: episode-season-select-option } }
-  - await: { text: { in: { id: episode-season-select }, contains: Season 2 } }
-  - await: { visible: { id: episode-row, within: { id: episode-list } }, timeout: 30000 }
-  - await: { idle: true }
+  - echo: Switch to Season 2 with its chip
+  - tap: { id: episode-season, text: { matches: '^S2 · ' } }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: episode-season, text: { matches: '^S2 · ' } } }
+    steps:
+      - tap: { id: episode-season, text: { matches: '^S2 · ' } }
+  - await: { visible: { id: episode-season, text: Season 2 } }
+  - assert: { visible: { id: episode-season, text: { matches: '^S1 · ' } } }
+  - await: { visible: { id: episode-row, text: { matches: '^1 · Seven Thirty-Seven' } }, timeout: 30000 }
+  - await: { idle: true, stableFor: 800 }
 
   - echo: Back to Season 1 (the season is kept for the session)
-  - tap: { id: episode-season-select }
-  - await: { visible: { id: episode-season-select-option } }
-  - tap: { id: episode-season-select-option, text: Season 1 }
-  - await: { hidden: { id: episode-season-select-option } }
-  - await: { text: { in: { id: episode-season-select }, contains: Season 1 } }
-  - await: { visible: { id: episode-row, within: { id: episode-list } }, timeout: 30000 }
-  - await: { idle: true }
+  - tap: { id: episode-season, text: { matches: '^S1 · ' } }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: episode-season, text: { matches: '^S1 · ' } } }
+    steps:
+      - tap: { id: episode-season, text: { matches: '^S1 · ' } }
+  - await: { visible: { id: episode-season, text: Season 1 } }
+  - assert: { visible: { id: episode-season, text: { matches: '^S2 · ' } } }
+  - await: { visible: { id: episode-row, text: { matches: '^1 · Pilot' } }, timeout: 30000 }
+  - await: { idle: true, stableFor: 800 }
 
   - echo: Native back to search
   - tap: { id: BackButton }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: info-screen } }
+    steps:
+      - tap: { id: BackButton }
   - await: { hidden: { id: info-screen } }
-  - await: { visible: { id: search-screen } }
-  - await: { idle: true }
+  - await: { visible: { id: search-result, text: 'Breaking Bad, TV · 2008' } }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: search-clear }
-  - await: { hidden: { id: search-list } }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: search-result } }
+    steps:
+      - tap: { id: search-clear }
+  - await: { hidden: { id: search-result } }
   - await: { idle: true }
 
-  # Recent searches are a NativeList (SwiftUI on iOS): the runner can't see the rows, so the check reads the
-  # accessibility tree and the remove button is tapped by its describe frame (the newest entry is the top row)
   - echo: Remove the breaking bad recent search that opening the result added
   - tool: await-ui-element
-    args:
-      condition: visible
-      selector: { text: Remove breaking bad from recent searches }
-      timeoutMs: 5000
+    args: { condition: visible, selector: { text: Remove breaking bad from recent searches }, timeoutMs: 5000 }
+  # The newest entry is the top row: its remove button's describe frame is (0.885, 0.223, 0.046, 0.021)
   - tool: gesture-tap
-    args: { x: 0.908, y: 0.239 }
+    args: { x: 0.908, y: 0.2335 }
   - tool: await-ui-element
-    args:
-      condition: hidden
-      selector: { text: Remove breaking bad from recent searches }
-      timeoutMs: 5000
+    args: { condition: hidden, selector: { text: Remove breaking bad from recent searches }, timeoutMs: 5000 }
 
-  - echo: Edge swipe back to the Movies tab (search has no header on iOS)
-  - tool: gesture-swipe
-    args:
-      fromX: 0.01
-      fromY: 0.4
-      toX: 0.8
-      toY: 0.4
-      durationMs: 400
+  - echo: Recent searches as they were. Cancel back to the Movies tab, then the Anime tab
+  - tap: { id: search-cancel }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: search-screen } }
+    steps:
+      - tap: { id: search-cancel }
   - await: { hidden: { id: search-screen } }
   - await: { visible: { id: movies-screen } }
-  - await: { idle: true }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

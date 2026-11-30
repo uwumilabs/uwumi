@@ -1,6 +1,6 @@
-# Play episode 1 of the first Trending anime: playback starts (the time moves off 0:00), controls show, settings menu →
-# Rate 1.5x → back → close, settings menu → Server row → server list → close, episodes panel open → Back closes it,
-# the player's back arrow returns to info
+# Play episode 1 of the first Trending anime (its row, scrolled clear of the system bar): playback starts (the time
+# moves off 0:00), controls show, settings menu → Rate 1.5x → back → close, settings menu → Server row → server list
+# → close, episodes panel open → Back closes it, the player's back arrow returns to info
 #
 # Setup and teardown, both through the UI:
 # - Incognito on for the run, so the episode leaves no progress, history or Continue watching entry; off again at the end.
@@ -53,10 +53,16 @@ steps:
   - await: { visible: { id: info-screen } }
   - await: { visible: { id: info-cover }, timeout: 15000 }
   - await: { idle: true }
-  - await: { visible: { id: episode-row, text: { matches: '^EP 1,' } }, timeout: 30000 }
-  - tap: { id: episode-row, text: { matches: '^EP 1,' } }
+  - await: { visible: { id: episode-row, text: { matches: '^1, ' } }, timeout: 30000 }
+  # Rows read "1, <title>, ..." (compact). Episode 1 opens at the bottom edge, behind the system navigation bar, so the
+  # list is scrolled until episode 3 shows; a tap on the row plays it (a long press would start a selection)
+  - echo: Info page. Bring episode 1 clear of the system bar and tap it; expect the player on episode 1
+  - scroll-to: { target: { id: episode-row, text: { matches: '^3, ' } } }
+  - tap: { id: episode-row, text: { matches: '^1, ' } }
   - await: { visible: { id: watch-screen } }
   - await: { visible: { id: video } }
+  - await: { visible: { id: watch-seek-bar } }
+  - await: { visible: { id: video-subtitle, text: 'EP 1 ·' } }
 
   - echo: Playback starts. The current time leaves 0:00
   - await: { text: { in: { id: video-time-current }, matches: '^(?!0:00$)\d+:\d\d$' }, timeout: 60000 }
@@ -70,9 +76,19 @@ steps:
       - tap: { id: video }
   - await: { visible: { id: video-title } }
   - wait: 800
-  # Pause, so the controls stop auto-hiding while the menus are driven (a tap racing the auto-hide was flaky)
+  # Pause, so the controls stop auto-hiding while the menus are driven (a tap racing the auto-hide was flaky). A tap
+  # first waits for the screen to settle, which a playing video never does (about 3 s), so the controls can hide
+  # meanwhile and the tap lands on the video instead: while it still plays, show the controls and pause again. The
+  # play button keeps its label ("Pause" while playing, "Play" when paused) with the controls hidden
   - tap: { id: video-play-button }
   - wait: 800
+  - when: { visible: { id: video-play-button, text: Pause } }
+    steps:
+      - when: { hidden: { id: video-title } }
+        steps:
+          - tap: { id: video }
+      - tap: { id: video-play-button }
+  - await: { visible: { id: video-play-button, text: Play } }
   - assert: { visible: { id: video-title } }
   - echo: Settings menu → Rate → 1.5x → back → close
   - tap: { id: video-settings-button }

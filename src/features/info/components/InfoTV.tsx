@@ -17,7 +17,9 @@ import { useInfoActions } from '@/features/info/hooks/useInfoActions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useEpisodeList } from '@/hooks/useEpisodeList';
 import { openBrowser } from '@/lib/share';
+import { useProviderName } from '@/stores/useProviderStore';
 import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
+import { describeError } from '@/utils/errors';
 import { descriptionText } from '@/utils/format';
 import { episodeImage, episodeNumber, type EpisodeItem } from '@/utils/episodes';
 import { formatLabel, isMovieType, mediaTypeLabel, nextAiringTime } from '@/utils/media';
@@ -67,7 +69,10 @@ export const InfoTV = () => {
   const isMovie = isMovieType(type);
   const { data } = useMediaInfo();
   const { title } = useShownTitle();
-  const { episodes, context, movieSeasons } = useEpisodeList();
+  const { episodes, context, movieSeasons, error, refetch } = useEpisodeList();
+  const providerName = useProviderName(mediaType, context.provider);
+  // Nothing to play because the provider failed: Retry takes Continue's place, and the focus
+  const failure = error && !episodes.length ? describeError(error, { what: 'episodes', source: providerName }) : null;
   const { target } = useContinueTarget({ episodes, movieSeasons });
   const minutesLeft = useMinutesLeft(target?.episode.uniqueId as string | undefined);
   const { favorite } = useInfoActions();
@@ -145,29 +150,47 @@ export const InfoTV = () => {
               {description}
             </Text>
           )}
+          {failure && (
+            <Text testID="info-episodes-error" className="text-base text-danger" numberOfLines={2}>
+              {`${failure.title}. ${failure.message}`}
+            </Text>
+          )}
           <HUXStack className="mt-3 items-center gap-3">
-            <Button
-              testID="info-continue"
-              // Asked once there's something to play: a disabled button can't take the focus, and the request
-              // isn't repeated
-              hasTVPreferredFocus={!!playEpisode && !backFromEpisodes}
-              isDisabled={!playEpisode}
-              className="h-12 justify-start gap-3 rounded-xl px-5"
-              onPress={play}>
-              <IoniconsIcon name="play" size={18} color={theme.accentForeground} />
-              <HUYStack>
-                <Button.Label className="text-base font-bold">
-                  {isMovie
-                    ? minutesLeft
-                      ? 'Resume'
-                      : 'Play'
-                    : target
-                      ? `Continue ${continueLabel(target, hasSeasons)}`
-                      : 'Start watching'}
-                </Button.Label>
-                {!!minutesLeft && <Text className="text-xs text-accent-foreground/80">{minutesLeft} min left</Text>}
-              </HUYStack>
-            </Button>
+            {failure ? (
+              <Button
+                key="retry"
+                testID="info-retry"
+                hasTVPreferredFocus
+                className="h-12 gap-3 rounded-xl px-5"
+                onPress={() => refetch()}>
+                <IoniconsIcon name="refresh" size={18} color={theme.accentForeground} />
+                <Button.Label className="text-base font-bold">Try again</Button.Label>
+              </Button>
+            ) : (
+              <Button
+                // Mounted again once there's something to play, so it asks for the first focus then: a disabled button
+                // can't take it, and enabling it and asking in one update can come in the wrong order
+                key={playEpisode ? 'ready' : 'loading'}
+                testID="info-continue"
+                hasTVPreferredFocus={!!playEpisode && !backFromEpisodes}
+                isDisabled={!playEpisode}
+                className="h-12 justify-start gap-3 rounded-xl px-5"
+                onPress={play}>
+                <IoniconsIcon name="play" size={18} color={theme.accentForeground} />
+                <HUYStack>
+                  <Button.Label className="text-base font-bold">
+                    {isMovie
+                      ? minutesLeft
+                        ? 'Resume'
+                        : 'Play'
+                      : target
+                        ? `Continue ${continueLabel(target, hasSeasons)}`
+                        : 'Start watching'}
+                  </Button.Label>
+                  {!!minutesLeft && <Text className="text-xs text-accent-foreground/80">{minutesLeft} min left</Text>}
+                </HUYStack>
+              </Button>
+            )}
             {!isMovie && episodes.length > 0 && (
               <Button
                 testID="info-episodes"

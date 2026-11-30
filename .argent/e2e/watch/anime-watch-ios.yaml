@@ -1,34 +1,69 @@
-# Incognito on → Anime → first Popular card → EP 1 → player (rotates to landscape): playback, controls, settings menu
-# → speed 1.5 → back (row shows 1.5x) → speed 1x → server list → back → close; episodes panel open/close; watch-back
-# → info → back → incognito off
+# Incognito on → Anime → first Popular card → episode 1 → player (rotates to landscape): playback, controls, settings
+# menu → speed 1.5 → back (row shows 1.5x) → speed 1x → server list → back → close; episodes panel open/close;
+# watch-back → info → back → incognito off
 # Touches: network (provider + stream), incognito (on for the run so no watch progress or history is saved, then off).
 # Speed is session state and is set back to 1x. No snapshots on the player.
+# Needs: incognito off at the start (a run that died between leaves it on: turn it off in More first).
+# The first Popular card can be a show with watch progress (Attack on Titan on this simulator: its row 1 reads
+# "UP NEXT, 1 · …" and it resumes where it was left), and the rows can be compact ("1, …") or with stills ("1 · …"), so
+# episode 1's row is matched by its number after the start or a comma.
 # The menu drops a tap sent while its list is still sliding, so every menu move is followed by a short idle. The
 # playing video never holds still, so those idles are capped at 2.5 s and pass with a 'never held still' warning.
+# argent's taps are sometimes dropped on this simulator (iOS 27.2; several per run while authoring). Before the player,
+# each tap whose effect can be read is repeated once under a `when:` if, once the screen is still, nothing changed.
 steps:
   - run: ../_shared/start-ios.yaml
 
   - echo: More tab. Incognito on (SwiftUI switch, raw tap at its describe frame; value read from the a11y tree)
   - tap: { id: tab-more }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: more-screen } }
+    steps:
+      - tap: { id: tab-more }
   - await: { visible: { id: more-screen } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '0' }, timeoutMs: 5000 }
+  # Incognito switch: frame (0.803, 0.351, 0.157, 0.032) with incognito off
   - tool: gesture-tap
-    args: { x: 0.884, y: 0.367 }
+    args: { x: 0.8815, y: 0.367 }
+  - await: { idle: true, stableFor: 500 }
+  # The banner is React Native, so the runner sees it: no banner means the tap was dropped
+  - when: { hidden: { text: { matches: '^Incognito mode$' } } }
+    steps:
+      - tool: gesture-tap
+        args: { x: 0.8815, y: 0.367 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '1' }, timeoutMs: 5000 }
   - await: { visible: { text: { matches: '^Incognito mode$' } } }
 
-  - echo: Anime tab. Open the first Popular card, then episode 1
+  - echo: Anime tab. Bring the first Popular card into view and open it
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }
+  - await: { visible: { id: home-search } }
   - await: { idle: true, stableFor: 800 }
+  - scroll-to: { target: { id: media-card, next: { text: { matches: '^Popular$' } } } }
   - tap: { id: media-card, next: { text: { matches: '^Popular$' } } }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: info-screen } }
+    steps:
+      - tap: { id: media-card, next: { text: { matches: '^Popular$' } } }
   - await: { visible: { id: info-screen } }
-  - await: { visible: { id: episode-row, within: { id: episode-list } }, timeout: 30000 }
+  - await: { visible: { id: info-cover } }
+  - await: { visible: { id: info-continue }, timeout: 30000 }
   - await: { idle: true, stableFor: 800 }
-  - tap: { id: episode-row, text: 'EP 1, ' }
+
+  - echo: Info page. Bring episode 1's row into view and open it; expect the player
+  - scroll-to: { target: { id: episode-row, text: { matches: '(^|, )1( ·|,) ' } } }
+  - tap: { id: episode-row, text: { matches: '(^|, )1( ·|,) ' } }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: watch-screen } }
+    steps:
+      - tap: { id: episode-row, text: { matches: '(^|, )1( ·|,) ' } }
   - await: { visible: { id: watch-screen } }
   - await: { visible: { id: video }, timeout: 30000 }
   - await: { hidden: { id: server-loading }, timeout: 45000 }
@@ -121,12 +156,28 @@ steps:
 
   - echo: More tab. Incognito off (switch at y 0.395 with the banner up, after More was left and shown again)
   - tap: { id: tab-more }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: more-screen } }
+    steps:
+      - tap: { id: tab-more }
   - await: { visible: { id: more-screen } }
   - await: { idle: true, stableFor: 800 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '1' }, timeoutMs: 5000 }
+  # Incognito switch: frame (0.803, 0.379, 0.152, 0.032) with the banner up
   - tool: gesture-tap
-    args: { x: 0.884, y: 0.395 }
+    args: { x: 0.8815, y: 0.395 }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { text: { matches: '^Incognito mode$' } } }
+    steps:
+      - tool: gesture-tap
+        args: { x: 0.8815, y: 0.395 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '0' }, timeoutMs: 5000 }
   - await: { hidden: { text: { matches: '^Incognito mode$' } } }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

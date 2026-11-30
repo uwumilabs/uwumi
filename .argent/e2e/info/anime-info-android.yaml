@@ -1,68 +1,128 @@
-# Anime info from the first Trending card: episode list, display mode (cycles through all three back to the start),
-# episode actions sheet open/close, favorite add + remove (top bar button), cover preview open/close, back
-# Needs: an anime provider installed; the episode display mode starts on full metadata; the first Trending anime isn't a favorite
-# Touches: network (feed, info, episodes). Display mode and favorites end as they started.
+# Anime info for Naruto (searched: the filter sheet is only on lists of more than 30 episodes): favorite add + remove
+# (top bar button), cover preview open/close, the episode rows (Compact → With thumbnails → Reset back to compact, from
+# the filter sheet), long-press episode 1 → selection (1 selected, toolbar) → More → episode actions sheet → close, then
+# back to search, where the recent search that opening the result added is removed
+# Needs: an anime provider with Naruto (AniKoto); Naruto isn't a favorite; "naruto" isn't a recent anime search; anime
+# rows on their default (Compact, never set) and the order oldest first. Reset puts rows and order back to the default.
+# Touches: network (AniList search and info, the provider's episodes). Favorites, the rows setting and recent searches
+# end as they started; the selection is the page's and ends with the sheet.
+version: 2
 steps:
   - run: ../_shared/start-android.yaml
 
-  - echo: Anime tab. Open the first Trending card
-  # A bare media-card id picks the smallest match, a half-visible card; the first card after the "Trending" title is stable
-  - await: { visible: { id: media-card, next: { text: Trending } }, timeout: 20000 }
-  - tap: { id: media-card, next: { text: Trending } }
-  - await: { visible: { id: info-screen } }
-  - await: { visible: { id: info-cover }, timeout: 15000 }
+  - echo: Anime tab. Open Search; expect the search screen with its field
+  - tap: { id: home-search }
+  - await: { visible: { id: search-screen } }
+  - await: { visible: { id: search-input } }
   - await: { idle: true }
-  - await: { visible: { id: episode-list }, timeout: 30000 }
+
+  - echo: Search. naruto must not be a recent search yet (the test removes the one it adds); type it
+  - assert: { hidden: { text: Remove naruto from recent searches } }
+  - type: { into: { id: search-input }, text: naruto, submit: false }
+  - await: { visible: { id: search-result, text: 'Naruto, TV · 2002' }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Results. Open Naruto (TV, 2002; 220 episodes, so the list has its search and filter row); expect its info page
+  - tap: { id: search-result, text: 'Naruto, TV · 2002' }
+  - await: { visible: { id: info-page }, timeout: 15000 }
   - await: { visible: { id: episode-row }, timeout: 30000 }
-  - await: { visible: { text: Add to favorites } }
-
-  - echo: Display mode. The toggle's label names the mode it switches to; full rows read "EP n, <title>, ..."
-  - assert: { visible: { id: episode-display-toggle, text: Show titles only } }
-  - assert: { text: { in: { id: episode-row }, matches: '^EP \d+, [^,—]' } }
-  - tap: { id: episode-display-toggle }
-  - echo: Title only. Rows lose the "EP n" label
-  - await: { visible: { id: episode-display-toggle, text: Show numbers only } }
-  - await: { text: { in: { id: episode-row }, matches: '^(?!EP \d)' } }
-  - tap: { id: episode-display-toggle }
-  - echo: Number only. Rows start with "EP n" again
-  - await: { visible: { id: episode-display-toggle, text: Show full details } }
-  - await: { text: { in: { id: episode-row }, matches: '^EP \d+' } }
-  - tap: { id: episode-display-toggle }
-  - echo: Back to full metadata
-  - await: { visible: { id: episode-display-toggle, text: Show titles only } }
-  - await: { text: { in: { id: episode-row }, matches: '^EP \d+, [^,—]' } }
   - await: { idle: true }
+  - assert: { visible: { id: info-cover } }
+  - assert: { visible: { id: episode-filter } }
 
-  - echo: Episode actions sheet. Long-press episode 1 (a bare episode-row id would pick the half-visible row under the nav bar)
-  - long-press: { id: episode-row, text: { matches: '^EP 1,' } }
-  - await: { visible: { id: episode-action-toggle-watched } }
-  - assert: { visible: { id: episode-action-download } }
-  - assert: { visible: { id: episode-action-external-player } }
-  - assert: { visible: { id: episode-action-share } }
-  - await: { idle: true }
-  - tap: { id: episode-actions-close }
-  - await: { hidden: { id: episode-action-toggle-watched } }
-  - await: { idle: true }
-
-  - echo: Favorite through the top bar's button, then remove it again
+  - echo: Info page. Naruto must not be a favorite yet. Favorite it with the top bar button, then remove it again
+  # The bar is Compose: info-favorite sits on the button and its label on a child, so the button is picked by label
+  - assert: { visible: { text: Add to favorites } }
   - tap: { text: Add to favorites }
   - await: { visible: { text: Remove from favorites } }
   - tap: { text: Remove from favorites }
   - await: { visible: { text: Add to favorites } }
 
-  - echo: Cover preview
+  - echo: Not a favorite again. Open the cover preview, then close it
   - tap: { id: info-cover }
-  - await: { visible: { id: image-preview } }
   - await: { visible: { id: image-preview-close } }
   - await: { idle: true }
   - tap: { id: image-preview-close }
-  - await: { hidden: { id: image-preview } }
+  - await: { hidden: { id: image-preview-close } }
+  - await: { idle: true }
+  - assert: { visible: { text: Add to favorites } }
+
+  - echo: 'Rows. Anime rows start compact (number, title): episode 1 reads "1, <title>, ..."'
+  - assert: { visible: { id: episode-row, text: { matches: '^1, ' } } }
+  - echo: Open the filter sheet; expect its Rows choice
+  - tap: { id: episode-filter }
+  - await: { visible: { id: episode-filter-rows, text: With thumbnails } }
+  - await: { idle: true }
+  # The sheet opens half-expanded with the Rows cards under the system navigation bar, where a tap lands on the bar's
+  # Back. They count as on screen, so scroll-to would do nothing: a drag on the sheet scrolls its content up instead
+  - echo: Rows sit under the system bar; drag the sheet's content up; expect the Source list below Rows
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.66, toX: 0.5, toY: 0.25, durationMs: 400 }
+  - await: { visible: { id: episode-filter-source } }
+  - echo: Rows. Pick With thumbnails
+  - tap: { id: episode-filter-rows, text: With thumbnails }
+  - echo: 'System Back closes the sheet; expect rows with stills, the number before the title: "1 · <title>"'
+  - tool: button
+    args: { button: back }
+  - await: { hidden: { id: episode-filter-rows } }
+  - await: { visible: { id: episode-row, text: { matches: '^1 · ' } } }
   - await: { idle: true }
 
-  - echo: Back to the Anime tab
+  - echo: Back to the default. Open the sheet again and Reset; expect compact rows ("1, <title>")
+  - tap: { id: episode-filter }
+  - await: { visible: { id: episode-filter-reset } }
+  - await: { idle: true }
+  - tap: { id: episode-filter-reset }
   - tool: button
-    args:
-      button: back
-  - await: { hidden: { id: info-screen } }
-  - await: { visible: { id: anime-screen } }
+    args: { button: back }
+  - await: { hidden: { id: episode-filter-reset } }
+  - await: { visible: { id: episode-row, text: { matches: '^1, ' } } }
+  - await: { idle: true }
+
+  # Long-pressing a row starts a selection now (it used to open the actions sheet); "More" in the selection's toolbar
+  # opens the sheet for the one selected episode
+  - echo: Selection. Scroll episode 2 into view (so episode 1 sits clear of the system bar) and long-press episode 1; expect the selection bar (1 selected) and its toolbar
+  - scroll-to: { target: { id: episode-download, within: { id: episode-row, text: { matches: '^2, ' } } } }
+  - long-press: { id: episode-row, text: { matches: '^1, ' } }
+  - await: { visible: { text: 1 selected } }
+  - assert: { visible: { id: selection-more } }
+  - assert: { visible: { text: Long-press another episode to select everything between. } }
+  - await: { idle: true }
+
+  - echo: Toolbar More opens episode 1's actions sheet (and ends the selection); expect its four actions
+  - tap: { id: selection-more }
+  - await: { visible: { id: episode-action-toggle-watched } }
+  - assert: { visible: { id: episode-action-external-player } }
+  - assert: { visible: { id: episode-action-download } }
+  - assert: { visible: { id: episode-action-share } }
+  - assert: { visible: { id: episode-actions-close } }
+  - assert: { visible: { text: { matches: '^EP 1$' } } }
+  - await: { idle: true }
+  - echo: Close the sheet; expect it gone and the selection over (the bar has Back again)
+  - tap: { id: episode-actions-close }
+  - await: { hidden: { id: episode-action-toggle-watched } }
+  - await: { visible: { id: info-back } }
+  - assert: { hidden: { id: selection-more } }
+  - assert: { hidden: { text: 1 selected } }
+  - await: { idle: true }
+
+  - echo: System Back to Search; expect the results
+  - tool: button
+    args: { button: back }
+  - await: { hidden: { id: info-page } }
+  - await: { visible: { id: search-results } }
+  - await: { idle: true }
+
+  - echo: Search. Clear it; expect the recent searches with naruto, which opening the result added. Remove it
+  - tap: { id: search-clear }
+  - await: { hidden: { id: search-results } }
+  # NativeList rows are Compose on Android: the id sits on the row and the text on a child, so { id, text } never matches
+  - await: { visible: { text: Remove naruto from recent searches } }
+  - tap: { text: Remove naruto from recent searches }
+  - await: { hidden: { text: Remove naruto from recent searches } }
+
+  - echo: Recent searches as they were. Cancel back to the Anime tab
+  - tap: { id: search-cancel }
+  - await: { hidden: { id: search-input } }
+  - await: { visible: { id: home-feed } }
   - await: { idle: true }

@@ -1,77 +1,75 @@
-# Movies & TV info for a TV show (searched, so it has seasons): episode list, season select Season 2 → back to Season 1, back,
-# then the recent search that opening a result adds is removed again
+# Movies & TV info for a TV show (searched, so it has seasons): episode rows, the season chips S2 → back to Season 1,
+# back, then the recent search that opening a result adds is removed again
 # Needs: a movie provider installed (VegaMovies here); "breaking bad" isn't already a recent movie search
-# Touches: network (TMDB search, info, provider episodes). Season choice is session-only and is set back to Season 1;
+# Touches: network (TMDB search, info, provider episodes). The season is session-only and is set back to Season 1;
 # the recent search is removed, so recent searches end as they started. Favorites untouched.
+# The season chips sit in the episode strip: the chosen one reads "Season n · <episodes>", the others "Sn · <episodes>".
+version: 2
 steps:
   - run: ../_shared/start-android.yaml
 
-  - echo: Movies tab. Search a TV show
+  - echo: Anime tab. Open the Movies tab; expect its feed
   - tap: { id: tab-movies }
   - await: { visible: { id: movies-screen } }
+  # The field's hint is on a child of home-search, so the runner can't match both: checked on describe's tree
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: home-search, text: Search movies }, timeoutMs: 10000 }
   - await: { idle: true }
+
+  - echo: Movies tab. Open Search; expect the search screen with its field
   - tap: { id: home-search }
-  - await: { visible: { id: search-screen } }
   - await: { visible: { id: search-input } }
   - await: { idle: true }
-  - assert: { hidden: { text: breaking bad, within: { id: recent-search } } }
+  - echo: Search. breaking bad must not be a recent search yet (the test removes the one it adds); type it
+  - assert: { hidden: { text: Remove breaking bad from recent searches } }
   - type: { into: { id: search-input }, text: breaking bad, submit: false }
-  - await: { visible: { id: search-list }, timeout: 15000 }
-  - await: { visible: { id: media-card, next: { id: search-input } }, timeout: 20000 }
+  - await: { visible: { id: search-result, text: 'Breaking Bad, TV · 2008' }, timeout: 20000 }
   - await: { idle: true }
-  - echo: Open the first result (a bare media-card id would pick a card under the keyboard)
-  - tap: { id: media-card, next: { id: search-input } }
-  - await: { visible: { id: info-screen } }
-  - await: { visible: { id: info-cover }, timeout: 15000 }
-  - await: { idle: true }
-  - await: { visible: { id: episode-list }, timeout: 30000 }
-  - await: { visible: { id: episode-row }, timeout: 30000 }
 
-  - echo: Season select. Pick Season 2
-  - await: { visible: { id: episode-season-select } }
-  - assert: { text: { in: { id: episode-season-select }, contains: Season 1 } }
-  - tap: { id: episode-season-select }
-  - await: { visible: { id: episode-season-select-option, text: Season 2 } }
-  - await: { idle: true }
-  - tap: { id: episode-season-select-option, text: Season 2 }
-  - await: { hidden: { id: episode-season-select-option } }
-  - await: { text: { in: { id: episode-season-select }, contains: Season 2 } }
-  - await: { visible: { id: episode-row }, timeout: 30000 }
-  - await: { idle: true }
-  - echo: Back to Season 1
-  - tap: { id: episode-season-select }
-  - await: { visible: { id: episode-season-select-option, text: Season 1 } }
-  - await: { idle: true }
-  - tap: { id: episode-season-select-option, text: Season 1 }
-  - await: { hidden: { id: episode-season-select-option } }
-  - await: { text: { in: { id: episode-season-select }, contains: Season 1 } }
+  - echo: 'Results. Open Breaking Bad (TV, 2008: a show with seasons); expect its info page and episode rows'
+  - tap: { id: search-result, text: 'Breaking Bad, TV · 2008' }
+  - await: { visible: { id: info-page }, timeout: 15000 }
+  - await: { visible: { id: episode-season }, timeout: 30000 }
   - await: { visible: { id: episode-row }, timeout: 30000 }
   - await: { idle: true }
 
-  - echo: Back to search, clear it and remove the recent search the result tap added
+  - echo: 'Seasons. Season 1 is shown (its chip reads "Season 1 · <count>", the others "S<n> · <count>"); pick S2'
+  - assert: { visible: { id: episode-season, text: 'Season 1 ·' } }
+  - tap: { id: episode-season, text: { matches: '^S2 · ' } }
+  - await: { visible: { id: episode-season, text: 'Season 2 ·' }, timeout: 15000 }
+  - await: { visible: { id: episode-row }, timeout: 30000 }
+  - assert: { hidden: { id: episode-season, text: 'Season 1 ·' } }
+  - await: { idle: true }
+
+  - echo: Season 2 shown. Back to Season 1 (the season is kept for the session)
+  - tap: { id: episode-season, text: { matches: '^S1 · ' } }
+  - await: { visible: { id: episode-season, text: 'Season 1 ·' }, timeout: 15000 }
+  - assert: { hidden: { id: episode-season, text: 'Season 2 ·' } }
+  - await: { visible: { id: episode-row }, timeout: 30000 }
+  - await: { idle: true }
+
+  - echo: System Back to Search; expect the results
   - tool: button
-    args:
-      button: back
-  - await: { hidden: { id: info-screen } }
-  - await: { visible: { id: search-list } }
+    args: { button: back }
+  - await: { hidden: { id: info-page } }
+  - await: { visible: { id: search-results } }
   - await: { idle: true }
+
+  - echo: Search. Clear it; expect the recent searches with breaking bad, which opening the result added. Remove it
   - tap: { id: search-clear }
-  - await: { hidden: { id: search-list } }
-  - await: { visible: { text: breaking bad, within: { id: recent-search } } }
+  - await: { hidden: { id: search-results } }
   # NativeList rows are Compose on Android: the id sits on the row and the text on a child, so { id, text } never matches
+  - await: { visible: { text: Remove breaking bad from recent searches } }
   - tap: { text: Remove breaking bad from recent searches }
-  - await: { hidden: { text: breaking bad, within: { id: recent-search } } }
-  # Clearing focuses the input again, so the first Back only closes the keyboard
-  - tool: button
-    args:
-      button: back
-  - await: { visible: { id: search-screen } }
-  - wait: 500
-  - tool: button
-    args:
-      button: back
-  - await: { hidden: { id: search-screen } }
-  - await: { visible: { id: movies-screen } }
+  - await: { hidden: { text: Remove breaking bad from recent searches } }
+
+  - echo: Recent searches as they were. Cancel back to the Movies tab, then the Anime tab
+  - tap: { id: search-cancel }
+  - await: { hidden: { id: search-input } }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: home-search, text: Search movies }, timeoutMs: 7500 }
   - await: { idle: true }
   - tap: { id: tab-anime }
-  - await: { visible: { id: anime-screen } }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: home-search, text: Search anime }, timeoutMs: 7500 }
+  - await: { idle: true }

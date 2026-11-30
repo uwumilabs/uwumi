@@ -16,6 +16,8 @@ export interface TVFocusWrapperProps extends PressableProps {
   hasTVPreferredFocus?: boolean;
   /** TV only: style around the focus ring, such as room for it to scale into */
   containerStyle?: StyleProp<ViewStyle>;
+  /** The pressable's view, to move the focus to it (react-native-tvos's `requestTVFocus`) */
+  ref?: React.Ref<React.ComponentRef<typeof Pressable>>;
   children?: React.ReactNode;
 }
 

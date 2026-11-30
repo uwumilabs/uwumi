@@ -659,6 +659,7 @@ const Watch = () => {
             beforeTitle: (
               <BaseIconButton
                 testID="watch-back"
+                accessibilityLabel="Back"
                 onTap={goBack}
                 IconComponent={() => <MaterialIconsIcon name="arrow-back" size={26} color="white" />}
               />
@@ -668,6 +669,7 @@ const Watch = () => {
                 <PlayerCastButton />
                 <BaseIconButton
                   testID="watch-episodes"
+                  accessibilityLabel="Episodes"
                   onTap={openEpisodes}
                   IconComponent={() => <MaterialIconsIcon name="video-library" size={24} color="white" />}
                 />
@@ -682,6 +684,7 @@ const Watch = () => {
             beforeCenterPlayButton: (
               <BaseIconButton
                 testID="watch-previous"
+                accessibilityLabel="Previous episode"
                 onTap={handlePrevEpisode}
                 IconComponent={() => (
                   <SkipPrevious size={30} color={hasPrev ? 'white' : 'rgba(255,255,255,0.5)'} className="mr-10" />
@@ -691,6 +694,7 @@ const Watch = () => {
             afterCenterPlayButton: (
               <BaseIconButton
                 testID="watch-next"
+                accessibilityLabel="Next episode"
                 onTap={handleNextEpisode}
                 IconComponent={() => (
                   <SkipNext size={30} color={hasNext ? 'white' : 'rgba(255,255,255,0.5)'} className="ml-10" />

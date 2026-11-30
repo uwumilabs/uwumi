@@ -29,6 +29,8 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 // A range's height in the side pane, with the gap after it
 const PANE_ITEM_HEIGHT = 54;
+// react-native-tvos adds requestTVFocus to views; its types don't list it
+type FocusableView = { requestTVFocus?: () => void };
 const DIGITS = new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
 
 // The episode with the D-pad focus, for the preview; in a store so moving focus doesn't re-render the list. While the
@@ -53,6 +55,7 @@ const TVEpisodeRow = memo(
     now,
     onHold,
     onRedirect,
+    registerRow,
   }: {
     episode: EpisodeItem;
     context: EpisodeContext;
@@ -64,6 +67,8 @@ const TVEpisodeRow = memo(
     onHold: (episode: EpisodeItem, returnFocus: () => void) => void;
     /** Sends the focus on to another episode's row */
     onRedirect: (episode: EpisodeItem) => void;
+    /** Keeps the row's view by its episode, for moving the focus to it */
+    registerRow: (key: string, view: FocusableView | null) => (() => void) | undefined;
   }) => {
     const router = useRouter();
     const hold = useHoldSelect(
@@ -83,8 +88,10 @@ const TVEpisodeRow = memo(
       // Room for the focus ring, drawn 6 pt outside the row, so the list's edge doesn't clip it
       <View scrollSnapAlign={TV_SNAP_CENTER} className="px-1.5 py-0.5">
         <TVFocusWrapper
-          // Mounted again for each request: a preferred focus is only asked for as the view mounts
+          // Mounted again for a request the row's view can't take (it wasn't on screen): a preferred focus is only
+          // asked for as a view mounts
           key={focusToken}
+          ref={(view) => registerRow(episodeKey(episode), view as FocusableView | null)}
           testID="tv-episode-row"
           hasTVPreferredFocus={focusToken > 0 || hold.hasTVPreferredFocus}
           focusScale={1}
@@ -193,9 +200,9 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
     n: 1,
   }));
 
-  // A pane item asked to take the focus: coming back from the list, the focused episode's own range, not the one level
-  // with its row. Each request is a new number, which mounts the item again to ask.
-  const [paneFocus, setPaneFocus] = useState<{ index: number; n: number } | null>(null);
+  // The pane's items, to move the focus to the focused episode's own range when it comes back from the list. Moved with
+  // requestTVFocus: a view that mounts asking for the focus leaves the ring on the one it took it from.
+  const paneRefs = useRef<(FocusableView | null)[]>([]);
   const previewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(previewTimer.current), []);
 
@@ -217,6 +224,23 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
     return () => subscription?.remove();
   }, []);
 
+  // The rows on screen by episode, so the focus moves with requestTVFocus: a view that mounts asking for the focus
+  // leaves the ring on the one it took it from. A recycled cell's cleanup only removes its own view.
+  const rowRefs = useRef(new Map<string, FocusableView>());
+  const registerRow = (key: string, view: FocusableView | null) => {
+    if (!view) return undefined;
+    rowRefs.current.set(key, view);
+    return () => {
+      if (rowRefs.current.get(key) === view) rowRefs.current.delete(key);
+    };
+  };
+  const focusRow = (episode: EpisodeItem) => {
+    const view = rowRefs.current.get(episodeKey(episode));
+    if (!view?.requestTVFocus) return false;
+    view.requestTVFocus();
+    return true;
+  };
+
   const goTo = (episode: EpisodeItem) => {
     const index = episodes.indexOf(episode);
     if (index < 0) return;
@@ -225,7 +249,7 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
     const scrollTo = () => listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0.4 });
     scrollTo()
       ?.then(scrollTo)
-      .then(() => setFocusRequest(({ n }) => ({ key: episodeKey(episode), n: n + 1 })));
+      .then(() => focusRow(episode) || setFocusRequest(({ n }) => ({ key: episodeKey(episode), n: n + 1 })));
   };
 
   /**
@@ -274,7 +298,7 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
         const at = current ? episodes.indexOf(current) : -1;
         if (!fromPane && at >= 0 && (at < range.start || at > range.end)) {
           const own = ranges.findIndex(({ start, end }) => at >= start && at <= end);
-          if (own >= 0) return setPaneFocus((focus) => ({ index: own, n: (focus?.n ?? 0) + 1 }));
+          if (own >= 0) return void paneRefs.current[own]?.requestTVFocus?.();
         }
         previewRange(range.start, range.end);
       },
@@ -322,8 +346,10 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
               {...tvFocusScrollProps(8)}>
               {sidePane.map((item, index) => (
                 <TVFocusWrapper
-                  key={paneFocus?.index === index ? `${item.key}-${paneFocus.n}` : item.key}
-                  hasTVPreferredFocus={paneFocus?.index === index}
+                  key={item.key}
+                  ref={(view) => {
+                    paneRefs.current[index] = view as FocusableView | null;
+                  }}
                   testID="tv-episodes-range"
                   focusScale={1}
                   focusBorderRadius={12}
@@ -361,7 +387,8 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
                 focusToken={episodeKey(item) === focusRequest.key ? focusRequest.n : 0}
                 now={now}
                 onHold={(episode, returnFocus) => setActions({ episode, returnFocus, open: true })}
-                onRedirect={goTo}
+                onRedirect={(episode) => focusRow(episode) || goTo(episode)}
+                registerRow={registerRow}
               />
             )}
             removeClippedSubviews={false}

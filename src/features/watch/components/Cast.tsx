@@ -26,6 +26,7 @@ export const PlayerCastButton = () => {
   return (
     <BaseIconButton
       testID="watch-cast"
+      accessibilityLabel={castState === 'connected' ? 'Casting. Choose a device' : 'Cast'}
       onTap={async () => {
         await themeCastDialog(useThemeStore.getState().themeName);
         if (!(await CastContext.showCastDialog())) console.warn("Couldn't open the Cast dialog");

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import type { IMovieInfo } from 'react-native-consumet';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
@@ -85,6 +85,8 @@ interface EpisodeFilterSheetProps {
 }
 
 /** The episode list's filters, order, row style and source, in one sheet */
+const FULL_HEIGHT = ['100%'];
+
 export const EpisodeFilterSheet = ({
   open,
   onOpenChange,
@@ -100,7 +102,12 @@ export const EpisodeFilterSheet = ({
   const rows = filters.rows ?? defaultRows;
 
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} testID="episode-filter-sheet">
+    <BottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      // Compose's sheet opens half-expanded, which leaves the Rows choice under the navigation bar
+      snapPoints={Platform.OS === 'android' ? FULL_HEIGHT : undefined}
+      testID="episode-filter-sheet">
       <HUYStack className="px-4 pb-4">
         <HUXStack className="items-center justify-between pt-1">
           <Text className="text-xl font-bold text-foreground">{chapters ? 'Chapters' : 'Episodes'}</Text>

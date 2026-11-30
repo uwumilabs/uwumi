@@ -26,8 +26,9 @@ Every flow has an Android and an iOS file with the same name. Status on 2026-11-
 | Folder | Flow | Android | iOS |
 |---|---|---|---|
 | navigation | tabs, search, browse | 2 | 2 |
-| info | anime-info, movie-info, manga-info | 2 | 2 |
-| watch | anime-watch | 2 | 2 |
+| info | anime-info, movie-info | 2 (2026-11-30, after the info page redesign) | 2 (2026-11-30, after the info page redesign) |
+| info | manga-info | 2 (2026-11-14; not re-run since the redesign) | 2 (2026-11-14) |
+| watch | anime-watch | 2 (2026-11-30, after the info page redesign) | 2 (2026-11-30, after the info page redesign) |
 | reader | reader | 2 | 2 |
 | more | favorites, history, statistics | 2 | 2 |
 | more | toggles | 2 | 1 (needs both switches off at the start) |
@@ -100,6 +101,8 @@ The recorder (`e2e-start-recording`, `e2e-add-step`, `e2e-finish-recording`) wor
 - **The player's own parts have the toolkit's ids** (`video`, `video-play-button`, `video-settings-button`, `video-settings-rate-1.5`, `video-up-next`…; the list is in the toolkit's `docs/content/docs/testing.mdx`). Its controls hide a few seconds into playback; tap `video` to show them.
 - **The watch screen is fullscreen and landscape only.** The app rotates to landscape when it opens and back to portrait on leaving. Take coordinates from a `describe` made after the rotation, wait for `watch-screen` plus `await: { idle: true, timeout: 9000 }` before touching the player, and wait for the previous screen again after Back. No snapshots there.
 - **The first tap on a player settings-menu row after the menu's Back is dropped**: close the menu and reopen it instead.
+- **Pause the player before driving its controls.** A tap first waits for the screen to settle, which a playing video never does, so each tap takes about 3 s and can land after the controls have hidden (5 s). Check the play button's label after pausing ("Play" when paused) and pause again under a `when:` while it reads "Pause" (`watch/anime-watch-android`).
+- **Long-pressing an episode row selects it** (since the info redesign); the episode actions sheet opens from the selection's More (`selection-more` on Android) or, at the download step, from the row's `episode-download`.
 - **Providers differ per device**: the iOS simulator's manga provider labels rows "Chapter 1", Android's MangaHere "Ch.001". Match both.
 - **The info screen's Share and favorite buttons** carry accessibility labels ("Share", "Add to favorites" / "Remove from favorites"). On iOS they're native header items without testIDs. On Android the header is a Compose top app bar (`src/features/info/components/InfoTopBar.android.tsx`) whose buttons also have `info-back`, `info-share` and `info-favorite`.
 
@@ -107,6 +110,7 @@ The recorder (`e2e-start-recording`, `e2e-add-step`, `e2e-finish-recording`) wor
 - **About one tap in 16 is dropped within a second of a native push or pop.** Hold `await: { idle: true, stableFor: 800 }` after each screen change and snapshot.
 - **The runner reads the UIView tree, which has no SwiftUI content.** Every `NativeList` row (More, Settings, all settings sub-screens) is SwiftUI on iOS, so its id and text can't be selected in YAML. `describe` and `await-ui-element` read the accessibility tree and do see them.
 - **No hardware Back.** The native header's back button is `{ id: BackButton }`.
+- **Taps and swipes are often dropped on the iOS 27.2 simulator**, most while recording (2026-11-30). The iOS info and watch tests follow each gesture whose effect can be read with a `when:` that repeats it once if nothing changed; the check after it is still required.
 
 ### Android
 - **argent taps in portrait coordinates even when the screen is landscape** (argent 0.32), so selector taps in the landscape player miss. `watch/anime-watch-android` turns the app's Rotate to landscape setting off for the run.
@@ -127,7 +131,9 @@ Each folder's README lists the bugs its tests found, with dates and code locatio
 | iOS | The search screen has no way back except the edge swipe | `navigation/` |
 | iOS | Turning incognito on from More leaves a status-bar gap until you leave More | `more/` |
 | Both | Share says "Watch …" for manga | `info/` |
-| Both | Missing accessibility labels: episode display toggle, episode sheet close, extension details, download remove, More switches (iOS), accent cards, player menu (toolkit) | `info/`, `settings/`, `more/`, `watch/` |
+| Both | Missing accessibility labels: extension details, download remove, More switches (iOS), accent cards (the display toggle is gone, and the episode sheet's Close and the player menu are labelled now) | `info/`, `settings/`, `more/`, `watch/` |
+| Android | Dev build crash on cold start: `UnsatisfiedLinkError` for `NativeStatePropsGetter.clearAllContentOriginsImpl` in `ExpoUIModule`'s `OnDestroy` (1 in 15 cold starts on 2026-11-30) | `watch/` |
+| Both | Shows with 30 episodes or fewer can't open the episode filter sheet (rows, order, unwatched only, source) | `info/` |
 | Both | The cover preview and the hidden "Back to top" button leave hidden controls reachable by screen readers | `info/` |
 
 Fixed while setting up:

@@ -1,69 +1,216 @@
-# Anime → first Popular card → info: episode list, display-mode cycle (back to full), episode actions sheet open/close,
-# cover preview open/close, favorite add + remove through the native header button, back
-# Touches: network (AniList + the anime provider), favorites (added then removed). Display mode is session-only and ends on full.
-# Episode rows have no per-mode id, so the mode is read from the row's accessibility label: full is "EP n, <title>, …",
-# title-only drops "EP n", number-only is "EP n, <icon glyph>, …" (the icons are private-use glyphs, U+E000–U+F8FF)
+# Anime info for Naruto (searched: the filter sheet is only on lists of more than 30 episodes): favorite add + remove
+# (header heart), cover preview open/close, the episode rows (With thumbnails → Compact → With thumbnails, from the
+# filter sheet), long-press episode 1 → selection (1 selected, bottom toolbar) → More → episode actions sheet → close,
+# then back to search, where the recent search that opening the result added is removed
+# Needs: an anime provider with Naruto (AniKoto); Naruto isn't a favorite; "naruto" isn't a recent anime search; anime
+# rows set to With thumbnails (this simulator's setting) and the order oldest first. Android's file starts from the
+# default (Compact) and uses Reset; Reset would wipe the With thumbnails choice here, so this one picks it back.
+# Touches: network (AniList search and info, the provider's episodes). Favorites, the rows setting and recent searches
+# end as they started; the selection is the page's and ends with the sheet.
+# iOS: recent searches are a NativeList (SwiftUI), outside the runner's tree: checked with raw await-ui-element and
+# removed at the newest row's describe frame. The filter sheet has no close button: it's swiped down by its grabber.
+# argent's taps and swipes are sometimes dropped on this simulator (iOS 27.2; several per run while authoring, on any
+# control). So each gesture whose effect can be read is repeated once under a `when:` if, once the screen is still,
+# nothing changed. The check after it still has to pass.
+version: 2
 steps:
   - run: ../_shared/start-ios.yaml
 
-  - echo: Anime tab. Open the first Popular card
-  - tap: { id: media-card, next: { text: { matches: '^Popular$' } } }
-  - await: { visible: { id: info-screen } }
-  - await: { visible: { id: episode-row, within: { id: episode-list } }, timeout: 30000 }
-  - await: { idle: true }
-  - assert: { visible: { id: info-cover } }
-  - assert: { visible: { id: episode-provider-select } }
+  - echo: Anime tab. Open Search; expect the search screen with its field
+  - tap: { id: home-search }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: search-screen } }
+    steps:
+      - tap: { id: home-search }
+  - await: { visible: { id: search-screen } }
+  - await: { visible: { id: search-input } }
+  - assert: { visible: { id: search-cancel } }
+  - await: { idle: true, stableFor: 800 }
 
-  # A failed earlier run can leave this show favorited; unfavorite first so the add/remove below starts clean
+  - echo: Search. naruto must not be a recent search yet (the test removes the one it adds); type it
+  - tool: await-ui-element
+    args: { condition: hidden, selector: { text: Remove naruto from recent searches }, timeoutMs: 2000 }
+  - type: { into: { id: search-input }, text: naruto, submit: false }
+  - await: { visible: { id: search-result, text: 'Naruto, TV · 2002' }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Results. Open Naruto (TV, 2002; 220 episodes, so the list has its search and filter row); expect its info page
+  - tap: { id: search-result, text: 'Naruto, TV · 2002' }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: info-screen } }
+    steps:
+      - tap: { id: search-result, text: 'Naruto, TV · 2002' }
+  - await: { visible: { id: info-screen }, timeout: 15000 }
+  - await: { visible: { id: info-cover }, timeout: 15000 }
+  - await: { visible: { id: episode-filter }, timeout: 30000 }
+  - await: { idle: true, stableFor: 800 }
+  # The source chip is a SwiftUI menu, outside the runner's tree
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: episode-provider-select }, timeoutMs: 5000 }
+
+  - echo: Info page. Naruto must not be a favorite yet. Favorite it with the header heart, then remove it again
+  - assert: { visible: { text: Add to favorites } }
+  - tap: { text: Add to favorites }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { text: Add to favorites } }
+    steps:
+      - tap: { text: Add to favorites }
+  - await: { visible: { text: Remove from favorites } }
+  - tap: { text: Remove from favorites }
+  - await: { idle: true, stableFor: 500 }
   - when: { visible: { text: Remove from favorites } }
     steps:
       - tap: { text: Remove from favorites }
-      - await: { visible: { text: Add to favorites } }
+  - await: { visible: { text: Add to favorites } }
 
-  - echo: Display mode. The toggle's label names the mode it switches to; full rows read "EP n, <title>, ..."
-  - assert: { visible: { id: episode-display-toggle, text: Show titles only } }
-  - assert: { text: { in: { id: episode-row }, matches: '^EP \d+, [^,—-]' } }
-  - tap: { id: episode-display-toggle }
-  - echo: Title only. Rows lose the "EP n" label
-  - await: { visible: { id: episode-display-toggle, text: Show numbers only } }
-  - await: { text: { in: { id: episode-row }, matches: '^(?!EP \d)' } }
-  - tap: { id: episode-display-toggle }
-  - echo: Number only. Rows start with "EP n" again
-  - await: { visible: { id: episode-display-toggle, text: Show full details } }
-  - await: { text: { in: { id: episode-row }, matches: '^EP \d+' } }
-  - tap: { id: episode-display-toggle }
-  - echo: Back to full metadata
-  - await: { visible: { id: episode-display-toggle, text: Show titles only } }
-  - await: { text: { in: { id: episode-row }, matches: '^EP \d+, [^,—-]' } }
-  - await: { idle: true }
+  - echo: Not a favorite again. Open the cover preview, then close it
+  - tap: { id: info-cover }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: image-preview-close } }
+    steps:
+      - tap: { id: info-cover }
+  - await: { visible: { id: image-preview-close } }
+  - assert: { visible: { id: image-preview-share } }
+  - await: { idle: true, stableFor: 800 }
+  - tap: { id: image-preview-close }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: image-preview-close } }
+    steps:
+      - tap: { id: image-preview-close }
+  - await: { hidden: { id: image-preview-close } }
+  - assert: { visible: { id: info-cover } }
+  - assert: { visible: { text: Add to favorites } }
+  - await: { idle: true, stableFor: 800 }
 
-  - echo: Long-press episode 1 for its actions sheet, then close it
-  - long-press: { id: episode-row, text: 'EP 1, ' }
+  - echo: "Rows. On this simulator anime rows are With thumbnails: episode 1 reads '1 · <title>'. Scroll it into view"
+  - scroll-to: { target: { id: episode-download, within: { id: episode-row, text: { matches: '^1 · ' } } } }
+  - assert: { visible: { id: episode-row, text: { matches: '^1 · ' } } }
+  - echo: Open the filter sheet; expect its Rows choice
+  - tap: { id: episode-filter }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: episode-filter-rows } }
+    steps:
+      - tap: { id: episode-filter }
+  - await: { visible: { id: episode-filter-rows, text: Compact } }
+  - assert: { visible: { id: episode-filter-rows, text: With thumbnails } }
+  - await: { idle: true, stableFor: 800 }
+  - echo: Rows. Pick Compact
+  - tap: { id: episode-filter-rows, text: Compact }
+  - await: { idle: true, stableFor: 500 }
+  # Read from the page's rows behind the sheet: still stills means the pick was dropped
+  - when: { visible: { id: episode-row, text: { matches: '^1 · ' } } }
+    steps:
+      - tap: { id: episode-filter-rows, text: Compact }
+  - echo: "Swipe the sheet down by its grabber to close it; expect compact rows: episode 1 reads '1, <title>'"
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.395, toX: 0.5, toY: 0.92, durationMs: 250 }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: episode-filter-rows } }
+    steps:
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.395, toX: 0.5, toY: 0.92, durationMs: 250 }
+  - await: { hidden: { id: episode-filter-rows } }
+  - await: { visible: { id: episode-row, text: { matches: '^1, ' } } }
+  - await: { idle: true, stableFor: 800 }
+
+  - echo: Back to With thumbnails. Open the sheet again and pick it; expect '1 · <title>' rows
+  - tap: { id: episode-filter }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: episode-filter-rows } }
+    steps:
+      - tap: { id: episode-filter }
+  - await: { visible: { id: episode-filter-rows, text: With thumbnails } }
+  - assert: { visible: { id: episode-filter-rows, text: Compact } }
+  - await: { idle: true, stableFor: 800 }
+  - tap: { id: episode-filter-rows, text: With thumbnails }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: episode-row, text: { matches: '^1, ' } } }
+    steps:
+      - tap: { id: episode-filter-rows, text: With thumbnails }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.395, toX: 0.5, toY: 0.92, durationMs: 250 }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: episode-filter-rows } }
+    steps:
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.395, toX: 0.5, toY: 0.92, durationMs: 250 }
+  - await: { hidden: { id: episode-filter-rows } }
+  - await: { visible: { id: episode-row, text: { matches: '^1 · ' } } }
+  - await: { idle: true, stableFor: 800 }
+
+  # Long-pressing a row starts a selection now (it used to open the actions sheet). On iOS the selection takes over the
+  # native header (count, End selection, Select all) and adds a native bottom toolbar, whose More opens the sheet for the
+  # one selected episode
+  - echo: Selection. Long-press episode 1; expect the selection header (1 selected) and its bottom toolbar
+  - long-press: { id: episode-row, text: { matches: '^1 · ' } }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { text: 1 selected } }
+    steps:
+      - long-press: { id: episode-row, text: { matches: '^1 · ' } }
+  - await: { visible: { text: 1 selected } }
+  - assert: { visible: { text: End selection } }
+  - assert: { visible: { text: Mark watched up to here } }
+  - assert: { visible: { text: Long-press another episode to select everything between. } }
+  - await: { idle: true, stableFor: 800 }
+
+  # The toolbar's More is picked by its SF Symbol: the info page's own "More" (the description's) has the same text
+  - echo: Toolbar More opens episode 1's actions sheet (and ends the selection); expect its four actions
+  - tap: { id: ellipsis.circle }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: episode-action-toggle-watched } }
+    steps:
+      - tap: { id: ellipsis.circle }
   - await: { visible: { id: episode-action-toggle-watched } }
   - assert: { visible: { id: episode-action-external-player } }
   - assert: { visible: { id: episode-action-download } }
   - assert: { visible: { id: episode-action-share } }
   - assert: { visible: { id: episode-actions-close } }
+  - assert: { visible: { text: { matches: '^EP 1$' } } }
+  - assert: { hidden: { text: 1 selected } }
+  - await: { idle: true, stableFor: 800 }
+  - echo: Close the sheet; expect it gone and the selection over (the header has Back again)
   - tap: { id: episode-actions-close }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: episode-action-toggle-watched } }
+    steps:
+      - tap: { id: episode-actions-close }
   - await: { hidden: { id: episode-action-toggle-watched } }
-  - await: { idle: true }
+  - await: { visible: { id: BackButton } }
+  - assert: { hidden: { text: End selection } }
+  - assert: { hidden: { text: 1 selected } }
+  - await: { idle: true, stableFor: 800 }
 
-  - echo: Tap the cover for the full-screen preview, then close it
-  - tap: { id: info-cover }
-  - await: { visible: { id: image-preview } }
-  - assert: { visible: { id: image-preview-share } }
-  - tap: { id: image-preview-close }
-  - await: { hidden: { id: image-preview } }
-  - await: { idle: true }
-
-  - echo: Favorite through the header heart, then unfavorite
-  - tap: { text: Add to favorites }
-  - await: { visible: { text: Remove from favorites } }
-  - tap: { text: Remove from favorites }
-  - await: { visible: { text: Add to favorites } }
-
-  - echo: Native back to the Anime tab
+  - echo: Native Back to Search; expect the results
   - tap: { id: BackButton }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: info-screen } }
+    steps:
+      - tap: { id: BackButton }
   - await: { hidden: { id: info-screen } }
+  - await: { visible: { id: search-result, text: 'Naruto, TV · 2002' } }
+  - await: { idle: true, stableFor: 800 }
+
+  - echo: Search. Clear it; expect the recent searches with naruto, which opening the result added. Remove it
+  - tap: { id: search-clear }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: search-result } }
+    steps:
+      - tap: { id: search-clear }
+  - await: { hidden: { id: search-result } }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { text: Remove naruto from recent searches }, timeoutMs: 5000 }
+  # The newest entry is the top row: its remove button's describe frame is (0.885, 0.223, 0.046, 0.021)
+  - tool: gesture-tap
+    args: { x: 0.908, y: 0.2335 }
+  - tool: await-ui-element
+    args: { condition: hidden, selector: { text: Remove naruto from recent searches }, timeoutMs: 5000 }
+
+  - echo: Recent searches as they were. Cancel back to the Anime tab
+  - tap: { id: search-cancel }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: search-screen } }
+    steps:
+      - tap: { id: search-cancel }
+  - await: { hidden: { id: search-screen } }
   - await: { visible: { id: anime-screen } }
   - await: { idle: true }

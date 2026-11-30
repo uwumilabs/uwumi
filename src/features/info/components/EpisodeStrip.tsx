@@ -109,6 +109,25 @@ export const EpisodeStrip = ({
 }: EpisodeStripProps) => {
   const count = total ?? episodes.length;
   const theme = useCurrentTheme();
+  // Beside the search field on long lists; at the end of the progress line on short ones, which have no search
+  const filterButton = (size: 'field' | 'compact') =>
+    controls && (
+      <Button
+        testID="episode-filter"
+        isIconOnly
+        variant="secondary"
+        // Beside the search: its size, corners and fill, so the two read as one row
+        className={size === 'field' ? 'size-12 rounded-field bg-field' : 'size-9 rounded-[10px] bg-surface-tertiary'}
+        accessibilityLabel={controls.filtersActive ? 'Filters, some on' : 'Filters'}
+        onPress={controls.onOpenFilters}>
+        <IoniconsIcon name="filter" size={size === 'field' ? 20 : 17} color={theme.foreground} />
+        {controls.filtersActive && (
+          <View
+            className={`absolute rounded-full bg-accent ${size === 'field' ? 'right-2 top-2 size-2' : 'right-1.5 top-1.5 size-1.5'}`}
+          />
+        )}
+      </Button>
+    );
   return (
     <View style={{ backgroundColor: theme.screenBackground }}>
       <View className="border-b border-border/60">
@@ -167,24 +186,17 @@ export const EpisodeStrip = ({
                   <SearchField.ClearButton />
                 </SearchField.Group>
               </SearchField>
-              <Button
-                testID="episode-filter"
-                isIconOnly
-                variant="secondary"
-                // The search field's size, corners and fill, so the two read as one row
-                className="size-12 rounded-field bg-field"
-                accessibilityLabel={controls.filtersActive ? 'Filters, some on' : 'Filters'}
-                onPress={controls.onOpenFilters}>
-                <IoniconsIcon name="filter" size={20} color={theme.foreground} />
-                {controls.filtersActive && <View className="absolute right-2 top-2 size-2 rounded-full bg-accent" />}
-              </Button>
+              {filterButton('field')}
             </HUXStack>
           )}
           <HUXStack className="min-h-7 items-center justify-between pl-4 pr-1">
             <Text className="text-[13px] text-subtle" style={{ fontVariant: ['tabular-nums'] }}>
               {controls.progressText}
             </Text>
-            {controls.source}
+            <HUXStack className="items-center gap-1">
+              {controls.source}
+              {!controls.searchable && <View className="pr-3">{filterButton('compact')}</View>}
+            </HUXStack>
           </HUXStack>
           {!!controls.ranges?.length && controls.onPickRange && (
             <RangeChips

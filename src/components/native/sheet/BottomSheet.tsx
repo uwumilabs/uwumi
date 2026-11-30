@@ -35,6 +35,9 @@ function toSnapPoint(point: string | number): SnapPoint {
   return { height: Number(point) };
 }
 
+// The status bar and the drag handle above a full-height sheet's content
+const FULL_SHEET_CHROME = 96;
+
 export const BottomSheet = ({
   open,
   onOpenChange,
@@ -73,8 +76,15 @@ export const BottomSheet = ({
             {scrollable ? (
               <ScrollView
                 // TV: the sheet opens half-expanded and can't be dragged up, so content past half the screen
-                // would sit below the edge; kept within it, this scroll view brings the focused row into view
-                style={{ maxHeight: isTV ? windowHeight / 2 - 24 : Math.min(500, windowHeight * 0.75) }}
+                // would sit below the edge; kept within it, this scroll view brings the focused row into view. A
+                // full-height sheet has the screen, less its handle and the status bar
+                style={{
+                  maxHeight: isTV
+                    ? windowHeight / 2 - 24
+                    : fitsContent
+                      ? Math.min(500, windowHeight * 0.75)
+                      : windowHeight - FULL_SHEET_CHROME,
+                }}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: 16 }}
                 keyboardShouldPersistTaps="handled"
