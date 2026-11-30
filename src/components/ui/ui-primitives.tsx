@@ -134,7 +134,7 @@ export const HUYStack = ({ className, ...props }: StackProps) => (
   <View className={cn('flex flex-col', className)} {...props} />
 );
 
-/** An Aniyomi-style settings section title, above a flat list */
+/** A settings section title, above a flat list */
 export const SectionTitle = ({ children }: { children: string }) => (
   <Text className="px-4 pb-1 pt-5 text-sm font-semibold text-accent">{children}</Text>
 );

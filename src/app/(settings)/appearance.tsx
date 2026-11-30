@@ -92,7 +92,7 @@ const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, onPress
         focusScale={1}
         containerStyle={{ padding: 2 }}
         hasTVPreferredFocus={isSelected}>
-        {/* Aniyomi's preview, in the card theme's own colours: app bar, a cover with its downloaded and unread
+        {/* A preview of the theme, in its own colours: app bar, a cover with its downloaded and unread
             badges, the nav bar */}
         <View style={cardStyle}>
           <HUXStack className="h-8 items-center justify-between px-2">

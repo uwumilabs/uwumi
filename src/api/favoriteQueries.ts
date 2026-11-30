@@ -190,7 +190,7 @@ const finishedCountsKey = (progresses: ReturnType<typeof useWatchProgressStore.g
 };
 
 /**
- * Aniyomi's "unseen" count for the favorites grid: episodes aired so far minus the ones watched to the end, for
+ * The "unseen" count for the favorites grid: episodes aired so far minus the ones watched to the end, for
  * anime and TV shows. Watch progress is keyed per episode (`${anilistId}$ep=…`, `${tmdbId}-tv-s…-e…`), so the
  * finished ones are counted by that prefix. Shows with nothing left, or no count yet, are left out, and with
  * `startedOnly` so are shows with no episode watched yet.

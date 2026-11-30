@@ -39,7 +39,7 @@ export interface ListItemProps {
 export interface ListProps {
   /** `List.Item`s; null/false entries and fragments are fine */
   children: React.ReactNode;
-  /** `flat`: Aniyomi-style edge-to-edge rows with accent icons, no card or dividers */
+  /** `flat`: edge-to-edge rows with accent icons, no card or dividers */
   variant?: 'card' | 'flat';
 }
 

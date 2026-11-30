@@ -32,7 +32,7 @@ interface EpisodeScrubberProps {
 
 /**
  * Fast scrolling for a long episode list: a thumb at the right edge that follows the page and, dragged, moves through
- * the episodes with a bubble saying which one, as Aniyomi's and the Photos app's do
+ * the episodes with a bubble saying which one, as the Photos app's does
  */
 export const EpisodeScrubber = ({
   scroll,

@@ -182,7 +182,7 @@ const SelectMark = ({ selected }: { selected: boolean }) => {
   );
 };
 
-/** An episode: its number, title and what's next for it (Aniyomi's list, the board's compact rows) */
+/** An episode: its number, title and what's next for it (the board's compact rows) */
 export const EpisodeRow = memo(
   ({ item, nav, thumbnails, isMovie, isUpNext, duration, now, onLongPress, onDownload }: EpisodeRowProps) => {
     const router = useRouter();

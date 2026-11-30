@@ -1,4 +1,4 @@
-/* Nord: Aniyomi's NordColorScheme.kt. uwumi role ← Material role */
+/* Nord. Each colour's comment names the Material 3 role it takes */
 @layer theme {
   :root {
     @variant nord-light {
@@ -32,7 +32,7 @@
 
       /* onSurfaceVariant */
       --muted: #2e3440;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #70757f;
 
       /* secondaryContainer (the nav bar pill) */
@@ -56,7 +56,7 @@
       /* The default theme's onTertiary */
       --success-foreground: #ffffff;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #7d5700;
       --warning-foreground: #ffffff;
 
@@ -122,7 +122,7 @@
 
       /* onSurfaceVariant */
       --muted: #eceff4;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #aaaeb5;
 
       /* secondaryContainer (the nav bar pill) */
@@ -146,7 +146,7 @@
       /* onTertiary */
       --success-foreground: #000000;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #efb000;
       --warning-foreground: #422f00;
 

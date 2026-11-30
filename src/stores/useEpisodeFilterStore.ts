@@ -25,7 +25,7 @@ interface EpisodeFilterState {
   /** How lists look, for every show: the order, and the rows per media type */
   order: EpisodeOrder;
   rows: Partial<Record<MediaType, EpisodeRows>>;
-  /** Each show's own filters, by `${mediaType}:${id}`, as Aniyomi keeps them per title */
+  /** Each show's own filters, by `${mediaType}:${id}` */
   shows: Record<string, ShowFilters>;
   set: (show: string, mediaType: MediaType, filters: Partial<EpisodeFilters>) => void;
   reset: (show: string, mediaType: MediaType) => void;

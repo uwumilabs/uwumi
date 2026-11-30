@@ -1,4 +1,4 @@
-/* Default: Aniyomi's TachiyomiColorScheme.kt. uwumi role ← Material role */
+/* Default. Each colour's comment names the Material 3 role it takes */
 @layer theme {
   :root {
     @variant default-light {
@@ -32,7 +32,7 @@
 
       /* onSurfaceVariant */
       --muted: #44464f;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #85858d;
 
       /* secondaryContainer (the nav bar pill) */
@@ -56,7 +56,7 @@
       /* onTertiary */
       --success-foreground: #ffffff;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #7d5700;
       --warning-foreground: #ffffff;
 
@@ -95,12 +95,12 @@
       /* Base */
       /* background */
       --background: #1b1b1f;
-      /* onBackground, the redesign's System board; Aniyomi #e3e2e6 */
+      /* onBackground, the redesign's System board (the scheme's own is #e3e2e6) */
       --foreground: #e9e8ee;
 
-      /* surfaceContainer: nav bar, cards; the redesign's System board; Aniyomi #211f26 */
+      /* surfaceContainer: nav bar, cards; the redesign's System board (the scheme's own is #211f26) */
       --surface: #1c1b21;
-      /* onSurface, the redesign's System board; Aniyomi #e3e2e6 */
+      /* onSurface, the redesign's System board (the scheme's own is #e3e2e6) */
       --surface-foreground: #e9e8ee;
 
       /* surfaceContainerLow */
@@ -108,21 +108,21 @@
       /* onSurface */
       --surface-secondary-foreground: #e9e8ee;
 
-      /* surfaceContainerLowest, the redesign's System board; Aniyomi #1a181d */
+      /* surfaceContainerLowest, the redesign's System board (the scheme's own is #1a181d) */
       --surface-tertiary: #121115;
       /* onSurface */
       --surface-tertiary-foreground: #e9e8ee;
 
-      /* surfaceContainerHigh: dialogs, menus; the redesign's System board; Aniyomi #292730 */
+      /* surfaceContainerHigh: dialogs, menus; the redesign's System board (the scheme's own is #292730) */
       --overlay: #27262d;
       /* onSurface */
       --overlay-foreground: #e9e8ee;
       /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
       --backdrop: rgba(0, 0, 0, 0.32);
 
-      /* onSurfaceVariant, the redesign's System board; Aniyomi #c5c6d0 */
+      /* onSurfaceVariant, the redesign's System board (the scheme's own is #c5c6d0) */
       --muted: #b4b3bf;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #8a8995;
 
       /* secondaryContainer (the nav bar pill) */
@@ -146,7 +146,7 @@
       /* onTertiary */
       --success-foreground: #003909;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #efb000;
       --warning-foreground: #422f00;
 
@@ -168,7 +168,7 @@
       /* Lines and links */
       /* outlineVariant */
       --border: #44464f;
-      /* outlineVariant, the redesign's System board; Aniyomi #44464f: a quieter divider */
+      /* outlineVariant, the redesign's System board (the scheme's own is #44464f): a quieter divider */
       --separator: #2c2b33;
       /* primary */
       --link: #b0c6ff;

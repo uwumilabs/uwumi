@@ -14,7 +14,7 @@ import { PerfProfiler } from '@/perf/perfHarness';
 const LOGO = require('../../../assets/images/icon.png');
 const IOS = Platform.OS === 'ios';
 
-/** iOS: a card per group with a gap between; elsewhere Aniyomi's flat rows between separators */
+/** iOS: a card per group with a gap between; elsewhere flat rows between separators */
 const Group = ({ children, first }: { children: React.ReactNode; first?: boolean }) =>
   IOS ? (
     <View className="px-4 pt-6">

@@ -160,5 +160,4 @@ Got a question, idea, or just want to chat? I'm all ears! Feel free to reach out
 
 ## Acknowledgements
 [Consumet](https://github.com/consumet/consumet.ts)\
-[Aniyomi](https://github.com/aniyomiorg/aniyomi) - For ui inspiration.\
 [Miruro](https://www.miruro.to/watch) - For ui inspiration.

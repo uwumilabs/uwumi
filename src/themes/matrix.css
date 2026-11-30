@@ -1,4 +1,4 @@
-/* Matrix: Aniyomi's MatrixColorScheme.kt. uwumi role ← Material role */
+/* Matrix. Each colour's comment names the Material 3 role it takes */
 @layer theme {
   :root {
     @variant matrix-light {
@@ -30,9 +30,9 @@
       /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
       --backdrop: rgba(0, 0, 0, 0.32);
 
-      /* onSurfaceVariant (85% #49454e in Aniyomi, flattened onto the background) */
+      /* onSurfaceVariant (85% #49454e, flattened onto the background) */
       --muted: #3e3a42;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #28262b;
 
       /* secondaryContainer (the nav bar pill) */
@@ -56,7 +56,7 @@
       /* The default theme's onTertiary */
       --success-foreground: #ffffff;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #7d5700;
       --warning-foreground: #ffffff;
 
@@ -120,9 +120,9 @@
       /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
       --backdrop: rgba(0, 0, 0, 0.32);
 
-      /* onSurfaceVariant (85% #ffffff in Aniyomi, flattened onto the background) */
+      /* onSurfaceVariant (85% #ffffff, flattened onto the background) */
       --muted: #dbdbdb;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #949494;
 
       /* secondaryContainer (the nav bar pill) */
@@ -146,7 +146,7 @@
       /* onTertiary */
       --success-foreground: #00ff00;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #efb000;
       --warning-foreground: #422f00;
 

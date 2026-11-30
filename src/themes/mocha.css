@@ -1,4 +1,4 @@
-/* Mocha: Aniyomi's MochaColorScheme.kt. uwumi role ← Material role */
+/* Mocha. Each colour's comment names the Material 3 role it takes */
 @layer theme {
   :root {
     @variant mocha-light {
@@ -32,7 +32,7 @@
 
       /* onSurfaceVariant */
       --muted: #4c4639;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #8b857e;
 
       /* secondaryContainer (the nav bar pill) */
@@ -56,7 +56,7 @@
       /* onTertiary */
       --success-foreground: #ffffff;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #7d5700;
       --warning-foreground: #ffffff;
 
@@ -122,7 +122,7 @@
 
       /* onSurfaceVariant */
       --muted: #cfc5b4;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #918a7d;
 
       /* secondaryContainer (the nav bar pill) */
@@ -146,7 +146,7 @@
       /* onTertiary */
       --success-foreground: #19361f;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #efb000;
       --warning-foreground: #422f00;
 

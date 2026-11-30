@@ -61,7 +61,7 @@ const Item = ({
   const theme = useCurrentTheme();
   const flat = React.useContext(FlatListContext);
   const pressable = !!onPress && !disabled;
-  // Aniyomi's flat rows go without one
+  // Flat rows go without one
   const pick = selected !== undefined;
   const chevron = !!onPress && opens && !toggle && !flat && !pick;
   const hasTrailing = !!trailingLoading || !!trailing || !!badge || chevron || !!toggle || !!selected;

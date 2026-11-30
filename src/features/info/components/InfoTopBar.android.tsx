@@ -145,8 +145,8 @@ const SelectionToolbar = ({ actions }: { actions: ReturnType<typeof useSelection
 };
 
 /**
- * Android's info header, in place of the native one: a Material 3 top app bar that works as Aniyomi's, see-through
- * over the artwork until the page scrolls
+ * Android's info header, in place of the native one: a Material 3 top app bar, see-through over the artwork until
+ * the page scrolls
  */
 export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
   const router = useRouter();

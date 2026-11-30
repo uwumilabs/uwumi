@@ -22,7 +22,7 @@ export interface ChoiceDialogProps<T> {
 export const choiceLabel = <T,>(options: ChoiceOption<T>[], value: T) =>
   options.find((option) => option.value === value)?.label;
 
-/** Aniyomi's list setting: the options as radio rows; picking one saves it and closes the dialog */
+/** A list setting: the options as radio rows; picking one saves it and closes the dialog */
 export const ChoiceDialog = <T,>({ open, onOpenChange, title, options, value, onChange }: ChoiceDialogProps<T>) => {
   const { height } = useWindowDimensions();
 

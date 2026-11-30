@@ -1,4 +1,4 @@
-/* Green Apple: Aniyomi's GreenAppleColorScheme.kt. uwumi role ← Material role */
+/* Green Apple. Each colour's comment names the Material 3 role it takes */
 @layer theme {
   :root {
     @variant green-apple-light {
@@ -32,7 +32,7 @@
 
       /* onSurfaceVariant */
       --muted: #3f493f;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #7f877e;
 
       /* secondaryContainer (the nav bar pill) */
@@ -56,7 +56,7 @@
       /* onTertiary */
       --success-foreground: #ffffff;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #7d5700;
       --warning-foreground: #ffffff;
 
@@ -122,7 +122,7 @@
 
       /* onSurfaceVariant */
       --muted: #becabc;
-      /* Text 3 (design system, no Aniyomi role): dates, counts, captions; muted toward the background */
+      /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
       --subtle: #818b80;
 
       /* secondaryContainer (the nav bar pill) */
@@ -146,7 +146,7 @@
       /* onTertiary */
       --success-foreground: #680008;
 
-      /* No Aniyomi role: Material 3 amber */
+      /* No Material role: Material 3 amber */
       --warning: #efb000;
       --warning-foreground: #422f00;
 

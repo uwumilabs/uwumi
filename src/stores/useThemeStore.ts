@@ -9,7 +9,7 @@ const themeNames = Object.keys(themes) as ThemeName[];
 /** A theme's family, without its light or dark: `cloudflare-dark` → `cloudflare` */
 export const themeBase = (name: string) => name.replace(/-(light|dark)$/i, '');
 
-// Aniyomi's names where a family's own words don't read as one
+// Names where a family's own words don't read as one
 const FAMILY_LABELS: Record<string, string> = { 'teal-turquoise': 'Teal & Turquoise', 'yin-yang': 'Yin & Yang' };
 
 /** A theme family's name on screen: "Cotton Candy" for cotton-candy */

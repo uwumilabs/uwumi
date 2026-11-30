@@ -18,8 +18,8 @@
 ### Features
 
 * **downloads:** take progress from ffmpeg statistics instead of logs, and bump nitro modules ([3d7ea30](https://github.com/uwumilabs/uwumi/commit/3d7ea30dd266227b9dbae8fb72ddb910017021da))
-* **info:** material top app bar on android with aniyomi-style fades, and bump expo patches ([8a3aafe](https://github.com/uwumilabs/uwumi/commit/8a3aafea0ae1ccfd4565611d9e650c3bbab232c4))
-* **info:** tap the cover for a full-screen preview to zoom, swipe away or share, like aniyomi ([00aef7c](https://github.com/uwumilabs/uwumi/commit/00aef7cbbefafdf6b191b8bc868119d7b2fef3ab))
+* **info:** material top app bar on android with fades as the page scrolls, and bump expo patches ([8a3aafe](https://github.com/uwumilabs/uwumi/commit/8a3aafea0ae1ccfd4565611d9e650c3bbab232c4))
+* **info:** tap the cover for a full-screen preview to zoom, swipe away or share ([00aef7c](https://github.com/uwumilabs/uwumi/commit/00aef7cbbefafdf6b191b8bc868119d7b2fef3ab))
 * lottie launch splash that plays while the app loads underneath, and bump ffmpeg-kit to beta.6 ([1f2a4cf](https://github.com/uwumilabs/uwumi/commit/1f2a4cfe0921075328f67a0215bbfdc06b8589d5))
 * **player:** seek-bar thumbnail previews, kept with downloads, and fix up next skipping episodes ([7573de1](https://github.com/uwumilabs/uwumi/commit/7573de11a834c33d38b9c6c2a70e685b37f4894a))
 * **watch:** google cast through a local stream proxy, with cast dialogs in the app theme ([86b3f61](https://github.com/uwumilabs/uwumi/commit/86b3f61a7c419acc8a208fe0fa43bc12bc00cd57))
@@ -41,8 +41,8 @@
 * **backup:** backup and restore, with automatic backups kept outside uwumi on android and ios ([aff2c30](https://github.com/uwumilabs/uwumi/commit/aff2c3077786db92e93dcef55505e16766ab61b5))
 * manga resume and continue reading, reader zoom, default playback speed and an incognito banner ([3f413e1](https://github.com/uwumilabs/uwumi/commit/3f413e1d7d79bdbdc446342c3a5c98a8f92af70f))
 * **manga:** six providers, chapters in reading order and a reader that sends image headers ([90bb92d](https://github.com/uwumilabs/uwumi/commit/90bb92d4e8b94ed580ca9169ba2a8326e38762e6))
-* **settings:** aniyomi player and reader settings, with mihon's reading modes and tap zones ([9f87e29](https://github.com/uwumilabs/uwumi/commit/9f87e290110ae86f126911f12bb9588dcec3c046))
-* **settings:** aniyomi-style statistics and data and storage, with cache size and clear on launch ([c14c41f](https://github.com/uwumilabs/uwumi/commit/c14c41f96e500da854f76cab4c0c1d5367cd1442))
+* **settings:** player and reader settings, with mihon's reading modes and tap zones ([9f87e29](https://github.com/uwumilabs/uwumi/commit/9f87e290110ae86f126911f12bb9588dcec3c046))
+* **settings:** statistics and data and storage, with cache size and clear on launch ([c14c41f](https://github.com/uwumilabs/uwumi/commit/c14c41f96e500da854f76cab4c0c1d5367cd1442))
 * **ui:** native switch styled like heroui's, a checkbox choice dialog and a shared section title ([9565d03](https://github.com/uwumilabs/uwumi/commit/9565d03c56d0d540cd68d7cee2a1088f36cae1e2))
 * **watch:** redo the tv episodes panel as rows that open with focus on the current episode ([e91daa8](https://github.com/uwumilabs/uwumi/commit/e91daa8f10c9bd652cc15da6dbe97d58b0581d0d))
 
@@ -59,7 +59,7 @@
 ### Features
 
 * **dash:** redesign the site and admin in the uwumi blue, with icons, robots and a link preview ([34aa3c2](https://github.com/uwumilabs/uwumi/commit/34aa3c26a4f384d7611fa7996d122de6be1b00e0))
-* **favorites:** aniyomi-style badge with the episodes left on anime and tv show cards ([908db8c](https://github.com/uwumilabs/uwumi/commit/908db8c85b44da085febf973c27c3bd034c392d3))
+* **favorites:** badge with the episodes left on anime and tv show cards ([908db8c](https://github.com/uwumilabs/uwumi/commit/908db8c85b44da085febf973c27c3bd034c392d3))
 * **notifications:** alert when a favorite's next episode airs, a switch on by default in more ([51889ea](https://github.com/uwumilabs/uwumi/commit/51889ea2332cd759b79d733e3538049cef32358a))
 
 ### Bug Fixes
@@ -83,7 +83,7 @@
 * **downloads:** play downloaded episodes offline and open them in other apps ([b9540a9](https://github.com/uwumilabs/uwumi/commit/b9540a9c196df78f9d449305b316b2ee6bff2e55))
 * **info:** native see-through header with toolbar buttons, so tv focus reaches back and favorite ([9fa3d2c](https://github.com/uwumilabs/uwumi/commit/9fa3d2c05722c6269d31df70b8deb20fe015d853))
 * **info:** scroll episodes in a window with recommendations after it, and a tv-friendly header ([26c8d7b](https://github.com/uwumilabs/uwumi/commit/26c8d7b3b1dcde8b5b4ff05cbcbb8843c0c91e18))
-* **more:** aniyomi-style more tab with history, statistics, data and storage, incognito mode ([a20388c](https://github.com/uwumilabs/uwumi/commit/a20388c8c869ee0b3b4d3949f716de5aecb96708))
+* **more:** more tab with history, statistics, data and storage, incognito mode ([a20388c](https://github.com/uwumilabs/uwumi/commit/a20388c8c869ee0b3b4d3949f716de5aecb96708))
 * native stack headers, smoother episode flings, real download speed and the notification icon ([9137a06](https://github.com/uwumilabs/uwumi/commit/9137a0654764e415be1457485eecf058bfca941e))
 * replace heroui list group and separator with native expo ui list and separator ([79e42a1](https://github.com/uwumilabs/uwumi/commit/79e42a17aaf52e3d0bf8706c5782e4d0261cfd26))
 * **tv:** center focus with smooth scrolling, use remote long press and fit sheets on screen ([d44b590](https://github.com/uwumilabs/uwumi/commit/d44b590ae2027dc8066c9b2b78fc567819bc3d4e))

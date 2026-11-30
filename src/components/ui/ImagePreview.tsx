@@ -21,7 +21,7 @@ interface ImagePreviewProps {
 }
 
 /**
- * An image full screen, like Aniyomi's cover dialog: pinch or double tap to zoom, tap or swipe down to close, and
+ * An image full screen: pinch or double tap to zoom, tap or swipe down to close, and
  * share it. In heroui's portal, over the screen and its header.
  */
 export const ImagePreview = ({ uri, visible, onClose, title }: ImagePreviewProps) => {

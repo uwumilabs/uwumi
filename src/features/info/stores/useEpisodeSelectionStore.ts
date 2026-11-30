@@ -31,7 +31,7 @@ export const useEpisodeSelectionStore = create<EpisodeSelectionState>()((set, ge
       const selected = { ...state.selected };
       if (selected[key]) delete selected[key];
       else selected[key] = true;
-      // Unselecting the last one ends the selection, as Aniyomi's does
+      // Unselecting the last one ends the selection
       return { selected: Object.keys(selected).length ? selected : null };
     }),
   extend: (key, keys) => {
