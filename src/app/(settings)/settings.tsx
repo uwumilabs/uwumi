@@ -18,8 +18,29 @@ import {
   type ThemeMode,
 } from '@/stores/useThemeStore';
 import { isTV } from '@/utils/tv';
+import { SettingsTV, type SettingsPane } from '@/features/settings/components/SettingsTV';
+import Appearance from './appearance';
+import Player from './player';
+import Reader from './reader';
+import Extensions from './extensions';
+import DataAndStorage from './data';
+import About from './about';
+import Example from './example';
 
 const IOS = Platform.OS === 'ios' && !isTV;
+
+type TVPane = Omit<SettingsPane, 'key' | 'title'> & { screen: SettingsScreen };
+
+/** TV's rows, in order; each shows its screen's content in the right pane */
+const TV_PANES: TVPane[] = [
+  { screen: 'appearance', icon: 'color-palette-outline', Content: Appearance },
+  { screen: 'player', icon: 'play-circle-outline', description: 'Speed, subtitles, skip intro', Content: Player },
+  { screen: 'reader', icon: 'book-outline', description: 'Reading mode, background, page number', Content: Reader },
+  { screen: 'extensions', icon: 'extension-puzzle-outline', Content: Extensions },
+  { screen: 'data', icon: 'server-outline', description: 'Backup, cache, storage', Content: DataAndStorage },
+  { screen: 'about', icon: 'information-circle-outline', description: 'Version, updates, community', Content: About },
+  ...(__DEV__ ? [{ screen: 'example', icon: 'flask-outline', Content: Example } as const] : []),
+];
 
 /** iOS: an inset-grouped card per group; elsewhere Material's flat rows between separators */
 const Group = ({ children, first }: { children: React.ReactNode; first?: boolean }) =>
@@ -55,6 +76,24 @@ const Settings = () => {
   const summary = (text: string) => (IOS ? undefined : text);
 
   const go = (screen: SettingsScreen) => () => router.push(SETTINGS_SCREENS[screen].href);
+
+  if (isTV) {
+    const extensions = `${sources.installed} installed${sources.updates ? ` · ${plural(sources.updates, 'update')}` : ''}`;
+    const descriptions: Partial<Record<SettingsScreen, string>> = {
+      appearance: `${modeLabel} · ${family} theme`,
+      extensions,
+    };
+    return (
+      <SettingsTV
+        panes={TV_PANES.map(({ screen, ...pane }) => ({
+          ...pane,
+          key: screen,
+          title: SETTINGS_SCREENS[screen].title,
+          description: descriptions[screen] ?? pane.description,
+        }))}
+      />
+    );
+  }
 
   return (
     <ThemedView testID="settings-screen">

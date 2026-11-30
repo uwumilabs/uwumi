@@ -1,13 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { infoHref, readerHref, useReaderParams } from '@/utils/routes';
-import {
-  ActivityIndicator,
-  type GestureResponderEvent,
-  Pressable,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigation, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
@@ -23,13 +16,14 @@ import { ReaderHeader } from '@/features/reader/components/ReaderHeader';
 import { ReaderMenuBar } from '@/features/reader/components/ReaderMenuBar';
 import { ReaderPage } from '@/features/reader/components/ReaderPage';
 import { ReaderSettingsSheet } from '@/features/reader/components/ReaderSettingsSheet';
+import { StripPage, StripScrollView, StripZoom, type StripZoomHandle } from '@/features/reader/components/StripZoom';
 import { TapZonesOverlay, tapActionAt } from '@/features/reader/components/TapZones';
 import { TransitionPage } from '@/features/reader/components/TransitionPage';
 import { ReaderRemote, TV_COLUMN_RATIO, type ReaderRemoteHandle } from '@/features/reader/components/ReaderRemote';
 import { TransitionPageTV } from '@/features/reader/components/TransitionPageTV';
 import { ReaderStoreContext, createReaderStore } from '@/features/reader/stores/useReaderStore';
 import { type ReaderItem, prefetchAhead, prefetchChapter, readerItemKey, readerItems } from '@/features/reader/pages';
-import { ZoomablePage } from '@/components/ui/ZoomablePage';
+import { ZoomablePage, type ZoomablePageHandle } from '@/components/ui/ZoomablePage';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { isTV } from '@/utils/tv';
 import { useProviderName, useProviderStore } from '@/stores/useProviderStore';
@@ -50,7 +44,7 @@ const BACKGROUNDS: Record<Exclude<ReaderBackground, 'theme'>, string> = {
   white: '#ffffff',
 };
 
-// Long strip with gaps: Mihon's space between pages
+// Long strip with gaps: a space between pages
 const PAGE_GAP = 16;
 const NO_CHAPTERS: IMangaChapter[] = [];
 
@@ -121,6 +115,9 @@ const Read = () => {
   const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
   // A zoomed page pans under a drag, so the list stops paging until it's zoomed back out
   const [zoomed, setZoomed] = useState(false);
+  // The paged modes' pages by image, for the tap zones to pan a zoomed one; the strip zooms as a whole
+  const zoomPages = useRef(new Map<string, ZoomablePageHandle>());
+  const stripZoom = useRef<StripZoomHandle>(null);
   const headerHeight = useHeaderHeight();
   const [topInset, setTopInset] = useState(headerHeight);
   if (headerHeight > topInset) setTopInset(headerHeight);
@@ -214,6 +211,7 @@ const Read = () => {
     const index = pageIndex(chapterId, page);
     const list = listRef.current;
     if (index === undefined || !list) return;
+    if (zoomed) zoomPages.current.forEach((handle) => handle.zoomOut());
     const layout = list.getLayout(index);
     if (layout) list.scrollToOffset({ offset: horizontal ? layout.x : layout.y, animated: false });
     else list.scrollToIndex({ index, animated: false });
@@ -291,7 +289,7 @@ const Read = () => {
     }
   };
 
-  // By where the tap lands: the menu, or Mihon's next or previous (a page when paged, three quarters of a screen in
+  // By where the tap lands: the menu, or the next or previous (a page when paged, three quarters of a screen in
   // the long strip). With the menu or the tap zones showing, any tap just takes them away
   const tapAt = (x: number, y: number) => {
     const { menu, hint, toggleMenu, hideHint } = store.getState();
@@ -303,13 +301,22 @@ const Read = () => {
     if (!list) return;
     const forward = action === 'next' ? 1 : -1;
     if (!paged) {
-      const offset = list.getAbsoluteLastScrollOffset() + height * 0.75 * forward;
+      // Zoomed in, three quarters of what's on screen
+      const step = (height * 0.75 * forward) / (stripZoom.current?.scale() ?? 1);
+      const offset = list.getAbsoluteLastScrollOffset() + step;
       return list.scrollToOffset({ offset: Math.max(0, offset), animated: true });
+    }
+    // A zoomed page pans on toward the next one first, and turns once it's at that edge, zoomed back out
+    const shown = items[currentIndex.current];
+    const zoomedPage = shown?.kind === 'page' ? zoomPages.current.get(shown.page.img) : undefined;
+    if (zoomedPage) {
+      const toward = !horizontal ? (forward > 0 ? 'down' : 'up') : forward > 0 !== rtl ? 'right' : 'left';
+      if (zoomedPage.panToward(toward)) return;
+      zoomedPage.zoomOut();
     }
     const index = currentIndex.current + (rtl ? -forward : forward);
     if (index >= 0 && index < items.length) list.scrollToIndex({ index, animated: true });
   };
-  const onPageTap = ({ nativeEvent }: GestureResponderEvent) => tapAt(nativeEvent.pageX, nativeEvent.pageY);
 
   const pageBox = { width: viewport?.width ?? width, height: viewport?.height ?? height };
   const renderItem = ({ item }: { item: ReaderItem }) => {
@@ -358,7 +365,18 @@ const Read = () => {
       return isTV ? (
         page
       ) : (
-        <ZoomablePage key={item.page.img} {...pageBox} onTap={tapAt} onZoomChange={setZoomed}>
+        <ZoomablePage
+          key={item.page.img}
+          ref={(handle) => {
+            if (!handle) return;
+            zoomPages.current.set(item.page.img, handle);
+            return () => {
+              zoomPages.current.delete(item.page.img);
+            };
+          }}
+          {...pageBox}
+          onTap={tapAt}
+          onZoomChange={setZoomed}>
           {page}
         </ZoomablePage>
       );
@@ -368,9 +386,9 @@ const Read = () => {
     return isTV ? (
       <View style={{ paddingHorizontal: padding }}>{content}</View>
     ) : (
-      <Pressable onPress={onPageTap} style={{ paddingHorizontal: padding }}>
+      <StripPage onTap={tapAt} style={{ paddingHorizontal: padding }}>
         {content}
-      </Pressable>
+      </StripPage>
     );
   };
 
@@ -402,6 +420,35 @@ const Read = () => {
       </View>
     );
   } else {
+    const listKey = `${opening.chapterId}-${readingMode}`;
+    const list = (
+      <FlashList
+        testID="reader-pages"
+        ref={listRef}
+        // A new chapter, or mode, starts at its page
+        key={listKey}
+        data={items}
+        keyExtractor={readerItemKey}
+        // Paged, every item is one screen; as one type, the chapter's start (unmeasured when opening further in)
+        // is estimated at the pages' measured size rather than a guess, which put every page after it off the
+        // paging snap
+        getItemType={paged ? undefined : (item) => item.kind}
+        renderItem={renderItem}
+        horizontal={horizontal}
+        pagingEnabled={paged}
+        scrollEnabled={!(paged && zoomed) && !isTV}
+        renderScrollComponent={paged || isTV ? undefined : StripScrollView}
+        initialScrollIndex={startIndex}
+        ItemSeparatorComponent={gaps ? () => <View style={{ height: PAGE_GAP }} /> : undefined}
+        contentContainerStyle={paged ? undefined : { paddingBottom: insets.bottom + 16 }}
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
+        viewabilityConfigCallbackPairs={[
+          { viewabilityConfig: PAGE_VIEWABILITY, onViewableItemsChanged: onPagesViewable },
+          { viewabilityConfig: END_VIEWABILITY, onViewableItemsChanged: onEndsViewable },
+        ]}
+      />
+    );
     body = (
       <View
         className="flex-1"
@@ -412,33 +459,15 @@ const Read = () => {
               : { width: layout.width, height: layout.height },
           )
         }>
-        {(!paged || viewport) && (
-          <FlashList
-            testID="reader-pages"
-            ref={listRef}
-            // A new chapter, or mode, starts at its page
-            key={`${opening.chapterId}-${readingMode}`}
-            data={items}
-            keyExtractor={readerItemKey}
-            // Paged, every item is one screen; as one type, the chapter's start (unmeasured when opening further in)
-            // is estimated at the pages' measured size rather than a guess, which put every page after it off the
-            // paging snap
-            getItemType={paged ? undefined : (item) => item.kind}
-            renderItem={renderItem}
-            horizontal={horizontal}
-            pagingEnabled={paged}
-            scrollEnabled={!zoomed && !isTV}
-            initialScrollIndex={startIndex}
-            ItemSeparatorComponent={gaps ? () => <View style={{ height: PAGE_GAP }} /> : undefined}
-            contentContainerStyle={paged ? undefined : { paddingBottom: insets.bottom + 16 }}
-            showsVerticalScrollIndicator={false}
-            showsHorizontalScrollIndicator={false}
-            viewabilityConfigCallbackPairs={[
-              { viewabilityConfig: PAGE_VIEWABILITY, onViewableItemsChanged: onPagesViewable },
-              { viewabilityConfig: END_VIEWABILITY, onViewableItemsChanged: onEndsViewable },
-            ]}
-          />
-        )}
+        {(!paged || viewport) &&
+          (paged || isTV ? (
+            list
+          ) : (
+            // Zoomed with the list: a new chapter or mode starts unzoomed
+            <StripZoom key={listKey} ref={stripZoom} width={width} height={viewport?.height ?? height}>
+              {list}
+            </StripZoom>
+          ))}
         {showPageNumber && <PagePill />}
         {!isTV && <TapZonesOverlay rtl={rtl} />}
       </View>
@@ -446,7 +475,7 @@ const Read = () => {
   }
 
   return (
-    // The list keeps the header's room itself, so hiding the menu (and the system bars, as Mihon does) moves nothing
+    // The list keeps the header's room itself, so hiding the menu (and the system bars) moves nothing
     <ReaderStoreContext value={store}>
       <View
         testID="reader-screen"

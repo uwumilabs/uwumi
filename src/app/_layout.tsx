@@ -31,6 +31,7 @@ import RNOrientationDirector, { Orientation } from 'react-native-orientation-dir
 import { isTV } from '@/utils/tv';
 import { TAB_BAR_HEIGHT, TABS } from '@/components/navigation/homeTabs';
 import { PerfWindows, perfScreenLayout } from '@/perf/perfHarness';
+import { useImagePreviewOpen } from '@/components/ui/ImagePreview';
 // The info page's floating Continue button and selection toolbar, with the gap above them
 const INFO_FLOATING_HEIGHT = 80;
 
@@ -76,6 +77,7 @@ const AppContent = () => {
 
   const currentTheme = useCurrentTheme();
   const { isDark } = currentTheme;
+  const previewOpen = useImagePreviewOpen((state) => state.open);
   useEffect(() => {
     // Android 13+: downloads show their progress in a notification (plugins/withBackgroundDownloads.js)
     if (Platform.OS === 'android') {
@@ -145,45 +147,47 @@ const AppContent = () => {
         },
       }}>
       <ThemeProvider value={navigationTheme}>
-        <IncognitoFrame>
-          {(bannerShown) => (
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                unstable_nativeProps: bannerShown ? HEADER_UNDER_BANNER : undefined,
-              }}
-              screenLayout={perfScreenLayout}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="browse/[mediaType]" />
-              <Stack.Screen name="search/[mediaType]" />
-              <Stack.Screen
-                name="info/[mediaType]"
-                options={{
-                  ...headerOptions,
-                  headerShown: true,
-                  headerTransparent: true,
-                  headerStyle: { backgroundColor: 'transparent' },
-                  title: '',
+        <View style={FILL} importantForAccessibility={previewOpen ? 'no-hide-descendants' : 'auto'}>
+          <IncognitoFrame>
+            {(bannerShown) => (
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  unstable_nativeProps: bannerShown ? HEADER_UNDER_BANNER : undefined,
                 }}
-              />
-              <Stack.Screen name="watch/[mediaType]" />
-              {/* Over the pages, so the reader's menu tap can hide it without moving them */}
-              <Stack.Screen
-                name="read/[id]"
-                options={{ ...headerOptions, headerShown: true, headerTransparent: true, title: '' }}
-              />
-              {/* In the root stack rather than a nested one, so iOS gives the first of them a native back button too */}
-              {Object.entries(SETTINGS_SCREENS).map(([name, { title }]) => (
+                screenLayout={perfScreenLayout}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="browse/[mediaType]" />
+                <Stack.Screen name="search/[mediaType]" />
                 <Stack.Screen
-                  key={name}
-                  name={`(settings)/${name}`}
-                  options={{ ...headerOptions, headerShown: true, title }}
+                  name="info/[mediaType]"
+                  options={{
+                    ...headerOptions,
+                    headerShown: true,
+                    headerTransparent: true,
+                    headerStyle: { backgroundColor: 'transparent' },
+                    title: '',
+                  }}
                 />
-              ))}
-              <Stack.Screen name="+not-found" />
-            </Stack>
-          )}
-        </IncognitoFrame>
+                <Stack.Screen name="watch/[mediaType]" />
+                {/* Over the pages, so the reader's menu tap can hide it without moving them */}
+                <Stack.Screen
+                  name="read/[id]"
+                  options={{ ...headerOptions, headerShown: true, headerTransparent: true, title: '' }}
+                />
+                {/* In the root stack rather than a nested one, so iOS gives the first of them a native back button too */}
+                {Object.entries(SETTINGS_SCREENS).map(([name, { title }]) => (
+                  <Stack.Screen
+                    key={name}
+                    name={`(settings)/${name}`}
+                    options={{ ...headerOptions, headerShown: true, title }}
+                  />
+                ))}
+                <Stack.Screen name="+not-found" />
+              </Stack>
+            )}
+          </IncognitoFrame>
+        </View>
       </ThemeProvider>
       <PerfWindows />
       {/* Player sheets (the episodes panel) render here, inside HeroUI's provider so its components work */}

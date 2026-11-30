@@ -87,9 +87,9 @@ const watchSections = (mediaType: MediaType.ANIME | MediaType.MOVIE): Section[] 
       ],
     },
     {
-      title: 'Sources',
+      title: 'Extensions',
       stats: [
-        { label: 'Providers', value: getProviders()[mediaType].length },
+        { label: 'Installed', value: getProviders()[mediaType].length },
         { label: 'Used', value: countDistinct(history.map((entry) => entry.watchParams.provider)) },
       ],
     },
@@ -118,7 +118,7 @@ const mangaSections = (): Section[] => {
     {
       title: 'Sources',
       stats: [
-        { label: 'Providers', value: getProviders()[MediaType.MANGA].length },
+        { label: 'Built in', value: getProviders()[MediaType.MANGA].length },
         { label: 'Used', value: countDistinct(progress.map(({ provider }) => provider)) },
       ],
     },

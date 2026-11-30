@@ -23,6 +23,7 @@ import {
   testID as testTag,
 } from '@expo/ui/jetpack-compose/modifiers';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { isTV } from '@/utils/tv';
 import { switchColors } from '@/components/native/switch/Switch.android';
 import { HostedIcon, listItems } from '@/components/native/card/card';
 import { HostedIconButton } from '@/components/native/card/HostedIconButton';
@@ -64,7 +65,10 @@ const Item = ({
   // Flat rows go without one
   const pick = selected !== undefined;
   const chevron = !!onPress && opens && !toggle && !flat && !pick;
-  const hasTrailing = !!trailingLoading || !!trailing || !!badge || chevron || !!toggle || !!selected;
+  // A row with its own button keeps the chevron after the button, in line with its neighbours' chevrons
+  const besideButton = !!action || !!info;
+  const trailingChevron = chevron && !besideButton;
+  const hasTrailing = !!trailingLoading || !!trailing || !!badge || trailingChevron || !!toggle || !!selected;
   const press = toggle
     ? [toggleable(toggle.value, () => toggle.onValueChange(!toggle.value), { role: 'switch', enabled: !disabled })]
     : pressable && pick
@@ -110,21 +114,27 @@ const Item = ({
                 text={trailing}
                 trailingLoading={trailingLoading}
                 trailingTone={trailingTone}
-                chevron={chevron}
+                chevron={trailingChevron}
               />
             </Row>
           ) : (
-            <Trailing text={trailing} trailingLoading={trailingLoading} trailingTone={trailingTone} chevron={chevron} />
+            <Trailing
+              text={trailing}
+              trailingLoading={trailingLoading}
+              trailingTone={trailingTone}
+              chevron={trailingChevron}
+            />
           )}
         </ComposeListItem.TrailingContent>
       ) : null}
     </ComposeListItem>
   );
 
-  if (!action && !info) return item;
+  if (!besideButton) return item;
+  const rowChevron = <HostedIcon name="chevron-forward" size={16} color={theme.muted} label={title} />;
   // Beside the row rather than in its trailing slot, so the D-pad can reach it
   return (
-    <Row verticalAlignment="center" modifiers={[fillMaxWidth(), padding(0, 0, 8, 0)]}>
+    <Row verticalAlignment="center" modifiers={[fillMaxWidth(), padding(0, 0, chevron ? 0 : 8, 0)]}>
       {item}
       {action ? (
         <HostedIconButton
@@ -136,6 +146,17 @@ const Item = ({
         />
       ) : info ? (
         <InfoButton {...info} />
+      ) : null}
+      {/* A 48 dp target with the chevron at its centre sits where a plain row's chevron does. TV opens the row
+          itself, so the chevron there is no focus stop */}
+      {chevron ? (
+        isTV ? (
+          <Row modifiers={[padding(16, 0, 16, 0)]}>{rowChevron}</Row>
+        ) : (
+          <IconButton onClick={onPress} enabled={!disabled}>
+            {rowChevron}
+          </IconButton>
+        )
       ) : null}
     </Row>
   );

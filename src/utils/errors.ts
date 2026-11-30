@@ -38,11 +38,20 @@ const META_SOURCES: Record<MetaError['source'], string | undefined> = {
  */
 export function describeError(
   error: unknown,
-  { source, what }: { source?: string; what?: string } = {},
+  {
+    source,
+    what,
+    other = 'extension',
+  }: {
+    source?: string;
+    what?: string;
+    /** What to try instead: an extension, or for manga a (built-in) source */
+    other?: 'extension' | 'source';
+  } = {},
 ): DescribedError {
   const meta = error instanceof MetaError ? error : undefined;
   const failure = ProviderError.from(meta?.source === 'provider' && meta.cause !== undefined ? meta.cause : error);
-  const name = source ?? failure.provider ?? (meta && META_SOURCES[meta.source]) ?? 'The source';
+  const name = source ?? failure.provider ?? (meta && META_SOURCES[meta.source]) ?? `The ${other}`;
   const detail = (error instanceof Error ? error.message : String(error)).replace(/^Error: /, '') || undefined;
   const thing = what ?? 'this';
 
@@ -59,14 +68,14 @@ export function describeError(
       return {
         kind: 'network',
         title: `${name} didn't answer`,
-        message: 'It may be down for a moment. Try again, or use another source.',
+        message: `It may be down for a moment. Try again, or use another ${other}.`,
         detail,
       };
     case 'blocked':
       return {
         kind: 'blocked',
         title: `${name} is refusing requests`,
-        message: 'Try again in a minute, or use another source.',
+        message: `Try again in a minute, or use another ${other}.`,
         detail,
       };
     case 'not-found':
@@ -75,7 +84,7 @@ export function describeError(
       return {
         kind: 'broken',
         title: `${name} isn't working right now`,
-        message: 'Its site may have changed. Try another source; an update usually fixes it.',
+        message: `Its site may have changed. Try another ${other}; an update usually fixes it.`,
         detail,
       };
   }

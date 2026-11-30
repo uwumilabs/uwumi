@@ -41,7 +41,7 @@
 * **backup:** backup and restore, with automatic backups kept outside uwumi on android and ios ([aff2c30](https://github.com/uwumilabs/uwumi/commit/aff2c3077786db92e93dcef55505e16766ab61b5))
 * manga resume and continue reading, reader zoom, default playback speed and an incognito banner ([3f413e1](https://github.com/uwumilabs/uwumi/commit/3f413e1d7d79bdbdc446342c3a5c98a8f92af70f))
 * **manga:** six providers, chapters in reading order and a reader that sends image headers ([90bb92d](https://github.com/uwumilabs/uwumi/commit/90bb92d4e8b94ed580ca9169ba2a8326e38762e6))
-* **settings:** player and reader settings, with mihon's reading modes and tap zones ([9f87e29](https://github.com/uwumilabs/uwumi/commit/9f87e290110ae86f126911f12bb9588dcec3c046))
+* **settings:** player and reader settings, with reading modes and tap zones ([9f87e29](https://github.com/uwumilabs/uwumi/commit/9f87e290110ae86f126911f12bb9588dcec3c046))
 * **settings:** statistics and data and storage, with cache size and clear on launch ([c14c41f](https://github.com/uwumilabs/uwumi/commit/c14c41f96e500da854f76cab4c0c1d5367cd1442))
 * **ui:** native switch styled like heroui's, a checkbox choice dialog and a shared section title ([9565d03](https://github.com/uwumilabs/uwumi/commit/9565d03c56d0d540cd68d7cee2a1088f36cae1e2))
 * **watch:** redo the tv episodes panel as rows that open with focus on the current episode ([e91daa8](https://github.com/uwumilabs/uwumi/commit/e91daa8f10c9bd652cc15da6dbe97d58b0581d0d))

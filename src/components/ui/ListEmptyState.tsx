@@ -110,11 +110,13 @@ interface ErrorStateProps extends Pick<ListEmptyStateProps, 'variant'> {
   /** What was loading ("episodes"), for the wording */
   what?: string;
   children?: ReactNode;
+  /** What the message suggests trying instead: `source` for manga */
+  other?: 'extension' | 'source';
 }
 
 /** ListEmptyState for a failed request, worded by describeError; the raw error goes behind "Details". */
-export const ErrorState = ({ error, source, what, variant, children }: ErrorStateProps) => {
-  const { kind, title, message, detail } = describeError(error, { source, what });
+export const ErrorState = ({ error, source, what, other, variant, children }: ErrorStateProps) => {
+  const { kind, title, message, detail } = describeError(error, { source, what, other });
   return (
     <ListEmptyState
       testID="error-state"

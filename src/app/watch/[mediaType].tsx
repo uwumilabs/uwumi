@@ -560,7 +560,7 @@ const Watch = () => {
               ? () => (missingOnProvider ? refetchList() : serversQuery.refetch())
               : rotation.retryAll
           }
-          changeProvider={<ProviderSelection mediaType={mediaType} isDubbed={params.isDubbed} />}
+          changeProvider={<ProviderSelection mediaType={mediaType} isDubbed={params.isDubbed} size="sm" />}
         />
       </ThemedView>
     );

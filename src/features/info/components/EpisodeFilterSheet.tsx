@@ -1,13 +1,12 @@
 import React from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
-import { useQueryClient } from '@tanstack/react-query';
-import type { IMovieInfo } from 'react-native-consumet';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import { Switch } from '@/components/native/switch/Switch';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { TabRow } from '@/components/ui/HorizontalTabs';
-import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
-import { MediaType } from '@/constants/types';
+import { IoniconsIcon } from '@/components/ui/Icons';
+import { HUXStack, HUYStack, RippleButton } from '@/components/ui/ui-primitives';
+import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import {
   type EpisodeOrder,
   type EpisodeRows,
@@ -17,6 +16,8 @@ import {
 import { useProviders, useProviderStore } from '@/stores/useProviderStore';
 import type { EpisodeContext } from '@/utils/episodes';
 import { isTV } from '@/utils/tv';
+import { useExtensionStatuses } from '@/features/info/hooks/useExtensionStatus';
+import { MediaType } from '@/constants/types';
 
 const SectionLabel = ({ children }: { children: string }) => (
   <Text className="pb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-subtle">{children}</Text>
@@ -45,31 +46,6 @@ const ToggleRow = ({
   </TVFocusWrapper>
 );
 
-/** Whether a source has the show, from what the list last asked it this session */
-const useSourceStatus = (context: EpisodeContext) => {
-  const queryClient = useQueryClient();
-  return (provider: string): { text: string; tone: 'found' | 'failed' | 'unknown' } => {
-    const key =
-      context.mediaType === MediaType.MOVIE
-        ? ['tmdb', 'episodes', context.id, context.type, provider]
-        : context.mediaType === MediaType.MANGA
-          ? ['manga', 'chapters', context.id, provider]
-          : ['anime', 'episodes', context.id, provider];
-    const noun = context.mediaType === MediaType.MANGA ? 'chapters' : 'episodes';
-    const state = queryClient.getQueryState<unknown[] | IMovieInfo>(key);
-    if (!state) return { text: 'Not checked yet', tone: 'unknown' };
-    if (state.status === 'error') return { text: "Couldn't connect last time", tone: 'failed' };
-    if (state.status !== 'success') return { text: 'Checking…', tone: 'unknown' };
-    const data = state.data;
-    if (Array.isArray(data)) {
-      return data.length
-        ? { text: `Found · ${data.length.toLocaleString()} ${noun}`, tone: 'found' }
-        : { text: 'Not found', tone: 'failed' };
-    }
-    return data?.providerId ? { text: 'Found', tone: 'found' } : { text: 'Not found', tone: 'failed' };
-  };
-};
-
 interface EpisodeFilterSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -96,9 +72,13 @@ export const EpisodeFilterSheet = ({
   chapters = false,
   filters,
 }: EpisodeFilterSheetProps) => {
+  const theme = useCurrentTheme();
   const providers = useProviders()[context.mediaType];
   const setProvider = useProviderStore((state) => state.setProvider);
-  const statusOf = useSourceStatus(context);
+  const statuses = useExtensionStatuses(
+    context,
+    providers.map(({ value }) => value),
+  );
   const rows = filters.rows ?? defaultRows;
 
   return (
@@ -111,9 +91,22 @@ export const EpisodeFilterSheet = ({
       <HUYStack className="px-4 pb-4">
         <HUXStack className="items-center justify-between pt-1">
           <Text className="text-xl font-bold text-foreground">{chapters ? 'Chapters' : 'Episodes'}</Text>
-          <Pressable testID="episode-filter-reset" onPress={filters.reset} hitSlop={8}>
-            <Text className="text-base font-semibold text-accent">Reset</Text>
-          </Pressable>
+          <HUXStack className="items-center gap-4">
+            <Pressable testID="episode-filter-reset" onPress={filters.reset} hitSlop={8}>
+              <Text className="text-base font-semibold text-accent">Reset</Text>
+            </Pressable>
+            {/* Android closes it with Back */}
+            {Platform.OS === 'ios' && (
+              <RippleButton
+                testID="episode-filter-close"
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                className="size-10 items-center justify-center rounded-full bg-surface p-0"
+                onPress={() => onOpenChange(false)}>
+                <IoniconsIcon name="close" size={20} color={theme.muted} />
+              </RippleButton>
+            )}
+          </HUXStack>
         </HUXStack>
 
         <SectionLabel>Show</SectionLabel>
@@ -200,10 +193,10 @@ export const EpisodeFilterSheet = ({
 
         {providers.length > 1 && (
           <>
-            <SectionLabel>Source</SectionLabel>
+            <SectionLabel>{context.mediaType === MediaType.MANGA ? 'Source' : 'Extension'}</SectionLabel>
             {providers.map(({ name, value }) => {
               const selected = value === context.provider;
-              const status = statusOf(value);
+              const status = statuses[value];
               return (
                 <TVFocusWrapper
                   key={value}

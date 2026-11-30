@@ -1,12 +1,16 @@
 import React from 'react';
 import { DialogContent } from './DialogContent';
-import { ScrollView, Text, useWindowDimensions } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Checkbox, Dialog } from './heroui';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 
 export interface ChoiceOption<T> {
   label: string;
   value: T;
+  /** A second line under the label, in the app's dialog only */
+  description?: string;
+  /** Colours the description: whether the option is known to work */
+  tone?: 'success' | 'danger';
 }
 
 export interface ChoiceDialogProps<T> {
@@ -60,7 +64,17 @@ export const ChoiceDialog = <T,>({ open, onOpenChange, title, options, value, on
                     importantForAccessibility="no-hide-descendants"
                     accessibilityElementsHidden
                   />
-                  <Text className="text-base text-foreground">{option.label}</Text>
+                  {option.description ? (
+                    <View className="flex-1">
+                      <Text className="text-base text-foreground">{option.label}</Text>
+                      <Text
+                        className={`text-[13px] ${option.tone === 'success' ? 'text-success' : option.tone === 'danger' ? 'text-danger' : 'text-subtle'}`}>
+                        {option.description}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text className="text-base text-foreground">{option.label}</Text>
+                  )}
                 </TVFocusWrapper>
               );
             })}

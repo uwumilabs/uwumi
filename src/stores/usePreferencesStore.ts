@@ -5,6 +5,7 @@ const INCOGNITO_KEY = 'incognito';
 const DOWNLOADED_ONLY_KEY = 'downloadedOnly';
 const EPISODE_NOTIFICATIONS_KEY = 'episodeNotifications';
 const CLEAR_CACHE_ON_LAUNCH_KEY = 'clearCacheOnLaunch';
+const AUTO_UPDATE_EXTENSIONS_KEY = 'autoUpdateExtensions';
 const AUTO_BACKUP_DAYS_KEY = 'autoBackupDays';
 const BACKUP_FOLDER_KEY = 'backupFolderUri';
 const LAST_AUTO_BACKUP_KEY = 'lastAutoBackupAt';
@@ -23,12 +24,15 @@ interface PreferencesState {
   /** A notification when a favorite's next episode airs */
   episodeNotifications: boolean;
   clearCacheOnLaunch: boolean;
+  /** Installs extension updates as the registry check finds them */
+  autoUpdateExtensions: boolean;
   titleLanguage: TitleLanguage;
   setTitleLanguage: (value: TitleLanguage) => void;
   setIncognito: (value: boolean) => void;
   setDownloadedOnly: (value: boolean) => void;
   setEpisodeNotifications: (value: boolean) => void;
   setClearCacheOnLaunch: (value: boolean) => void;
+  setAutoUpdateExtensions: (value: boolean) => void;
   /** Days between automatic backups; 0 turns them off */
   autoBackupDays: number;
   /**
@@ -47,6 +51,7 @@ export const usePreferencesStore = create<PreferencesState>()((set) => ({
   downloadedOnly: storage.getBoolean(DOWNLOADED_ONLY_KEY) ?? false,
   episodeNotifications: storage.getBoolean(EPISODE_NOTIFICATIONS_KEY) ?? true,
   clearCacheOnLaunch: storage.getBoolean(CLEAR_CACHE_ON_LAUNCH_KEY) ?? false,
+  autoUpdateExtensions: storage.getBoolean(AUTO_UPDATE_EXTENSIONS_KEY) ?? true,
   titleLanguage: TITLE_LANGUAGES.find((language) => language === savedTitleLanguage) ?? 'english',
   setTitleLanguage: (value) => {
     storage.set(TITLE_LANGUAGE_KEY, value);
@@ -70,6 +75,10 @@ export const usePreferencesStore = create<PreferencesState>()((set) => ({
   setClearCacheOnLaunch: (value) => {
     storage.set(CLEAR_CACHE_ON_LAUNCH_KEY, value);
     set({ clearCacheOnLaunch: value });
+  },
+  setAutoUpdateExtensions: (value) => {
+    storage.set(AUTO_UPDATE_EXTENSIONS_KEY, value);
+    set({ autoUpdateExtensions: value });
   },
   setAutoBackupDays: (days) => {
     storage.set(AUTO_BACKUP_DAYS_KEY, days);

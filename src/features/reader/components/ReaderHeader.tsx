@@ -35,7 +35,7 @@ const ReaderTitle = ({ series, chapter }: { series?: string; chapter: string }) 
 
 /**
  * The menu's top half: the native header, see-through over the pages with a shade behind it, naming the series and
- * the chapter on screen, with the reader settings. It hides with the system bars, as Mihon's does, and takes no room
+ * the chapter on screen, with the reader settings. It hides with the system bars, and takes no room
  * from the pages, so showing it moves nothing.
  */
 export const ReaderHeader = ({ ready, series, chapters, openedChapterId }: ReaderHeaderProps) => {

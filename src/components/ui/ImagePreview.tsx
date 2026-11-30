@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { create } from 'zustand';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,7 +38,17 @@ export const ImagePreview = ({ uri, visible, onClose, title }: ImagePreviewProps
   );
 };
 
+/**
+ * Whether a preview is open. Android has no accessibilityViewIsModal, so the root layout hides the screens from
+ * TalkBack while one is (the portal it opens in sits beside them)
+ */
+export const useImagePreviewOpen = create(() => ({ open: false }));
+
 const PreviewContent = ({ uri, onClose, title }: Omit<ImagePreviewProps, 'visible'>) => {
+  useEffect(() => {
+    useImagePreviewOpen.setState({ open: true });
+    return () => useImagePreviewOpen.setState({ open: false });
+  }, []);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Mounted with each opening, so a swipe from the last one doesn't carry over
@@ -47,6 +58,7 @@ const PreviewContent = ({ uri, onClose, title }: Omit<ImagePreviewProps, 'visibl
   return (
     <Animated.View
       testID="image-preview"
+      accessibilityViewIsModal
       entering={FadeIn.duration(180)}
       exiting={FadeOut.duration(150)}
       style={StyleSheet.absoluteFill}>

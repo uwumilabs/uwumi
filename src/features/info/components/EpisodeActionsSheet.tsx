@@ -414,7 +414,7 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
                   ) : serversQuery.error ? (
                     <ListState title="Couldn't load the servers" subtitle="Go back and try again." severity="error" />
                   ) : servers.length === 0 ? (
-                    <ListState title="No servers for this episode" subtitle="Try another source." severity="error" />
+                    <ListState title="No servers for this episode" subtitle="Try another extension." severity="error" />
                   ) : (
                     servers.map((option, index) => (
                       <StyledSheetButton

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import type { SliderProps } from 'react-native-video-toolkit';
-import { NativeSlider } from './NativeSlider';
+import { NativeSlider } from '@/components/native/slider/NativeSlider';
 import { SeekPreview } from './SeekPreview';
 
 // Where the native track starts and ends inside the slider: Compose's track begins after half its thumb

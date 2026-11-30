@@ -104,7 +104,7 @@ export const ServerStatusScreen = ({
   }[phase];
   const detail = {
     finding: current >= 0 ? `Server ${current + 1} of ${chips.length} · usually takes a few seconds` : undefined,
-    exhausted: 'Try them again, or another source.',
+    exhausted: 'Try them again, or another extension.',
     unavailable: failure?.message,
     missing: notOnProvider(providerName).detail,
   }[phase];
@@ -145,7 +145,7 @@ export const ServerStatusScreen = ({
               ))}
             </HUYStack>
           )}
-          <HUXStack className="flex-wrap gap-2.5">
+          <HUXStack className="flex-wrap items-center gap-2.5">
             {canRetry && (
               <Button testID="server-status-retry" size="sm" variant="primary" hasTVPreferredFocus onPress={onRetry}>
                 <Button.Label>Try again</Button.Label>

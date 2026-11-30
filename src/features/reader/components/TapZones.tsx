@@ -10,7 +10,7 @@ export type TapAction = 'next' | 'previous' | 'menu';
 type Rect = [number, number, number, number];
 type Region = { rect: Rect; action: Exclude<TapAction, 'menu'> };
 
-// Mihon's navigation layouts. A tap outside every region opens the menu
+// The navigation layouts. A tap outside every region opens the menu
 const LAYOUTS: Record<TapZonesLayout, Region[]> = {
   'l-shaped': [
     { rect: [0, 0.33, 0.33, 0.66], action: 'previous' },
@@ -34,13 +34,12 @@ const LAYOUTS: Record<TapZonesLayout, Region[]> = {
   disabled: [],
 };
 
-// Right to left reads leftwards, so the right-and-left zones swap, as Mihon's left and right do
+// Right to left reads leftwards, so every layout mirrors: the left side turns forward, as a right-to-left book does
 const regionsFor = (layout: TapZonesLayout, invert: InvertTapZones, rtl = false): Region[] => {
-  const flipX = invert === 'horizontal' || invert === 'both';
+  const flipX = (invert === 'horizontal' || invert === 'both') !== rtl;
   const flipY = invert === 'vertical' || invert === 'both';
-  const swap = rtl && layout === 'right-left';
   return LAYOUTS[layout].map(({ rect: [left, top, right, bottom], action }) => ({
-    action: swap ? (action === 'next' ? 'previous' : 'next') : action,
+    action,
     rect: [flipX ? 1 - right : left, flipY ? 1 - bottom : top, flipX ? 1 - left : right, flipY ? 1 - top : bottom],
   }));
 };
@@ -63,7 +62,7 @@ const ZONES: Record<Region['action'], { label: string; color: string }> = {
 };
 
 /**
- * The zones in Mihon's colours, fading out after a few seconds: shown once, on the first chapter read and again after
+ * The zones, each in its own colour, fading out after a few seconds: shown once, on the first chapter read and again after
  * the zones change (the reader store's `hint`), not on every chapter. The next tap takes it away.
  */
 export const TapZonesOverlay = ({ rtl }: { rtl?: boolean }) => {

@@ -33,7 +33,9 @@ export const ReaderError = ({ id, provider, providerName, chapter, error, onRetr
   const actions = [
     source ? (
       <Button
-        key="source"
+        // A key of its own, so it mounts enabled: reusing the disabled "Checking sources" button, TV's focus request
+        // lands before it can take the focus
+        key="other-source"
         testID="reader-other-source"
         size="sm"
         // Found after the card showed: TV moves the focus to it rather than mounting it asking for the focus
@@ -64,7 +66,7 @@ export const ReaderError = ({ id, provider, providerName, chapter, error, onRetr
 
   if (error) {
     return (
-      <ErrorState variant="card" error={error} source={providerName} what="this chapter">
+      <ErrorState variant="card" error={error} source={providerName} what="this chapter" other="source">
         {actions.length ? actions : undefined}
       </ErrorState>
     );

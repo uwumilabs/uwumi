@@ -21,6 +21,7 @@ import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { choiceLabel, type ChoiceOption } from '@/components/ui/ChoiceDialog';
 import { List as NativeList } from '@/components/native/list/List';
 import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
+import { useInSettingsPane } from '@/features/settings/settingsPane';
 
 interface AccentCardProps {
   themeName: ThemeName;
@@ -67,6 +68,8 @@ const ThemeSelector = () => {
 const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, onPress }: AccentCardProps) => {
   const theme = themes[themeName];
   const isSelected = currentTheme.startsWith(themeBase(themeName));
+  // In TV Settings' pane, the focus stays on the rows until it moves in
+  const inPane = useInSettingsPane();
   const cardStyle = useMemo<StyleProp<ViewStyle>>(
     () => ({
       height: 150,
@@ -91,7 +94,7 @@ const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, onPress
         focusBorderRadius={12}
         focusScale={1}
         containerStyle={{ padding: 2 }}
-        hasTVPreferredFocus={isSelected}>
+        hasTVPreferredFocus={isSelected && !inPane}>
         {/* A preview of the theme, in its own colours: app bar, a cover with its downloaded and unread
             badges, the nav bar */}
         <View style={cardStyle}>

@@ -11,20 +11,38 @@ export const NativeSlider = ({
   width,
   colors,
   testID,
+  step,
+  rtl,
+  disabled,
   onValueChange,
   onSlidingStart,
   onSlidingEnd,
 }: NativeSliderProps) => {
   const isSliding = useRef(false);
   const materialHost = useMaterialHost();
+  // Compose counts the stops between the ends
+  const steps = step ? Math.max(0, Math.round((max - min) / step) - 1) : 0;
 
   return (
-    <Host {...materialHost} matchContents={{ vertical: true }} style={{ width }}>
+    <Host
+      {...materialHost}
+      matchContents={{ vertical: true }}
+      layoutDirection={rtl ? 'rightToLeft' : undefined}
+      style={{ width }}>
       <ComposeSlider
         value={value}
         min={min}
         max={max}
-        colors={{ thumbColor: colors.thumb, activeTrackColor: colors.active, inactiveTrackColor: colors.inactive }}
+        steps={steps}
+        enabled={!disabled}
+        colors={{
+          thumbColor: colors.thumb,
+          activeTrackColor: colors.active,
+          inactiveTrackColor: colors.inactive,
+          // Material marks every stop with a dot; a chapter's pages would cover the track in them
+          activeTickColor: 'transparent',
+          inactiveTickColor: 'transparent',
+        }}
         modifiers={[testTag(testID)]}
         onValueChange={(v) => {
           // Compose only reports when a drag ends, so the first change of a drag marks its start.

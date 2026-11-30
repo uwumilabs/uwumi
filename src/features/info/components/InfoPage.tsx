@@ -298,7 +298,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const source = (
     <MenuChip
       testID="episode-provider-select"
-      title="Source"
+      title="Extension"
       look="link"
       options={providers[mediaType].map(({ name, value }) => ({ label: name, value }))}
       value={nav.provider}
@@ -360,7 +360,15 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const renderItem = ({ item: row }: { item: Row }) => {
     switch (row.kind) {
       case 'strip':
-        return <View onLayout={strip.onStripLayout}>{stripRow}</View>;
+        // Pinned, the copy over the list is the one screen readers get
+        return (
+          <View
+            onLayout={strip.onStripLayout}
+            accessibilityElementsHidden={strip.pinned}
+            importantForAccessibility={strip.pinned ? 'no-hide-descendants' : 'auto'}>
+            {stripRow}
+          </View>
+        );
       case 'episode':
         return (
           <EpisodeRow
@@ -462,6 +470,8 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
       {!isMovie && strip.everPinned && (
         <Animated.View
           pointerEvents={strip.pinned ? 'box-none' : 'none'}
+          accessibilityElementsHidden={!strip.pinned}
+          importantForAccessibility={strip.pinned ? 'auto' : 'no-hide-descendants'}
           style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, strip.stripStyle]}>
           {stripRow}
         </Animated.View>

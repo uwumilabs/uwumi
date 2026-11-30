@@ -40,10 +40,13 @@ interface ReaderMenuBarProps {
 const ChapterButton = ({
   chapter,
   direction,
+  side,
   onOpen,
 }: {
   chapter?: IMangaChapter;
   direction: 'previous' | 'next';
+  /** Its end of the bar, which its arrow points to */
+  side: 'left' | 'right';
   onOpen: (chapter: IMangaChapter) => void;
 }) => {
   const theme = useCurrentTheme();
@@ -57,7 +60,7 @@ const ChapterButton = ({
       accessibilityLabel={direction === 'previous' ? 'Previous chapter' : 'Next chapter'}
       onPress={() => chapter && onOpen(chapter)}>
       <MaterialIconsIcon
-        name={direction === 'previous' ? 'keyboard-double-arrow-left' : 'keyboard-double-arrow-right'}
+        name={side === 'left' ? 'keyboard-double-arrow-left' : 'keyboard-double-arrow-right'}
         size={20}
         color={theme.foreground}
       />
@@ -84,6 +87,8 @@ export const ReaderMenuBar = ({
   const shownId = useReaderStore((state) => state.chapterId);
   if (!menu) return null;
   const { previous, next } = adjacentChapters(chapters, shownId || openedChapterId);
+  // Right to left mirrors the row: the next chapter on the left, where the pages run to
+  const { rtl } = READING_MODES[readingMode];
   const modes: Record<ModeTab, ReadingMode> = { paged: pagedMode, vertical: 'paged-vertical', webtoon: stripMode };
 
   return (
@@ -95,9 +100,19 @@ export const ReaderMenuBar = ({
       style={{ bottom: Math.max(insets.bottom - 4, 12) }}>
       <View className="gap-3 rounded-[22px] bg-surface/95 px-3.5 pb-3 pt-3.5">
         <HUXStack className="items-center gap-2.5">
-          <ChapterButton chapter={previous} direction="previous" onOpen={onOpenChapter} />
-          <PageSlider onJump={onJump} />
-          <ChapterButton chapter={next} direction="next" onOpen={onOpenChapter} />
+          <ChapterButton
+            chapter={rtl ? next : previous}
+            direction={rtl ? 'next' : 'previous'}
+            side="left"
+            onOpen={onOpenChapter}
+          />
+          <PageSlider onJump={onJump} rtl={rtl} />
+          <ChapterButton
+            chapter={rtl ? previous : next}
+            direction={rtl ? 'previous' : 'next'}
+            side="right"
+            onOpen={onOpenChapter}
+          />
         </HUXStack>
         <TabRow
           look="pill"

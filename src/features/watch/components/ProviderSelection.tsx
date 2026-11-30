@@ -28,7 +28,16 @@ const rowsFor = (mediaType: MediaType, isDubbed?: string): ProviderRow[] =>
       ]
     : [{ key: 'all' }];
 
-const ProviderSelection = ({ mediaType, isDubbed }: { mediaType: MediaType; isDubbed?: string }) => {
+const ProviderSelection = ({
+  mediaType,
+  isDubbed,
+  size,
+}: {
+  mediaType: MediaType;
+  isDubbed?: string;
+  /** `sm` beside the server panel's Try again */
+  size?: 'sm' | 'md';
+}) => {
   const [open, setOpen] = useState(false);
   const setProvider = useProviderStore((state) => state.setProvider);
   const dub = useProviderSelectionStore((state) => state.dub);
@@ -41,8 +50,8 @@ const ProviderSelection = ({ mediaType, isDubbed }: { mediaType: MediaType; isDu
   const { width: windowWidth } = useWindowDimensions();
   return (
     <View>
-      <Button testID="provider-select-button" variant="outline" onPress={() => setOpen(true)}>
-        <Button.Label>Try another source</Button.Label>
+      <Button testID="provider-select-button" size={size} variant="outline" onPress={() => setOpen(true)}>
+        <Button.Label>Try another extension</Button.Label>
       </Button>
       {/* The buttons' percent widths need a definite width; the dialog sizes itself to its content */}
       <Dialog
@@ -51,7 +60,7 @@ const ProviderSelection = ({ mediaType, isDubbed }: { mediaType: MediaType; isDu
         contentContainerProps={{ style: { width: Math.min(windowWidth - 48, DIALOG_MAX_WIDTH) } }}>
         <View className={cn(pureBlackBackground && 'bg-black', 'w-full')}>
           <HUXStack className="items-center justify-between px-4 mb-2">
-            <Text className="text-lg font-bold text-foreground">Provider Selection</Text>
+            <Text className="text-lg font-bold text-foreground">Extensions</Text>
             <Button testID="provider-select-close" isIconOnly variant="ghost" onPress={() => setOpen(false)}>
               <IoniconsIcon name="close" size={24} className="text-foreground" />
             </Button>

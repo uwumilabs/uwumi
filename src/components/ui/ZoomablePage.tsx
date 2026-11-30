@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useImperativeHandle } from 'react';
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -25,10 +25,18 @@ const TAP_SLOP = 10;
 const SWIPE_CLOSE_DISTANCE = 0.2;
 const SWIPE_CLOSE_VELOCITY = 1000;
 
+export interface ZoomablePageHandle {
+  /** Pans a zoomed page a screen further toward `side`; false when it's unzoomed or already at that edge */
+  panToward: (side: 'left' | 'right' | 'up' | 'down') => boolean;
+  /** Zooms back out, for a page the reader turns away from */
+  zoomOut: () => void;
+}
+
 interface ZoomablePageProps {
+  ref?: React.Ref<ZoomablePageHandle>;
   width: number;
   height: number;
-  /** A single tap, where it landed on screen. It waits out a possible double tap, as Mihon's does */
+  /** A single tap, where it landed on screen. It waits out a possible double tap */
   onTap: (x: number, y: number) => void;
   /** Zoomed in or back out; the list stops paging while zoomed, so a drag pans the page instead */
   onZoomChange?: (zoomed: boolean) => void;
@@ -40,11 +48,12 @@ interface ZoomablePageProps {
 }
 
 /**
- * Content that zooms like Mihon's reader pages: a double tap zooms in on the spot tapped (and back out), a pinch zooms
+ * Content that zooms like a reader's pages: a double tap zooms in on the spot tapped (and back out), a pinch zooms
  * freely, and a drag pans around the zoomed content without letting its edges inside the screen. Used by the reader's
  * paged modes and the full-screen image preview.
  */
 export const ZoomablePage = ({
+  ref,
   width,
   height,
   onTap,
@@ -78,6 +87,25 @@ export const ZoomablePage = ({
     start.set({ scale: zoom, x, y });
     setZoomed(zoom > 1);
   };
+
+  useImperativeHandle(ref, () => ({
+    panToward: (side) => {
+      const from = start.get();
+      if (from.scale <= 1) return false;
+      const sideways = side === 'left' || side === 'right';
+      const size = sideways ? width : height;
+      const at = sideways ? from.x : from.y;
+      // Showing more of the right (or the bottom) moves the content the other way
+      const to = clamp(at + (side === 'right' || side === 'down' ? -size : size), from.scale, size);
+      if (Math.abs(to - at) < 1) return false;
+      (sideways ? translateX : translateY).set(withTiming(to, ZOOM));
+      start.set(sideways ? { ...from, x: to } : { ...from, y: to });
+      return true;
+    },
+    zoomOut: () => {
+      if (zoomed.get() || start.get().scale !== 1) zoomTo(1, 0, 0);
+    },
+  }));
 
   const doubleTap = useTapGesture({
     numberOfTaps: 2,

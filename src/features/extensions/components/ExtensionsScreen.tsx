@@ -16,6 +16,8 @@ import { isTV } from '@/utils/tv';
 import { ExtensionDetailSheet } from './ExtensionDetailSheet';
 import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { checkExtensionUpdates } from '@/features/extensions/autoUpdate';
+import { usePreferencesStore } from '@/stores/usePreferencesStore';
 
 type ExtensionTab = 'anime' | 'manga' | 'movies';
 
@@ -63,6 +65,8 @@ const MangaSources = () => {
 export const ExtensionsScreen = () => {
   const { toast } = useToast();
   const theme = useCurrentTheme();
+  const autoUpdate = usePreferencesStore((state) => state.autoUpdateExtensions);
+  const setAutoUpdate = usePreferencesStore((state) => state.setAutoUpdateExtensions);
   const registry = useExtensionStore((state) => state.registry);
   const installed = useExtensionStore((state) => state.installed);
   const isLoading = useExtensionStore((state) => state.isLoading);
@@ -109,7 +113,7 @@ export const ExtensionsScreen = () => {
             <Button
               testID="extensions-refresh"
               hasTVPreferredFocus
-              onPress={() => useExtensionStore.getState().updateRegistry()}>
+              onPress={() => checkExtensionUpdates({ force: true })}>
               <Button.Label>Try again</Button.Label>
             </Button>
           </ListEmptyState>
@@ -126,10 +130,7 @@ export const ExtensionsScreen = () => {
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
           isTV ? undefined : (
-            <ThemedRefreshControl
-              refreshing={isLoading}
-              onRefresh={() => useExtensionStore.getState().updateRegistry()}
-            />
+            <ThemedRefreshControl refreshing={isLoading} onRefresh={() => checkExtensionUpdates({ force: true })} />
           )
         }>
         <View className="px-4 pt-3">
@@ -225,6 +226,21 @@ export const ExtensionsScreen = () => {
                 </View>
               </>
             )}
+          </>
+        )}
+        {tab !== 'manga' && (
+          <>
+            <SectionLabel>Updates</SectionLabel>
+            <View className="px-4">
+              <NativeList>
+                <NativeList.Item
+                  testID="extensions-auto-update"
+                  title="Update automatically"
+                  description="Install new versions as they come out"
+                  toggle={{ value: autoUpdate, onValueChange: setAutoUpdate }}
+                />
+              </NativeList>
+            </View>
           </>
         )}
       </ScrollView>

@@ -3,10 +3,10 @@ import { persist } from 'zustand/middleware';
 import { persistStorage } from '@/lib/MMKV';
 
 export type ReaderBackground = 'theme' | 'black' | 'gray' | 'white';
-/** Mihon's tap zone layouts */
+/** The tap zone layouts */
 export type TapZonesLayout = 'l-shaped' | 'kindlish' | 'edge' | 'right-left' | 'disabled';
 export type InvertTapZones = 'none' | 'horizontal' | 'vertical' | 'both';
-/** Mihon's reading modes; saved by id, so don't rename them */
+/** The reading modes; saved by id, so don't rename them */
 export type ReadingMode = 'paged-ltr' | 'paged-rtl' | 'paged-vertical' | 'long-strip' | 'long-strip-gaps';
 
 interface ReadingModeTraits {
@@ -15,7 +15,7 @@ interface ReadingModeTraits {
   paged: boolean;
   /** Pages run sideways */
   horizontal: boolean;
-  /** The chapter runs leftwards, and the right-and-left tap zones swap */
+  /** The chapter runs leftwards, and the tap zones mirror */
   rtl: boolean;
   /** Space between the strip's pages */
   gaps: boolean;

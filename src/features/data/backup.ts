@@ -168,6 +168,11 @@ const PREFERENCES = {
     (value) => usePreferencesStore.getState().setClearCacheOnLaunch(value),
     isBoolean,
   ),
+  autoUpdateExtensions: field(
+    () => usePreferencesStore.getState().autoUpdateExtensions,
+    (value) => usePreferencesStore.getState().setAutoUpdateExtensions(value),
+    isBoolean,
+  ),
   autoBackupDays: field(
     () => usePreferencesStore.getState().autoBackupDays,
     (value) => usePreferencesStore.getState().setAutoBackupDays(value),

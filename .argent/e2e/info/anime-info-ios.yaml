@@ -8,7 +8,8 @@
 # Touches: network (AniList search and info, the provider's episodes). Favorites, the rows setting and recent searches
 # end as they started; the selection is the page's and ends with the sheet.
 # iOS: recent searches are a NativeList (SwiftUI), outside the runner's tree: checked with raw await-ui-element and
-# removed at the newest row's describe frame. The filter sheet has no close button: it's swiped down by its grabber.
+# removed at the newest row's describe frame. The filter sheet is closed once by its Close button and once by a swipe
+# down from its grabber.
 # argent's taps and swipes are sometimes dropped on this simulator (iOS 27.2; several per run while authoring, on any
 # control). So each gesture whose effect can be read is repeated once under a `when:` if, once the screen is still,
 # nothing changed. The check after it still has to pass.
@@ -101,14 +102,12 @@ steps:
   - when: { visible: { id: episode-row, text: { matches: '^1 · ' } } }
     steps:
       - tap: { id: episode-filter-rows, text: Compact }
-  - echo: "Swipe the sheet down by its grabber to close it; expect compact rows: episode 1 reads '1, <title>'"
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.395, toX: 0.5, toY: 0.92, durationMs: 250 }
+  - echo: "Close the sheet with its Close button; expect compact rows: episode 1 reads '1, <title>'"
+  - tap: { id: episode-filter-close }
   - await: { idle: true, stableFor: 500 }
   - when: { visible: { id: episode-filter-rows } }
     steps:
-      - tool: gesture-swipe
-        args: { fromX: 0.5, fromY: 0.395, toX: 0.5, toY: 0.92, durationMs: 250 }
+      - tap: { id: episode-filter-close }
   - await: { hidden: { id: episode-filter-rows } }
   - await: { visible: { id: episode-row, text: { matches: '^1, ' } } }
   - await: { idle: true, stableFor: 800 }
@@ -127,6 +126,7 @@ steps:
   - when: { visible: { id: episode-row, text: { matches: '^1, ' } } }
     steps:
       - tap: { id: episode-filter-rows, text: With thumbnails }
+  - echo: Swipe the sheet down by its grabber to close it
   - tool: gesture-swipe
     args: { fromX: 0.5, fromY: 0.395, toX: 0.5, toY: 0.92, durationMs: 250 }
   - await: { idle: true, stableFor: 500 }

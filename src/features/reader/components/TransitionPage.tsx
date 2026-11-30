@@ -38,7 +38,7 @@ export const useTargetMeta = (
 };
 
 /**
- * The page between two chapters, as Mihon has: after the last page, the next chapter named, loaded while this one was
+ * The page between two chapters: after the last page, the next chapter named, loaded while this one was
  * read, and one tap (or in the long strip, more scrolling) away; before the first, the previous one.
  */
 export const TransitionPage = ({

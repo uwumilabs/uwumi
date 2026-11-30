@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MediaStatus } from 'react-native-consumet';
 import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
@@ -7,6 +7,7 @@ import { Progress } from '@/components/native/progress/Progress';
 import { CardRow } from '@/components/tv/TVRow';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Button } from '@/components/ui/Button';
+import { ChoiceDialog, type ChoiceOption } from '@/components/ui/ChoiceDialog';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { Image } from '@/components/ui/Image';
 import { LinearGradient } from '@/components/ui/LinearGradient';
@@ -14,10 +15,11 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import { continueLabel, useContinueTarget, useMinutesLeft } from '@/features/info/hooks/useContinueTarget';
 import { useInfoActions } from '@/features/info/hooks/useInfoActions';
+import { useExtensionStatuses } from '@/features/info/hooks/useExtensionStatus';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useEpisodeList } from '@/hooks/useEpisodeList';
 import { openBrowser } from '@/lib/share';
-import { useProviderName } from '@/stores/useProviderStore';
+import { useProviderName, useProviders, useProviderStore } from '@/stores/useProviderStore';
 import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { describeError } from '@/utils/errors';
 import { descriptionText } from '@/utils/format';
@@ -35,6 +37,12 @@ const STATUS_LABELS: Partial<Record<string, string>> = {
 const airingDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const UP_NEXT_COUNT = 10;
 const CARD_WIDTH = 176;
+
+// react-native-tvos adds requestTVFocus to views; its types don't list it
+type FocusableView = { requestTVFocus?: () => void };
+type ButtonView = React.ComponentRef<typeof Button>;
+// Moves the focus to a view. As a ref, as the view mounts: module level, so once per mount rather than every render
+const focusOnMount = (view: unknown) => (view as FocusableView | null)?.requestTVFocus?.();
 
 /** An episode in the "Up next" row: its still with progress, then its number and title */
 const UpNextCard = ({ episode, onPress }: { episode: EpisodeItem; onPress: () => void }) => {
@@ -71,7 +79,7 @@ export const InfoTV = () => {
   const { title } = useShownTitle();
   const { episodes, context, movieSeasons, error, refetch } = useEpisodeList();
   const providerName = useProviderName(mediaType, context.provider);
-  // Nothing to play because the provider failed: Retry takes Continue's place, and the focus
+  // Nothing to play because the provider failed: Continue becomes Try again
   const failure = error && !episodes.length ? describeError(error, { what: 'episodes', source: providerName }) : null;
   const { target } = useContinueTarget({ episodes, movieSeasons });
   const minutesLeft = useMinutesLeft(target?.episode.uniqueId as string | undefined);
@@ -79,6 +87,38 @@ export const InfoTV = () => {
   const [episodesOpen, setEpisodesOpen] = useState(false);
   // Back from the episodes puts the focus back on the button that opened them, as TV apps do
   const [backFromEpisodes, setBackFromEpisodes] = useState(false);
+  const providers = useProviders()[mediaType];
+  const setProvider = useProviderStore((state) => state.setProvider);
+  const statuses = useExtensionStatuses(
+    context,
+    providers.map(({ value }) => value),
+  );
+  const sources: ChoiceOption<string>[] = providers.map(({ name, value }) => ({
+    label: name,
+    value,
+    description: statuses[value].text,
+    tone: statuses[value].tone === 'found' ? 'success' : statuses[value].tone === 'failed' ? 'danger' : undefined,
+  }));
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const primaryRef = useRef<unknown>(null);
+  const sourceRef = useRef<ButtonView>(null);
+  // A source picked after a failure: Source moves back to its place as the new one loads, so Continue takes the focus
+  const sourcePicked = useRef(false);
+  const primaryMounted = useCallback(
+    (view: unknown) => {
+      primaryRef.current = view;
+      if (!backFromEpisodes) focusOnMount(view);
+    },
+    [backFromEpisodes],
+  );
+  const openSources = () => {
+    sourcePicked.current = false;
+    setSourcesOpen(true);
+  };
+  const closeSources = () => {
+    setSourcesOpen(false);
+    focusOnMount(sourcePicked.current && failure ? primaryRef.current : sourceRef.current);
+  };
 
   const info = data as (typeof data & { studios?: string[]; season?: string; totalEpisodes?: number }) | undefined;
   const description = useMemo(() => descriptionText(info?.description), [info?.description]);
@@ -107,6 +147,22 @@ export const InfoTV = () => {
   }, [episodes, target]);
   const trailerId = data?.trailer?.id;
 
+  // Another source can help unless the TV is offline
+  const canSwitch = providers.length > 1 && failure?.kind !== 'offline';
+  // Right after Try again when the episodes failed, so it's one press away; beside the favorite otherwise
+  const sourceButton = providers.length > 1 && (
+    <Button
+      testID="info-source"
+      ref={sourceRef}
+      variant="secondary"
+      className="h-12 gap-2 rounded-xl bg-surface px-4"
+      accessibilityLabel={`Extension, ${providerName}`}
+      onPress={openSources}>
+      <IoniconsIcon name="swap-horizontal" size={18} color={theme.foreground} />
+      <Button.Label className="text-foreground">{providerName}</Button.Label>
+    </Button>
+  );
+
   if (episodesOpen) {
     return (
       <TVEpisodes
@@ -119,133 +175,147 @@ export const InfoTV = () => {
   }
 
   return (
-    <ScrollView testID="info-tv" showsVerticalScrollIndicator={false} contentContainerClassName="pb-12">
-      <View style={{ minHeight: 440 }} className="justify-end">
-        <View className="absolute bottom-0 right-0 top-0 w-[70%]">
-          <Image source={{ uri: data?.cover }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-          <LinearGradient
-            colors={[theme.screenBackground, 'transparent']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0.6, y: 0 }}
-            style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
-          />
-          <LinearGradient
-            colors={['transparent', theme.screenBackground]}
-            start={{ x: 0, y: 0.4 }}
-            end={{ x: 0, y: 1 }}
-            style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
-          />
-        </View>
-        <HUYStack className="gap-2.5 px-14 pb-4 pt-16" style={{ maxWidth: '66%' }}>
-          <Text className="text-[13px] font-bold uppercase tracking-widest text-warning">
-            {[mediaTypeLabel(mediaType), status].filter(Boolean).join(' · ')}
-          </Text>
-          <Text className="text-[44px] font-extrabold leading-[48px] text-foreground" numberOfLines={2}>
-            {title}
-          </Text>
-          {!!meta && <Text className="text-base text-muted">{meta}</Text>}
-          {stats.length > 0 && <Text className="text-base text-foreground">{stats.join('   |   ')}</Text>}
-          {!!description && (
-            <Text className="text-base leading-6 text-muted" numberOfLines={3}>
-              {description}
+    <>
+      <ScrollView testID="info-tv" showsVerticalScrollIndicator={false} contentContainerClassName="pb-12">
+        <View style={{ minHeight: 440 }} className="justify-end">
+          <View className="absolute bottom-0 right-0 top-0 w-[70%]">
+            <Image source={{ uri: data?.cover }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+            <LinearGradient
+              colors={[theme.screenBackground, 'transparent']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 0.6, y: 0 }}
+              style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
+            />
+            <LinearGradient
+              colors={['transparent', theme.screenBackground]}
+              start={{ x: 0, y: 0.4 }}
+              end={{ x: 0, y: 1 }}
+              style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
+            />
+          </View>
+          <HUYStack className="gap-2.5 px-14 pb-4 pt-16" style={{ maxWidth: '66%' }}>
+            <Text className="text-[13px] font-bold uppercase tracking-widest text-warning">
+              {[mediaTypeLabel(mediaType), status].filter(Boolean).join(' · ')}
             </Text>
-          )}
-          {failure && (
-            <Text testID="info-episodes-error" className="text-base text-danger" numberOfLines={2}>
-              {`${failure.title}. ${failure.message}`}
+            <Text className="text-[44px] font-extrabold leading-[48px] text-foreground" numberOfLines={2}>
+              {title}
             </Text>
-          )}
-          <HUXStack className="mt-3 items-center gap-3">
-            {failure ? (
+            {!!meta && <Text className="text-base text-muted">{meta}</Text>}
+            {stats.length > 0 && <Text className="text-base text-foreground">{stats.join('   |   ')}</Text>}
+            {!!description && (
+              <Text className="text-base leading-6 text-muted" numberOfLines={3}>
+                {description}
+              </Text>
+            )}
+            {failure && (
+              <Text testID="info-episodes-error" className="text-base text-danger" numberOfLines={2}>
+                {canSwitch
+                  ? `${failure.title}. Pick another extension with the ${providerName} button.`
+                  : `${failure.title}. ${failure.message}`}
+              </Text>
+            )}
+            <HUXStack className="mt-3 items-center gap-3">
+              {/* One button throughout, loading, playing or retrying, so the focus it takes as the page opens stays on
+                it: a button mounted later takes the focus from whatever had it, and can leave that one's ring drawn */}
               <Button
-                key="retry"
-                testID="info-retry"
-                hasTVPreferredFocus
-                className="h-12 gap-3 rounded-xl px-5"
-                onPress={() => refetch()}>
-                <IoniconsIcon name="refresh" size={18} color={theme.accentForeground} />
-                <Button.Label className="text-base font-bold">Try again</Button.Label>
-              </Button>
-            ) : (
-              <Button
-                // Mounted again once there's something to play, so it asks for the first focus then: a disabled button
-                // can't take it, and enabling it and asking in one update can come in the wrong order
-                key={playEpisode ? 'ready' : 'loading'}
-                testID="info-continue"
-                hasTVPreferredFocus={!!playEpisode && !backFromEpisodes}
-                isDisabled={!playEpisode}
+                testID={failure ? 'info-retry' : 'info-continue'}
+                ref={primaryMounted}
+                accessibilityState={{ disabled: !failure && !playEpisode }}
                 className="h-12 justify-start gap-3 rounded-xl px-5"
-                onPress={play}>
-                <IoniconsIcon name="play" size={18} color={theme.accentForeground} />
+                onPress={failure ? () => refetch() : play}>
+                {failure ? (
+                  <IoniconsIcon name="refresh" size={18} color={theme.accentForeground} />
+                ) : playEpisode ? (
+                  <IoniconsIcon name="play" size={18} color={theme.accentForeground} />
+                ) : (
+                  <ActivityIndicator size="small" color={theme.accentForeground} />
+                )}
                 <HUYStack>
                   <Button.Label className="text-base font-bold">
-                    {isMovie
-                      ? minutesLeft
-                        ? 'Resume'
-                        : 'Play'
-                      : target
-                        ? `Continue ${continueLabel(target, hasSeasons)}`
-                        : 'Start watching'}
+                    {failure
+                      ? 'Try again'
+                      : isMovie
+                        ? minutesLeft
+                          ? 'Resume'
+                          : 'Play'
+                        : target
+                          ? `Continue ${continueLabel(target, hasSeasons)}`
+                          : 'Start watching'}
                   </Button.Label>
-                  {!!minutesLeft && <Text className="text-xs text-accent-foreground/80">{minutesLeft} min left</Text>}
+                  {!failure && !!minutesLeft && (
+                    <Text className="text-xs text-accent-foreground/80">{minutesLeft} min left</Text>
+                  )}
                 </HUYStack>
               </Button>
-            )}
-            {!isMovie && episodes.length > 0 && (
+              {failure && sourceButton}
+              {!isMovie && episodes.length > 0 && (
+                <Button
+                  testID="info-episodes"
+                  ref={backFromEpisodes ? focusOnMount : undefined}
+                  variant="secondary"
+                  className="h-12 gap-2 rounded-xl bg-surface px-4"
+                  onPress={() => setEpisodesOpen(true)}>
+                  <IoniconsIcon name="list" size={18} color={theme.foreground} />
+                  <Button.Label className="text-foreground">Episodes</Button.Label>
+                </Button>
+              )}
+              {!!trailerId && (
+                <Button
+                  testID="info-trailer"
+                  variant="secondary"
+                  className="h-12 gap-2 rounded-xl bg-surface px-4"
+                  onPress={() => openBrowser(`https://www.youtube.com/watch?v=${trailerId}`)}>
+                  <IoniconsIcon name="logo-youtube" size={18} color={theme.foreground} />
+                  <Button.Label className="text-foreground">Trailer</Button.Label>
+                </Button>
+              )}
+              {!failure && sourceButton}
               <Button
-                testID="info-episodes"
-                hasTVPreferredFocus={backFromEpisodes}
+                testID="info-favorite"
+                isIconOnly
                 variant="secondary"
-                className="h-12 gap-2 rounded-xl bg-surface px-4"
-                onPress={() => setEpisodesOpen(true)}>
-                <IoniconsIcon name="list" size={18} color={theme.foreground} />
-                <Button.Label className="text-foreground">Episodes</Button.Label>
+                className="size-12 rounded-xl bg-surface"
+                accessibilityLabel={favorite.label}
+                onPress={favorite.onPress}>
+                <IoniconsIcon
+                  name={favorite.active ? 'heart' : 'heart-outline'}
+                  size={20}
+                  color={favorite.active ? theme.accent : theme.foreground}
+                />
               </Button>
-            )}
-            {!!trailerId && (
-              <Button
-                testID="info-trailer"
-                variant="secondary"
-                className="h-12 gap-2 rounded-xl bg-surface px-4"
-                onPress={() => openBrowser(`https://www.youtube.com/watch?v=${trailerId}`)}>
-                <IoniconsIcon name="logo-youtube" size={18} color={theme.foreground} />
-                <Button.Label className="text-foreground">Trailer</Button.Label>
-              </Button>
-            )}
-            <Button
-              testID="info-favorite"
-              isIconOnly
-              variant="secondary"
-              className="size-12 rounded-xl bg-surface"
-              accessibilityLabel={favorite.label}
-              onPress={favorite.onPress}>
-              <IoniconsIcon
-                name={favorite.active ? 'heart' : 'heart-outline'}
-                size={20}
-                color={favorite.active ? theme.accent : theme.foreground}
-              />
-            </Button>
-          </HUXStack>
-        </HUYStack>
-      </View>
-
-      {!isMovie && upNext.length > 0 && (
-        <CardRow<EpisodeItem>
-          testID="info-up-next-row"
-          title="Up next"
-          cardHeight={(CARD_WIDTH * 9) / 16 + 40}
-          items={upNext}
-          keyExtractor={(episode) => episode.id ?? String(episodeNumber(episode))}
-          renderItem={(episode) => (
-            <UpNextCard episode={episode} onPress={() => router.push(episodeWatchHref(episode, context))} />
-          )}
-        />
-      )}
-      {mediaType !== MediaType.MANGA && (
-        <View className="pt-4">
-          <InfoRecommendations />
+            </HUXStack>
+          </HUYStack>
         </View>
-      )}
-    </ScrollView>
+
+        {!isMovie && upNext.length > 0 && (
+          <CardRow<EpisodeItem>
+            testID="info-up-next-row"
+            title="Up next"
+            cardHeight={(CARD_WIDTH * 9) / 16 + 40}
+            items={upNext}
+            keyExtractor={(episode) => episode.id ?? String(episodeNumber(episode))}
+            renderItem={(episode) => (
+              <UpNextCard episode={episode} onPress={() => router.push(episodeWatchHref(episode, context))} />
+            )}
+          />
+        )}
+        {mediaType !== MediaType.MANGA && (
+          <View className="pt-4">
+            <InfoRecommendations />
+          </View>
+        )}
+      </ScrollView>
+      <ChoiceDialog
+        open={sourcesOpen}
+        onOpenChange={(open) => !open && closeSources()}
+        title="Extension"
+        options={sources}
+        value={context.provider}
+        onChange={(value) => {
+          sourcePicked.current = true;
+          setProvider(mediaType, value);
+        }}
+      />
+    </>
   );
 };
