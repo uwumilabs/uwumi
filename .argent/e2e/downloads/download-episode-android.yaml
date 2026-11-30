@@ -1,62 +1,113 @@
-# Anime info → long-press EP 1 → Download → megaplay-vidstream-1 → auto quality → More › Download queue → the card is
-# there → Cancel → confirm → Remove → confirm → the queue is empty → back
-# Needs: an empty download queue at the start, an anime provider whose servers include megaplay-vidstream-1 (AniKoto).
-# megaplay-hd fails FFmpeg downloads (a PNG in front of each segment; see CLAUDE.md), so the test picks vidstream.
-# Touches: network, FFmpeg and the download foreground service for a few seconds, a partial file in UWUMI_DIR/downloads that
-# Remove deletes. The queue ends empty.
+# More › Downloads is empty → Anime info → episode 1's download button → MegaPlay · Vidstream 1 → auto quality → More ›
+# Downloads → the show's group and the row are there → the row's ✕ cancels at once (no confirm) → Cancelled, with Retry →
+# long-press the row → Delete (gone at once, with Undo) → the empty state → back
+# Needs: an EMPTY download queue at the start. The test stops at its first check if Downloads has anything in it, since it
+# deletes the first row it finds. An anime provider whose servers include MegaPlay · Vidstream 1 (AniKoto): megaplay-hd
+# fails FFmpeg downloads (a PNG in front of each segment; see CLAUDE.md), so the test picks vidstream.
+# Touches: network, FFmpeg and the download foreground service for a few seconds, a partial file in UWUMI_DIR/downloads
+# that Delete removes 10 s later (or the next launch, if the app closes first). The queue ends empty.
+# Android: the row's menu is a Compose popup in a window of its own, so while it's open the runner sees only its items, and
+# an item's text sits on a child of its testTag node (Delete is picked `within` it). The row's own text and the open
+# menu are checked with raw await-ui-element (describe's tree reads the row's whole label).
+version: 2
 steps:
   - run: ../_shared/start-android.yaml
 
-  - echo: Anime info for the first Trending title
-  - await: { visible: { id: media-card, next: { text: Trending } }, timeout: 20000 }
+  - echo: 'Safety check: the queue must start empty (the test deletes the row it finds). More, then Downloads'
+  - tap: { id: tab-more }
+  - await: { visible: { id: more-row-downloads } }
+  - await: { idle: true }
+  - tap: { id: more-row-downloads }
+  - await: { visible: { id: downloads-empty }, timeout: 15000 }
+  - await: { visible: { id: downloads-browse } }
+  - await: { idle: true }
+  - echo: Queue empty. Back to More, then the Anime tab
+  - tool: button
+    args: { button: back }
+  - await: { hidden: { id: downloads-browse } }
+  - await: { visible: { id: more-row-downloads } }
+  - await: { idle: true }
+  - tap: { id: tab-anime }
+  - await: { visible: { id: home-feed } }
+  - await: { idle: true }
+
+  - echo: On the Anime tab. Open the first Trending card; expect its info page and episode list
   - tap: { id: media-card, next: { text: Trending } }
   - await: { visible: { id: info-screen } }
   - await: { visible: { id: episode-row }, timeout: 30000 }
+  - await: { visible: { id: info-page } }
   - await: { idle: true }
 
-  - echo: Episode 1's actions → Download → a vidstream server → auto quality
-  - long-press: { id: episode-row, text: { matches: '^EP 1,' } }
-  - await: { visible: { id: episode-action-download } }
-  - tap: { id: episode-action-download }
+  # Long-pressing a row selects it now; the row's own download button opens the sheet on its server list
+  - echo: Info page. Bring episode 1's download button clear of the system bar and tap it; expect the sheet's server list
+  - scroll-to: { target: { id: episode-download, within: { id: episode-row, text: { matches: '^1, ' } } } }
+  - tap: { id: episode-download, within: { id: episode-row, text: { matches: '^1, ' } } }
   - await: { visible: { id: episode-action-server }, timeout: 30000 }
-  - tap: { id: episode-action-server, text: megaplay-vidstream-1 }
+  - await: { idle: true }
+
+  - echo: Server list. Pick MegaPlay Vidstream 1 (megaplay-hd can't be saved by FFmpeg); expect its qualities
+  - tap: { id: episode-action-server, text: 'MegaPlay · Vidstream 1' }
   - await: { visible: { id: episode-action-quality }, timeout: 30000 }
+  - await: { idle: true }
+
+  - echo: Qualities. Pick auto; expect the sheet to close as the download starts
+  - await: { visible: { id: episode-action-quality, text: auto } }
   - tap: { id: episode-action-quality, text: auto }
   - await: { hidden: { id: episode-action-quality } }
+  - await: { visible: { id: episode-row } }
   - await: { idle: true }
 
-  - echo: Back home, then More › Download queue
+  - echo: Download started. System Back to the Anime tab
   - tool: button
     args: { button: back }
-  - await: { visible: { id: anime-screen } }
+  - await: { visible: { id: home-feed } }
+  - await: { hidden: { id: info-page } }
   - await: { idle: true, stableFor: 800 }
+
+  - echo: Anime tab. Open More; expect its Downloads row
   - tap: { id: tab-more }
-  - await: { visible: { id: more-screen } }
-  - await: { visible: { id: more-row-download-queue } }
-  - await: { idle: true }
-  - tap: { id: more-row-download-queue }
-  - await: { visible: { id: downloads-screen } }
-  - await: { visible: { id: download-card }, timeout: 15000 }
+  - await: { visible: { id: more-row-downloads } }
   - await: { idle: true }
 
-  - echo: Cancel it (it's still preparing or downloading), then remove it
+  - echo: More. Open Downloads; expect the show's group and its download row
+  - tap: { id: more-row-downloads }
+  - await: { visible: { id: downloads-list }, timeout: 15000 }
+  - await: { visible: { id: download-group }, timeout: 15000 }
+  - await: { visible: { id: download-card }, timeout: 15000 }
+  - await: { visible: { id: downloads-storage } }
+  - await: { idle: true }
+
+  # The download can fail before the queue opens (a provider or FFmpeg error); it then already shows Retry
+  - echo: Downloading. Cancel with the row's X (no confirm); expect Cancelled and a Retry button
   - when: { visible: { id: download-card-cancel } }
     steps:
       - tap: { id: download-card-cancel }
-      - await: { visible: { id: downloads-cancel-dialog-confirm } }
-      - tap: { id: downloads-cancel-dialog-confirm }
       - await: { hidden: { id: download-card-cancel }, timeout: 15000 }
-  # The cancelled card moves from Downloading to Failed; a tap during the move is lost
+      - tool: await-ui-element
+        args: { condition: visible, selector: { identifier: download-card, text: Cancelled }, timeoutMs: 5000 }
+  - await: { visible: { id: download-card-retry }, timeout: 15000 }
   - await: { idle: true, stableFor: 800 }
-  - tap: { id: download-card-remove }
-  - await: { visible: { id: downloads-remove-dialog-confirm } }
-  - tap: { id: downloads-remove-dialog-confirm }
+
+  - echo: Long-press the row; expect its menu with Delete
+  - long-press: { id: download-card }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: download-card-action, text: Delete }, timeoutMs: 5000 }
+
+  - echo: Row menu. Delete; expect the row gone at once, an Undo toast and the empty state
+  - tap: { text: Delete, within: { id: download-card-action } }
+  - await: { visible: { id: undo-toast } }
   - await: { visible: { id: downloads-empty }, timeout: 15000 }
+  - await: { visible: { id: downloads-browse } }
   - assert: { hidden: { id: download-card } }
+  - assert: { visible: { text: No downloads yet } }
   - await: { idle: true }
 
+  - echo: Queue empty. System Back to More, then the Anime tab
   - tool: button
     args: { button: back }
-  - await: { visible: { id: more-screen } }
+  - await: { visible: { id: more-row-downloads } }
+  - await: { hidden: { id: downloads-browse } }
+  - await: { idle: true }
   - tap: { id: tab-anime }
-  - await: { visible: { id: anime-screen } }
+  - await: { visible: { id: home-feed } }
+  - await: { idle: true }

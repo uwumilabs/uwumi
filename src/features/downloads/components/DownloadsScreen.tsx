@@ -1,0 +1,125 @@
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useShallow } from 'zustand/react/shallow';
+import { MenuDialog, type MenuAction } from '@/components/native/context-menu/MenuDialog';
+import { HeaderMenu } from '@/components/native/menu/HeaderMenu';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { useToast } from '@/components/ui/heroui';
+import { IoniconsIcon } from '@/components/ui/Icons';
+import { ThemedView } from '@/components/ui/ui-primitives';
+import { showUndoToast } from '@/components/ui/UndoToast';
+import { useDownloadGroups, useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
+import { isTV } from '@/utils/tv';
+import { DownloadList } from './DownloadList';
+import { DownloadListTV } from './DownloadListTV';
+import { StorageBar } from './StorageBar';
+
+const plural = (n: number) => `${n} download${n === 1 ? '' : 's'}`;
+
+/** Downloads by show, with the device's space; Clear completed and Clear all sit in the header's ⋯ menu */
+export const DownloadsScreen = () => {
+  const router = useRouter();
+  const { toast } = useToast();
+  const isInitialized = useDownloadStore((state) => state.isInitialized);
+  const groups = useDownloadGroups();
+  const completed = useDownloadStore(
+    useShallow((state) =>
+      Object.values(state.downloads).flatMap(({ id, status }) => (status === 'completed' ? id : [])),
+    ),
+  );
+  const [clearAllOpen, setClearAllOpen] = useState(false);
+  const [clearCompletedOpen, setClearCompletedOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    useDownloadStore.getState().initialize();
+  }, []);
+
+  const clearCompleted = () =>
+    showUndoToast(toast, `Cleared ${plural(completed.length)}`, useDownloadStore.getState().removeDownloads(completed));
+  const menu: MenuAction[] = [
+    ...(completed.length
+      ? [
+          {
+            label: 'Clear completed',
+            icon: 'check' as const,
+            // A remote can't reach the toast's Undo, so TV asks first
+            onPress: isTV ? () => setClearCompletedOpen(true) : clearCompleted,
+          },
+        ]
+      : []),
+    ...(groups.length
+      ? [{ label: 'Clear all', icon: 'delete' as const, destructive: true, onPress: () => setClearAllOpen(true) }]
+      : []),
+  ];
+
+  const header = isTV ? (
+    <View className="flex-row items-center gap-6">
+      <View className="flex-1">
+        <StorageBar />
+      </View>
+      {menu.length > 0 && (
+        <Button testID="downloads-menu" variant="outline" size="sm" onPress={() => setMenuOpen(true)}>
+          <IoniconsIcon name="ellipsis-horizontal" size={18} />
+          <Button.Label>Clear</Button.Label>
+        </Button>
+      )}
+    </View>
+  ) : (
+    <StorageBar />
+  );
+
+  if (!isInitialized) {
+    return (
+      <ThemedView testID="downloads-screen">
+        <View testID="downloads-loading" className="flex-1 items-center justify-center gap-4">
+          <ActivityIndicator size="large" />
+          <Text className="text-base text-muted">Getting your downloads…</Text>
+        </View>
+      </ThemedView>
+    );
+  }
+
+  const List = isTV ? DownloadListTV : DownloadList;
+  return (
+    <ThemedView testID="downloads-screen">
+      {!isTV && menu.length > 0 && <HeaderMenu actions={menu} />}
+      <List groups={groups} header={header} onBrowse={() => router.navigate('/')} />
+      <ConfirmDialog
+        testID="downloads-clear-all-dialog"
+        open={clearAllOpen}
+        onOpenChange={setClearAllOpen}
+        title="Delete every download?"
+        description="Running downloads stop, and every downloaded file is deleted from this device."
+        confirmText="Delete all"
+        onConfirm={async () => {
+          await useDownloadStore.getState().clearAll();
+          setClearAllOpen(false);
+        }}
+      />
+      <ConfirmDialog
+        testID="downloads-clear-completed-dialog"
+        open={clearCompletedOpen}
+        onOpenChange={setClearCompletedOpen}
+        title={`Delete ${plural(completed.length)}?`}
+        description="Every finished download is deleted from this device."
+        confirmText="Delete"
+        onConfirm={() => {
+          setClearCompletedOpen(false);
+          clearCompleted();
+        }}
+      />
+      {isTV && (
+        <MenuDialog
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          title="Downloads"
+          actions={menu}
+          testID="downloads-menu-dialog"
+        />
+      )}
+    </ThemedView>
+  );
+};

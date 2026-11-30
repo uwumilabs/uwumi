@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { DropdownMenu, DropdownMenuItem, Host, Icon, Text } from '@expo/ui/jetpack-compose';
-import { testID as testTag } from '@expo/ui/jetpack-compose/modifiers';
+import { DropdownMenu, Host } from '@expo/ui/jetpack-compose';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { haptics } from '@/lib/haptics';
 import { isTV } from '@/utils/tv';
 import { MenuDialog, type ContextMenuProps } from './MenuDialog';
-import { MENU_ICONS } from './menuIcons';
+import { ComposeMenuItems } from './ComposeMenuItems';
 import { useHoldSelect } from './useHoldSelect';
 
 export type { CardPressProps, MenuAction } from './MenuDialog';
@@ -57,27 +56,7 @@ export const ContextMenu = ({ href, actions, title, testID, children }: ContextM
         <Host matchContents style={{ position: 'absolute', left: 0, bottom: 0 }}>
           <DropdownMenu expanded onDismissRequest={close} color={theme.overlay}>
             <DropdownMenu.Items>
-              {actions.map((action) => (
-                <DropdownMenuItem
-                  key={action.label}
-                  modifiers={testID ? [testTag(`${testID}-action`)] : undefined}
-                  elementColors={{ textColor: action.destructive ? theme.danger : theme.foreground }}
-                  onClick={() => {
-                    close();
-                    action.onPress();
-                  }}>
-                  <DropdownMenuItem.LeadingIcon>
-                    <Icon
-                      source={MENU_ICONS[action.icon].android}
-                      size={22}
-                      tint={action.destructive ? theme.danger : theme.muted}
-                    />
-                  </DropdownMenuItem.LeadingIcon>
-                  <DropdownMenuItem.Text>
-                    <Text style={{ fontSize: 16 }}>{action.label}</Text>
-                  </DropdownMenuItem.Text>
-                </DropdownMenuItem>
-              ))}
+              <ComposeMenuItems actions={actions} onClose={close} testID={testID} />
             </DropdownMenu.Items>
           </DropdownMenu>
         </Host>

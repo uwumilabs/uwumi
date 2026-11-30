@@ -68,9 +68,9 @@ const More = () => {
               onPress={go('history')}
             />
             <NativeList.Item
-              testID="more-row-download-queue"
+              testID="more-row-downloads"
               icon="download-outline"
-              title="Download queue"
+              title={SETTINGS_SCREENS.downloads.title}
               trailing={remainingDownloads > 0 ? `${remainingDownloads} remaining` : undefined}
               onPress={go('downloads')}
             />

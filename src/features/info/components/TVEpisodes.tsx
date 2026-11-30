@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { create } from 'zustand';
 import { useShownTitle } from '@/api/infoQueries';
+import { useHoldSelect } from '@/components/native/context-menu/useHoldSelect';
 import { Progress } from '@/components/native/progress/Progress';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Button } from '@/components/ui/Button';
@@ -21,6 +22,7 @@ import { descriptionText } from '@/utils/format';
 import { episodeImage, episodeNumber, type EpisodeContext, type EpisodeItem } from '@/utils/episodes';
 import { episodeWatchHref } from '@/utils/routes';
 import { tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
+import EpisodeActionsSheet from './EpisodeActionsSheet';
 import { TVJumpPad } from './TVJumpPad';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -29,30 +31,45 @@ const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 const PANE_ITEM_HEIGHT = 54;
 const DIGITS = new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
 
-// The episode with the D-pad focus, for the preview; in a store so moving focus doesn't re-render the list
-const useFocusedEpisode = create<{ episode: EpisodeItem | null }>(() => ({ episode: null }));
+// The episode with the D-pad focus, for the preview; in a store so moving focus doesn't re-render the list. While the
+// pane has the focus it's the episode a move into the list should land on (`fromPane`).
+const useFocusedEpisode = create<{ episode: EpisodeItem | null; fromPane: boolean }>(() => ({
+  episode: null,
+  fromPane: false,
+}));
 
 const airedAt = (episode: EpisodeItem) => {
   const time = episode.releaseDate ? new Date(episode.releaseDate).getTime() : NaN;
   return Number.isNaN(time) ? undefined : time;
 };
 
-/** A row of the list: number, title, and a line saying what's new about it */
+/** A row of the list: number, title, and a line saying what's new about it. OK plays it, Hold OK opens its actions */
 const TVEpisodeRow = memo(
   ({
     episode,
     context,
     isUpNext,
-    focus,
+    focusToken,
     now,
+    onHold,
+    onRedirect,
   }: {
     episode: EpisodeItem;
     context: EpisodeContext;
     isUpNext: boolean;
-    focus: boolean;
+    /** Above 0 when the row is to take the focus; each new request is a new number, so the same row can ask again */
+    focusToken: number;
     now: number;
+    /** Gets the episode and what puts the focus back on its row once the actions close */
+    onHold: (episode: EpisodeItem, returnFocus: () => void) => void;
+    /** Sends the focus on to another episode's row */
+    onRedirect: (episode: EpisodeItem) => void;
   }) => {
     const router = useRouter();
+    const hold = useHoldSelect(
+      () => router.push(episodeWatchHref(episode, context)),
+      (returnFocus) => onHold(episode, returnFocus),
+    );
     const id = episode.uniqueId as string | undefined;
     const isCompleted = useWatchProgressStore((state) => !!(id && state.progresses[id]?.isCompleted));
     const progress = useWatchProgressStore((state) => (id ? Math.round(state.progresses[id]?.progress ?? 0) : 0));
@@ -60,16 +77,27 @@ const TVEpisodeRow = memo(
     const downloaded = useDownloadStore((state) => !!id && state.downloads[id]?.status === 'completed');
     const aired = airedAt(episode);
     const isNew = !isCompleted && !!aired && aired <= now && now - aired < NEW_FOR_MS;
+    const status = isCompleted ? 'Watched' : downloaded ? 'Downloaded' : aired ? dateFormat.format(aired) : '';
 
     return (
-      <View scrollSnapAlign={TV_SNAP_CENTER} className="px-1 py-0.5">
+      // Room for the focus ring, drawn 6 pt outside the row, so the list's edge doesn't clip it
+      <View scrollSnapAlign={TV_SNAP_CENTER} className="px-1.5 py-0.5">
         <TVFocusWrapper
+          // Mounted again for each request: a preferred focus is only asked for as the view mounts
+          key={focusToken}
           testID="tv-episode-row"
-          hasTVPreferredFocus={focus}
+          hasTVPreferredFocus={focusToken > 0 || hold.hasTVPreferredFocus}
           focusScale={1}
           focusBorderRadius={14}
-          onFocus={() => useFocusedEpisode.setState({ episode })}
-          onPress={() => router.push(episodeWatchHref(episode, context))}
+          onFocus={() => {
+            hold.onFocus();
+            const { episode: entry, fromPane } = useFocusedEpisode.getState();
+            // From the pane the focus lands on the row level with the range; the range's entry episode takes it
+            if (fromPane && entry && entry !== episode) return onRedirect(entry);
+            useFocusedEpisode.setState({ episode, fromPane: false });
+          }}
+          onBlur={hold.onBlur}
+          onPress={hold.onPress}
           className={`min-h-[52px] flex-row items-center gap-4 rounded-[14px] px-3 py-2 ${isUpNext ? 'bg-surface' : ''}`}
           style={isCompleted ? { opacity: 0.55 } : undefined}>
           <Text
@@ -86,18 +114,18 @@ const TVEpisodeRow = memo(
                 <Progress className="flex-1" value={progress} />
                 <Text className="text-[13px] text-muted">{minutesLeft} min left</Text>
               </HUXStack>
-            ) : (
+            ) : isNew || status ? (
               <HUXStack className="items-center gap-2">
                 {isNew && (
                   <View className="rounded-md bg-success/15 px-1.5 py-px">
                     <Text className="text-[11px] font-bold text-success">NEW</Text>
                   </View>
                 )}
-                <Text className={`text-[13px] ${downloaded ? 'text-success' : 'text-subtle'}`}>
-                  {isCompleted ? 'Watched' : downloaded ? 'Downloaded' : aired ? dateFormat.format(aired) : ''}
-                </Text>
+                {!!status && (
+                  <Text className={`text-[13px] ${downloaded ? 'text-success' : 'text-subtle'}`}>{status}</Text>
+                )}
               </HUXStack>
-            )}
+            ) : null}
           </HUYStack>
         </TVFocusWrapper>
       </View>
@@ -153,14 +181,23 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
   const listRef = useRef<FlashListRef<EpisodeItem>>(null);
   const [now] = useState(() => Date.now());
   const [padOpen, setPadOpen] = useState<string | null>(null);
+  // Hold OK on a row: its actions sheet, and how to give the row the focus back
+  const [actions, setActions] = useState<{ episode: EpisodeItem; returnFocus: () => void; open: boolean } | null>(null);
   const hasSeasons = !!movieSeasons && movieSeasons.length > 1;
 
   const upNext = target && (!hasSeasons || target.season === activeSeason) ? target.episode : undefined;
   const startIndex = upNext ? Math.max(0, episodes.indexOf(upNext)) : 0;
   // The row that takes the focus: the next episode at first, then the one a jump went to
-  const [focusKey, setFocusKey] = useState<string | null>(() =>
-    episodes[startIndex] ? episodeKey(episodes[startIndex]) : null,
-  );
+  const [focusRequest, setFocusRequest] = useState(() => ({
+    key: episodes[startIndex] ? episodeKey(episodes[startIndex]) : null,
+    n: 1,
+  }));
+
+  // A pane item asked to take the focus: coming back from the list, the focused episode's own range, not the one level
+  // with its row. Each request is a new number, which mounts the item again to ask.
+  const [paneFocus, setPaneFocus] = useState<{ index: number; n: number } | null>(null);
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(previewTimer.current), []);
 
   // The range of the focused episode, so the pane follows the D-pad; a number, so it changes only between ranges
   const focusedIndex = useFocusedEpisode((state) =>
@@ -188,7 +225,28 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
     const scrollTo = () => listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0.4 });
     scrollTo()
       ?.then(scrollTo)
-      .then(() => setFocusKey(episodeKey(episode)));
+      .then(() => setFocusRequest(({ n }) => ({ key: episodeKey(episode), n: n + 1 })));
+  };
+
+  /**
+   * A range with the pane's focus shows in the list, as a seasons pane does in TV apps: the episode the focus would
+   * enter on (the one it left, the next to watch, else the first) is previewed and scrolled to once the D-pad rests,
+   * since FlashList's scrollToIndex takes several renders and calls in a row leave it blank.
+   */
+  const previewRange = (start: number, end: number) => {
+    const inRange = (episode?: EpisodeItem | null) => {
+      const index = episode ? episodes.indexOf(episode) : -1;
+      return index >= start && index <= end;
+    };
+    const current = useFocusedEpisode.getState().episode;
+    const entry = inRange(current) ? current! : inRange(upNext) ? upNext! : episodes[start];
+    if (!entry) return;
+    useFocusedEpisode.setState({ episode: entry, fromPane: true });
+    clearTimeout(previewTimer.current);
+    previewTimer.current = setTimeout(
+      () => listRef.current?.scrollToIndex({ index: episodes.indexOf(entry), animated: false, viewPosition: 0.4 }),
+      150,
+    );
   };
 
   const sidePane = useMemo(() => {
@@ -200,6 +258,7 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
         selected: index === activeSeason,
         share: 0,
         onPress: () => setSeason(index),
+        onFocus: undefined,
       }));
     }
     const current = Math.floor((focusedIndex >= 0 ? focusedIndex : startIndex) / 100);
@@ -210,8 +269,17 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
       selected: index === current,
       share: watched[index] / (range.end - range.start + 1),
       onPress: () => episodes[range.start] && goTo(episodes[range.start]),
+      onFocus: () => {
+        const { episode: current, fromPane } = useFocusedEpisode.getState();
+        const at = current ? episodes.indexOf(current) : -1;
+        if (!fromPane && at >= 0 && (at < range.start || at > range.end)) {
+          const own = ranges.findIndex(({ start, end }) => at >= start && at <= end);
+          if (own >= 0) return setPaneFocus((focus) => ({ index: own, n: (focus?.n ?? 0) + 1 }));
+        }
+        previewRange(range.start, range.end);
+      },
     }));
-    // goTo only reads the list ref and state setters
+    // goTo and previewRange only read refs, stores and state setters
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasSeasons, movieSeasons, activeSeason, ranges, watched, startIndex, focusedIndex, episodes, setSeason]);
 
@@ -245,17 +313,21 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
             <Text className="pb-1 text-xs font-bold uppercase tracking-widest text-subtle">
               {hasSeasons ? 'Seasons' : 'Ranges'}
             </Text>
+            {/* Padded for the focus ring, drawn 6 pt outside each item; pulled out as far so the items line up */}
             <ScrollView
               ref={paneRef}
               showsVerticalScrollIndicator={false}
-              contentContainerClassName="gap-1.5 pb-4"
+              className="-mx-1.5"
+              contentContainerClassName="gap-1.5 p-1.5 pb-4"
               {...tvFocusScrollProps(8)}>
-              {sidePane.map((item) => (
+              {sidePane.map((item, index) => (
                 <TVFocusWrapper
-                  key={item.key}
+                  key={paneFocus?.index === index ? `${item.key}-${paneFocus.n}` : item.key}
+                  hasTVPreferredFocus={paneFocus?.index === index}
                   testID="tv-episodes-range"
                   focusScale={1}
                   focusBorderRadius={12}
+                  onFocus={item.onFocus}
                   onPress={item.onPress}
                   className={`gap-1.5 rounded-xl px-3 py-2 ${item.selected ? 'bg-surface' : ''}`}>
                   <HUXStack className="items-baseline justify-between">
@@ -280,17 +352,20 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
             data={episodes}
             keyExtractor={episodeKey}
             initialScrollIndex={startIndex}
-            extraData={focusKey}
+            extraData={focusRequest}
             renderItem={({ item }) => (
               <TVEpisodeRow
                 episode={item}
                 context={context}
                 isUpNext={item === upNext}
-                focus={episodeKey(item) === focusKey}
+                focusToken={episodeKey(item) === focusRequest.key ? focusRequest.n : 0}
                 now={now}
+                onHold={(episode, returnFocus) => setActions({ episode, returnFocus, open: true })}
+                onRedirect={goTo}
               />
             )}
             removeClippedSubviews={false}
+            contentContainerStyle={{ paddingVertical: 6 }}
             {...tvFocusScrollProps(0)}
           />
         </View>
@@ -298,6 +373,17 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
           <Preview upNext={upNext} />
         </View>
       </HUXStack>
+      <EpisodeActionsSheet
+        open={!!actions?.open}
+        onOpenChange={(open) => {
+          if (open || !actions) return;
+          // Kept while the sheet closes, so it doesn't empty first
+          setActions({ ...actions, open: false });
+          actions.returnFocus();
+        }}
+        episode={actions?.episode ?? null}
+        context={context}
+      />
       <TVJumpPad
         open={padOpen !== null}
         initial={padOpen ?? ''}

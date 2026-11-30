@@ -25,6 +25,7 @@ import { IoniconsIcon } from '@/components/ui/Icons';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useToast } from '@/components/ui/heroui';
+import { showUndoToast } from '@/components/ui/UndoToast';
 
 interface EpisodeActionsSheetProps {
   open: boolean;
@@ -125,10 +126,10 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
     const providerName = useProviderName(mediaType, provider);
     const rememberedServer = useLastServerStore((state) => state.servers[lastServerKey(mediaType, provider)]);
     const download = useDownloadStore((state) => state.download);
-    const removeDownload = useDownloadStore((state) => state.removeDownload);
+    const removeDownloads = useDownloadStore((state) => state.removeDownloads);
     const downloadedUri = useDownloadedFileUri(episode?.uniqueId);
     const { data: mediaInfo } = useMediaInfo();
-    const { title: showTitle } = useShownTitle();
+    const { title: showTitle, image: showImage } = useShownTitle();
     const dub = useProviderSelectionStore((state) => state.dub);
     const { toast } = useToast();
     const theme = useCurrentTheme();
@@ -259,11 +260,10 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
       }
     };
 
-    const deleteDownload = async () => {
+    const deleteDownload = () => {
       if (!episode?.uniqueId) return;
       onOpenChange(false);
-      await removeDownload(episode.uniqueId);
-      toast.show({ variant: 'success', label: 'Download deleted' });
+      showUndoToast(toast, 'Download deleted', removeDownloads([episode.uniqueId]));
     };
 
     const handleDownloadWithQuality = useCallback(
@@ -281,9 +281,11 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
           episode,
           context,
           showName: showTitle,
+          showImage,
           season: season !== undefined ? Number(season) : undefined,
           url: videoUrl,
           source: data,
+          server: server?.name,
         });
         if (started?.status === 'failed') {
           toast.show({ variant: 'danger', label: "Couldn't start the download", description: started.error });
@@ -291,7 +293,7 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
           toast.show({ variant: 'success', label: 'Download started', description });
         }
       },
-      [episode, data, mediaInfo, showTitle, context, download, onOpenChange, toast],
+      [episode, data, mediaInfo, showTitle, showImage, context, download, onOpenChange, toast, server?.name],
     );
 
     // From a chosen server's qualities back to the server list, otherwise back to the main menu

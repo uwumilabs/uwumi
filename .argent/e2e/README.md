@@ -32,7 +32,7 @@ Every flow has an Android and an iOS file with the same name. Status on 2026-11-
 | more | favorites, history, statistics | 2 | 2 |
 | more | toggles | 2 | 1 (needs both switches off at the start) |
 | settings | settings, appearance, player, reader, downloads, extensions, data, about | 1–2 | 1–2 |
-| downloads | download-episode | 2 | 2 |
+| downloads | download-episode (only with an empty queue) | 2 (2026-11-30, after the Downloads redesign) | not run since the redesign (last 2 on 2026-11-22) |
 | navigation, more | tabs-tv-android, history-tv-android (Android TV, D-pad) | 1 each | — |
 | tv | screenshots + focus review | 43 screens | — |
 

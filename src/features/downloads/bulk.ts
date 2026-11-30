@@ -2,6 +2,7 @@ import { episodeTarget, fetchEpisodeServers, fetchServerSources, type PlayableSo
 import { lastServerKey, useLastServerStore } from '@/stores/useLastServerStore';
 import { useProviderSelectionStore } from '@/stores/useProviderStore';
 import { episodeSeason, type EpisodeContext, type EpisodeItem } from '@/utils/episodes';
+import type { EpisodeDownload } from './model';
 import { useDownloadStore } from './stores/useDownloadStore';
 
 // "1080p" → 1080; "auto", "default" (an HLS master playlist with every quality) rank above any single one
@@ -15,26 +16,57 @@ const qualityRank = (quality?: string) => {
 const bestSource = (source: PlayableSource) =>
   [...source.sources].filter(({ url }) => !!url).sort((a, b) => qualityRank(b.quality) - qualityRank(a.quality))[0];
 
-/** One episode's sources, from the server that played last on this provider, else the first that answers */
-const sourcesFor = async (episode: EpisodeItem, context: EpisodeContext) => {
+interface Show {
+  name?: string;
+  image?: string;
+}
+
+/**
+ * Downloads one episode from the first server whose stream FFmpeg can save: the server that played last on this
+ * provider first, `avoid` (one that just failed) last. A server whose sources or probe fail is skipped for the next,
+ * as some (megaplay-hd) serve segments FFmpeg reads as pictures. `dub` defaults to the provider's setting. Resolves
+ * with the last try's download.
+ */
+export const downloadEpisode = async (
+  episode: EpisodeItem,
+  context: EpisodeContext,
+  show: Show,
+  { avoid, dub = useProviderSelectionStore.getState().dub }: { avoid?: string; dub?: boolean } = {},
+): Promise<EpisodeDownload | undefined> => {
   const target = episodeTarget({
     mediaType: context.mediaType,
     provider: context.provider,
     episodeId: episode.id ?? '',
     mediaId: context.mediaId,
-    dub: useProviderSelectionStore.getState().dub,
+    dub,
   });
   const servers = await fetchEpisodeServers(target);
   const remembered = useLastServerStore.getState().servers[lastServerKey(context.mediaType, context.provider)];
-  const ordered = [...servers].sort((a, b) => Number(b.name === remembered) - Number(a.name === remembered));
+  const rank = (name: string) => (name === avoid ? 1 : name === remembered ? -1 : 0);
+  const ordered = [...servers].sort((a, b) => rank(a.name) - rank(b.name));
+  let last: EpisodeDownload | undefined;
   for (const server of ordered) {
+    let source: PlayableSource;
     try {
-      return await fetchServerSources(target, server);
+      source = await fetchServerSources(target, server);
     } catch {
-      // The next server
+      continue;
     }
+    const best = bestSource(source);
+    if (!best) continue;
+    last = await useDownloadStore.getState().download({
+      episode,
+      context,
+      showName: show.name,
+      showImage: show.image,
+      season: episodeSeason(episode),
+      url: best.url,
+      source,
+      server: server.name,
+    });
+    if (last?.status !== 'failed') return last;
   }
-  return undefined;
+  return last;
 };
 
 export interface BulkDownloadResult {
@@ -44,15 +76,15 @@ export interface BulkDownloadResult {
 }
 
 /**
- * Downloads several episodes without asking for each one's server and quality: the server that played last, else the
- * first that answers, and its best quality. One after another, as the download queue runs them anyway.
+ * Downloads several episodes without asking for each one's server and quality (downloadEpisode's server, its best
+ * quality), one after another, as the download queue runs them anyway.
  */
 export const downloadEpisodes = async (
   episodes: EpisodeItem[],
   context: EpisodeContext,
-  showName?: string,
+  show: Show,
 ): Promise<BulkDownloadResult> => {
-  const { downloads, download } = useDownloadStore.getState();
+  const { downloads } = useDownloadStore.getState();
   const result: BulkDownloadResult = { started: 0, failed: [] };
   for (const episode of episodes) {
     // Already downloaded or on its way
@@ -63,19 +95,52 @@ export const downloadEpisodes = async (
       continue;
     }
     try {
-      const source = await sourcesFor(episode, context);
-      const best = source && bestSource(source);
-      if (!source || !best) {
-        result.failed.push(episode);
-        continue;
-      }
-      const season = episodeSeason(episode);
-      const started = await download({ episode, context, showName, season, url: best.url, source });
-      if (started?.status === 'failed') result.failed.push(episode);
+      const started = await downloadEpisode(episode, context, show);
+      if (!started || started.status === 'failed') result.failed.push(episode);
       else result.started++;
     } catch {
       result.failed.push(episode);
     }
   }
   return result;
+};
+
+/**
+ * Tries a failed or cancelled download again with fresh sources, since its saved link may have expired: another
+ * server first when its own couldn't be downloaded. Downloads made before they kept their episode and show retry
+ * their saved link.
+ */
+export const redownload = async (id: string) => {
+  const { downloads, retryDownload } = useDownloadStore.getState();
+  const record = downloads[id];
+  const params = record?.watchParams;
+  if (!record || !params?.episodeId) return retryDownload(id);
+  const episode = {
+    id: params.episodeId,
+    uniqueId: record.uniqueId ?? params.uniqueId,
+    number: record.episode,
+    title: record.name,
+    image: params.poster,
+    isDubbed: params.isDubbed === 'true',
+    season: record.season,
+  } as EpisodeItem;
+  const context: EpisodeContext = {
+    mediaType: params.mediaType,
+    provider: params.provider,
+    id: params.id,
+    mediaId: params.mediaId,
+    type: params.type,
+  };
+  const unsupported = /try another server/i.test(record.error ?? '');
+  try {
+    await downloadEpisode(
+      episode,
+      context,
+      { name: record.showName, image: record.showImage },
+      { avoid: unsupported ? record.server : undefined, dub: params.isDubbed === 'true' },
+    );
+  } catch {
+    // No servers (offline, or the provider failed): the saved link is all there is
+    await retryDownload(id);
+  }
 };

@@ -1,51 +1,38 @@
 // Shared by DownloadList.android/ios; it can't live in DownloadList.tsx, which those files would resolve back to themselves
 import type React from 'react';
-import type { IoniconProps } from '@/components/ui/Icons';
-import { innerRadius } from '@/utils/layout';
-import { INSET, RADIUS } from '@/components/native/card/card';
-
-interface DownloadAction {
-  testID: string;
-  icon: IoniconProps['name'];
-  label: string;
-  onPress: () => void;
-}
-
-export interface DownloadItemProps {
-  testID?: string;
-  /** Above the title, such as the show */
-  overline?: string;
-  title: string;
-  /** Under the title, after `status` */
-  description?: string;
-  /** RN content before the description, such as a Chip */
-  status?: React.ReactElement;
-  /** RN content at the start: a DownloadThumbnail */
-  leading?: React.ReactElement;
-  /** A native bar, with `caption` under it and `detail` at its end */
-  progress?: { value: number; indeterminate?: boolean; caption: string; detail?: string };
-  /** Icon buttons at the end of the row; on TV each is its own focus stop */
-  actions: DownloadAction[];
-}
+import type { DownloadGroup } from '@/features/downloads/model';
+import { isTV } from '@/utils/tv';
 
 export interface DownloadListProps {
-  children: React.ReactNode;
+  groups: DownloadGroup[];
+  /** RN content above the groups: the storage bar */
+  header: React.ReactElement;
+  /** The empty state's button */
+  onBrowse: () => void;
 }
 
-/** The rows' layout on both platforms */
+/** The rows' layout on both platforms, from the Downloads board */
 export const ROW = {
-  paddingStart: INSET,
-  paddingVertical: 12,
+  paddingHorizontal: 12,
+  paddingVertical: 10,
   gap: 12,
-  textGap: 3,
-  statusGap: 6,
-  progressGap: 4,
-  overlineSize: 12,
-  titleSize: 16,
-  descriptionSize: 13,
-  captionSize: 12,
-  iconSize: 20,
+  thumbnailWidth: 88,
+  thumbnailHeight: 50,
+  thumbnailRadius: 8,
+  titleSize: 15,
+  detailSize: 12,
+  endSize: 36,
 } as const;
 
-/** The thumbnail's corner, concentric with the card's across the row's start padding */
-export const THUMBNAIL_RADIUS = innerRadius(RADIUS, ROW.paddingStart);
+/** A show's header above its rows; larger on TV, for the distance */
+export const GROUP = isTV
+  ? { posterWidth: 40, posterHeight: 56, posterRadius: 8, titleSize: 20, summarySize: 15 }
+  : { posterWidth: 30, posterHeight: 42, posterRadius: 6, titleSize: 16, summarySize: 12 };
+
+export const EMPTY = {
+  title: 'No downloads yet',
+  description: isTV
+    ? 'On a show’s page, hold OK on an episode and choose Download. Downloads play here without a connection.'
+    : 'On a show’s page, select episodes and tap Download. Downloads play here without a connection.',
+  action: 'Go to Continue watching',
+};

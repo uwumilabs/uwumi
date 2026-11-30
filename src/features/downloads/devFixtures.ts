@@ -17,6 +17,7 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     url: FAKE_URL,
     name: 'Complete Movie',
     showName: 'Suzume no Tojimari',
+    showId: '142770',
     mediaType: MediaType.ANIME,
     watchParams: {
       mediaType: MediaType.ANIME,
@@ -37,6 +38,7 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     url: FAKE_URL,
     name: 'Inception',
     showName: 'Inception',
+    showId: '27205',
     mediaType: MediaType.MOVIE,
     watchParams: {
       mediaType: MediaType.MOVIE,
@@ -57,6 +59,7 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     url: FAKE_URL,
     name: 'The Journey’s End',
     showName: 'Frieren: Beyond Journey’s End',
+    showId: '154587',
     mediaType: MediaType.ANIME,
     watchParams: {
       mediaType: MediaType.ANIME,
@@ -77,6 +80,7 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     url: FAKE_URL,
     name: 'It Didn’t Have to Be Magic…',
     showName: 'Frieren: Beyond Journey’s End',
+    showId: '154587',
     mediaType: MediaType.ANIME,
     watchParams: {
       mediaType: MediaType.ANIME,
@@ -95,6 +99,7 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     url: FAKE_URL,
     name: 'Killing Magic',
     showName: 'Frieren: Beyond Journey’s End',
+    showId: '154587',
     mediaType: MediaType.ANIME,
     watchParams: {
       mediaType: MediaType.ANIME,
@@ -113,6 +118,7 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     url: FAKE_URL,
     name: 'Breakage',
     showName: 'Breaking Bad',
+    showId: '1396',
     mediaType: MediaType.MOVIE,
     watchParams: {
       mediaType: MediaType.MOVIE,
@@ -132,6 +138,7 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     url: FAKE_URL,
     name: 'Ryomen Sukuna',
     showName: 'Jujutsu Kaisen',
+    showId: '113415',
     mediaType: MediaType.ANIME,
     watchParams: {
       mediaType: MediaType.ANIME,
@@ -151,6 +158,7 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     url: FAKE_URL,
     name: 'For Myself',
     showName: 'Jujutsu Kaisen',
+    showId: '113415',
     mediaType: MediaType.ANIME,
     watchParams: {
       mediaType: MediaType.ANIME,
@@ -175,6 +183,17 @@ const fakeDownloads = (now: number): EpisodeDownload[] => [
     fileSize: 988 * MB,
     createdAt: now - 600000,
     completedAt: now - 300000,
+  },
+  {
+    // Made before downloads carried their show
+    id: `${FAKE_ID_PREFIX}no-show`,
+    url: FAKE_URL,
+    name: 'Episode 7',
+    episode: 7,
+    status: 'completed',
+    fileSize: 240 * MB,
+    createdAt: now - 9 * 86400000,
+    completedAt: now - 9 * 86400000 + 300000,
   },
 ];
 

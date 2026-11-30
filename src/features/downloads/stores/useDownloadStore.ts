@@ -10,6 +10,7 @@ import {
   type Statistics,
 } from 'react-native-ffmpeg-kit';
 import { persistStorage } from '@/lib/MMKV';
+import { queryClient } from '@/lib/queryClient';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { DOWNLOADS_DIR, fileUri, fsDirectory, fsFile } from '@/lib/files';
 import { episodeNumber, episodeTitle, type EpisodeContext, type EpisodeItem } from '@/utils/episodes';
@@ -18,7 +19,9 @@ import type { PlayableSource } from '@/api/watchQueries';
 import { downloadArgs, failureReason, probeStream } from '@/features/downloads/ffmpeg';
 import {
   canRetry,
+  groupDownloads,
   isActive,
+  type DownloadGroup,
   type DownloadRun,
   type DownloadStatus,
   type EpisodeDownload,
@@ -38,24 +41,28 @@ export interface DownloadRequest {
   episode: EpisodeItem;
   context: EpisodeContext;
   showName?: string;
+  showImage?: string;
   season?: number;
   url: string;
   source?: PlayableSource;
+  server?: string;
 }
 
-const newDownload = ({ episode, context, showName, season, url, source }: DownloadRequest) => {
+const newDownload = ({ episode, context, showName, showImage, season, url, source, server }: DownloadRequest) => {
   const number = Number(episodeNumber(episode) ?? 1);
   return {
     url,
     headers: source?.headers,
     name: episodeTitle(episode, number),
     showName,
+    showImage,
     showId: context.id,
     mediaType: context.mediaType,
     watchParams: episodeWatchHref(episode, context).params,
     season,
     episode: number,
     uniqueId: episode.uniqueId,
+    server,
     episodeId: episode.id,
     externalSubtitles: source?.subtitles.length
       ? source.subtitles.map(({ title, language, uri }) => ({ title, language, uri }))
@@ -67,6 +74,8 @@ const newDownload = ({ episode, context, showName, season, url, source }: Downlo
 interface DownloadState {
   isInitialized: boolean;
   downloads: Record<string, EpisodeDownload>;
+  /** Files of removed downloads, kept while Undo can bring them back; saved, so a closed app still deletes them */
+  pendingDeletes: string[];
   /** Once per app start: the folders, and the records a killed app or a reload left behind. False if it failed */
   initialize: () => Promise<boolean>;
   /**
@@ -75,13 +84,18 @@ interface DownloadState {
    */
   download: (request: DownloadRequest) => Promise<EpisodeDownload | undefined>;
   cancelDownload: (downloadId: string) => Promise<boolean>;
-  /** Starts a download again from its saved link, which may have expired since */
   /** Starts a failed or cancelled download again from its saved link, which may have expired since */
   retryDownload: (downloadId: string) => Promise<void>;
-  removeDownload: (downloadId: string) => Promise<void>;
-  clearCompleted: () => Promise<void>;
+  /**
+   * Takes downloads off the list at once, stopping running ones, and deletes their files once Undo's toast has gone.
+   * The function it returns puts them back until then: a stopped one comes back cancelled.
+   */
+  removeDownloads: (downloadIds: string[]) => () => void;
   clearAll: () => Promise<void>;
 }
+
+// Undo's toast stays 8 s; the files outlast it a little
+const UNDO_WINDOW_MS = 10_000;
 
 const THROTTLE_MS = 300;
 const THROTTLE_PCT = 1;
@@ -125,6 +139,14 @@ export const useDownloadStore = create<DownloadState>()(
       const lastProgress = new Map<string, { time: number; pct: number }>();
       const lastNotified = new Map<string, number>();
       // A failed or cancelled try can leave a partial file; another try starts without it
+      // Not a file the same episode, downloaded again meanwhile, writes to now
+      const deletePending = (files: string[]) => {
+        const inUse = new Set(Object.values(get().downloads).map(({ outputFile }) => outputFile));
+        for (const file of files) if (!inUse.has(file)) deleteOutputFile(file);
+        set((state) => ({ pendingDeletes: state.pendingDeletes.filter((file) => !files.includes(file)) }));
+        // The size was measured as the downloads left the list, while their files were still kept for Undo
+        if (files.length) queryClient.invalidateQueries({ queryKey: ['downloads', 'size'] });
+      };
       const discardPartialFile = (download: EpisodeDownload | undefined) => {
         if (download?.outputFile && canRetry(download.status)) deleteOutputFile(download.outputFile);
       };
@@ -182,7 +204,8 @@ export const useDownloadStore = create<DownloadState>()(
           try {
             probed = await probeStream(download.url, download.headers);
           } catch (error) {
-            console.error(`❌ FFprobe failed for ${id}:`, error);
+            // Recorded on the download, which says why; a server whose stream FFmpeg can't save is expected
+            console.warn(`FFprobe failed for ${id}:`, error);
             // Not if it was cancelled or removed meanwhile
             if (get().downloads[id]?.status === 'downloading') {
               update(id, {
@@ -246,6 +269,7 @@ export const useDownloadStore = create<DownloadState>()(
       return {
         isInitialized: false,
         downloads: {},
+        pendingDeletes: [],
 
         initialize: () => {
           initializing ??= (async () => {
@@ -277,6 +301,8 @@ export const useDownloadStore = create<DownloadState>()(
                 }
                 return { downloads, isInitialized: true };
               });
+              // Removed just before the app closed, while Undo could still have brought them back
+              deletePending(get().pendingDeletes);
               return true;
             } catch (error) {
               // Tried again by the next call, such as opening Downloads
@@ -318,31 +344,50 @@ export const useDownloadStore = create<DownloadState>()(
           await start(id);
         },
 
-        removeDownload: async (id) => {
-          const download = get().downloads[id];
-          // Stop FFmpeg first so it isn't still writing the file about to be deleted
-          const sessionId = runOf(id)?.sessionId;
-          if (sessionId && download?.status === 'downloading') {
-            await FFmpegKit.cancel(sessionId).catch((err) =>
-              console.error(`Failed to cancel session ${sessionId}:`, err),
-            );
+        removeDownloads: (ids) => {
+          const removed = ids.flatMap((id) => get().downloads[id] ?? []);
+          for (const { id, status } of removed) {
+            if (!isActive(status)) continue;
+            // FFmpeg would keep writing the file, and a download can't resume anyway
+            const sessionId = runOf(id)?.sessionId;
+            if (sessionId) {
+              FFmpegKit.cancel(sessionId).catch((error) =>
+                console.error(`Failed to cancel session ${sessionId}:`, error),
+              );
+            }
+            endRun(id);
           }
-          endRun(id);
-          if (download?.outputFile) deleteOutputFile(download.outputFile);
-          set((state) => {
-            const { [id]: _, ...rest } = state.downloads;
-            return { downloads: rest };
-          });
-          await syncService();
-        },
-
-        clearCompleted: async () => {
-          const completed = Object.values(get().downloads).filter((d) => d.status === 'completed');
-          for (const download of completed) if (download.outputFile) deleteOutputFile(download.outputFile);
           set((state) => ({
-            downloads: Object.fromEntries(Object.entries(state.downloads).filter(([, d]) => d.status !== 'completed')),
+            downloads: Object.fromEntries(Object.entries(state.downloads).filter(([id]) => !ids.includes(id))),
           }));
-          await syncService();
+          syncService();
+
+          const files = removed.flatMap(({ outputFile }) => outputFile ?? []);
+          set((state) => ({ pendingDeletes: [...state.pendingDeletes, ...files] }));
+          let deleted = false;
+          const timer = setTimeout(() => {
+            deleted = true;
+            deletePending(files);
+          }, UNDO_WINDOW_MS);
+
+          return () => {
+            if (deleted) return;
+            clearTimeout(timer);
+            set((state) => ({
+              pendingDeletes: state.pendingDeletes.filter((file) => !files.includes(file)),
+              downloads: {
+                ...state.downloads,
+                ...Object.fromEntries(
+                  removed
+                    .filter(({ id }) => !state.downloads[id])
+                    .map((download) => [
+                      download.id,
+                      isActive(download.status) ? { ...download, status: 'cancelled' as const } : download,
+                    ]),
+                ),
+              },
+            }));
+          };
         },
 
         clearAll: async () => {
@@ -369,6 +414,7 @@ export const useDownloadStore = create<DownloadState>()(
       name: 'download-storage',
       storage: persistStorage,
       partialize: (state) => ({
+        pendingDeletes: state.pendingDeletes,
         downloads: Object.fromEntries(
           Object.entries(state.downloads).map(([id, download]) => [
             id,
@@ -388,6 +434,12 @@ const entriesKey = (downloads: Record<string, EpisodeDownload>) =>
 export const useDownloadEntries = () => {
   const key = useDownloadStore((state) => entriesKey(state.downloads));
   return useMemo(() => (JSON.parse(key) as [string, DownloadStatus][]).map(([id, status]) => ({ id, status })), [key]);
+};
+
+/** The downloads by show (model.ts's groupDownloads); progress ticks don't change them */
+export const useDownloadGroups = (): DownloadGroup[] => {
+  const key = useDownloadStore((state) => JSON.stringify(groupDownloads(Object.values(state.downloads))));
+  return useMemo(() => JSON.parse(key) as DownloadGroup[], [key]);
 };
 
 export const useHasActiveDownloads = () =>

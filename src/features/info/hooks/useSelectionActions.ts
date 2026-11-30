@@ -21,7 +21,7 @@ const idsOf = (items: EpisodeItem[]) => items.flatMap(({ uniqueId }) => (uniqueI
 export const useSelectionActions = () => {
   const { toast } = useToast();
   const { episodes, context } = useEpisodeList();
-  const { title: showTitle } = useShownTitle();
+  const { title: showTitle, image: showImage } = useShownTitle();
   const selected = useEpisodeSelectionStore((state) => state.selected);
   const { clear, selectAll, requestMore } = useEpisodeSelectionStore.getState();
   const chosen = selected ? episodes.filter((episode) => selected[episodeKey(episode)]) : [];
@@ -49,7 +49,7 @@ export const useSelectionActions = () => {
       const items = chosen;
       clear();
       toast.show({ label: `Downloading ${count(items.length)}`, description: showTitle });
-      downloadEpisodes(items, context, showTitle).then(({ failed }) => {
+      downloadEpisodes(items, context, { name: showTitle, image: showImage }).then(({ failed }) => {
         if (!failed.length) return;
         toast.show({
           variant: 'danger',

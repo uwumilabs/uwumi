@@ -10,8 +10,9 @@ steps:
   - tool: gesture-tap
     args: { x: 0.5, y: 0.414 }
   - await: { visible: { id: downloads-screen } }
-  # The summary shows once the queue has loaded, empty or not (the list is only there with downloads in it)
-  - await: { visible: { text: Storage Used } }
+  # The storage bar shows once the queue has loaded, empty or not (the rows are only there with downloads in it)
+  - await: { hidden: { id: downloads-loading }, timeout: 15000 }
+  - await: { visible: { id: downloads-storage } }
   - await: { idle: true, stableFor: 800 }
   - tap: { id: BackButton }
   - await: { hidden: { id: downloads-screen } }
