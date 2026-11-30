@@ -2,17 +2,22 @@
 # Touches: nothing. The numbers are device data, so no snapshot; each tab is told apart by a fixed stat label
 # ("Watched duration" on Anime and Movies, "Chapters read" on Manga).
 # iOS: More's rows are SwiftUI (outside the runner's tree): raw await-ui-element reads the row, raw gesture-tap hits it.
+# Needs: incognito off (its banner moves More's rows down). The tab bar taps are repeated once if the tab didn't open.
 steps:
   - run: ../_shared/start-ios.yaml
 
-  - echo: More tab. Open Statistics (row frame y 0.767–0.832)
+  - echo: More tab. Open Statistics (row frame y 0.622–0.682)
   - tap: { id: tab-more }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: more-screen } }
+    steps:
+      - tap: { id: tab-more }
   - await: { visible: { id: more-screen } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-statistics }, timeoutMs: 5000 }
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.799 }
+    args: { x: 0.5, y: 0.652 }
   - await: { visible: { id: statistics-screen } }
   - await: { visible: { id: statistics-stat } }
   - await: { idle: true, stableFor: 800 }
@@ -38,6 +43,10 @@ steps:
   - tap: { id: BackButton }
   - await: { hidden: { id: statistics-screen } }
   - await: { visible: { id: more-screen } }
-  - await: { idle: true }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

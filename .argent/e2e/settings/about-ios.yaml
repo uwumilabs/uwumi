@@ -1,14 +1,14 @@
 # Settings → About → back (no snapshot: the update status line changes)
-# Touches: nothing.
+# Touches: nothing. Needs: a dark theme (Settings' Pure black row, shown only in one, sets where the rows below it sit)
 # iOS: the sub-screen rows are SwiftUI, outside the runner's UIView tree: they're checked with raw await-ui-element
 # (accessibility tree) and tapped at their describe frame centre. Screen roots are RN views the runner sees.
 # Idle holds 800 ms after each push/pop: a tap sent while the native stack transition is finishing is dropped.
 steps:
   - run: ../_shared/start-ios.yaml
   - run: ../_shared/open-settings-ios.yaml
-  - echo: About (row frame y 0.616–0.696)
+  - echo: About (row frame y 0.712–0.771)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.656 }
+    args: { x: 0.5, y: 0.7415 }
   - await: { visible: { id: about-screen } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
@@ -24,5 +24,10 @@ steps:
   - tap: { id: BackButton }
   - await: { hidden: { id: settings-screen } }
   - await: { visible: { id: more-screen } }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

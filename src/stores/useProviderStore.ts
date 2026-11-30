@@ -46,10 +46,11 @@ export const useProviders = (): ProviderGroups => {
   return useMemo(() => groupProviders(installedExtensions({ registry, installed })), [registry, installed]);
 };
 
+// The sources that work best (the first-run sheet ticks them); MangaPill reads the most series of the built-in ones
 const DEFAULT_PROVIDERS: Record<MediaType, string> = {
-  [MediaType.ANIME]: 'zoro',
-  [MediaType.MANGA]: 'mangadex',
-  [MediaType.MOVIE]: 'himovies',
+  [MediaType.ANIME]: 'anikoto',
+  [MediaType.MANGA]: 'mangapill',
+  [MediaType.MOVIE]: 'vegamovies',
 };
 
 // A stored choice or a default can name an extension that isn't installed (the defaults predate

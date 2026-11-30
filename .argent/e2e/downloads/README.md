@@ -10,7 +10,9 @@ Downloading an episode from its row's download button on the info page, then the
 
 Android: two passes in a row on 2026-11-30 after the redesign (73 steps, about a minute each); one earlier run failed when MegaPlay Vidstream 1 didn't answer ("This server didn't answer"), a provider failure rather than an app bug. iOS: rewritten for the redesign on 2026-11-30 but **not run** (the simulator held real downloads); it last passed twice on 2026-11-22, before the redesign. Needs an anime provider that lists MegaPlay · Vidstream 1 (AniKoto). The test picks vidstream because megaplay-hd downloads fail early (it puts a PNG in front of each HLS segment; see CLAUDE.md).
 
-`../settings/downloads-<platform>.yaml` opens the Downloads screen from Settings.
+`../settings/downloads-<platform>.yaml` opens the Downloads screen from More (Settings has no Downloads row since the Phase 6 redesign).
+
+iOS after Phase 6 (2026-11-30): More's Downloads row moved (the raw tap is now y 0.591). `download-episode-ios` was run up to its safety check, which stopped it as it should: the simulator holds the user's 5 downloads. So the More › Downloads step is proven again, the rest still isn't.
 
 ## Bugs found
 
@@ -34,7 +36,7 @@ Android: two passes in a row on 2026-11-30 after the redesign (73 steps, about a
 - **The download rows are native** (Compose / SwiftUI, `src/features/downloads/components/DownloadList`). The iOS runner doesn't see SwiftUI, so their testIDs can't be selected there: iOS checks the row with a raw `await-ui-element` on the identifier `download-card`, which sits on the row's texts in every state. A partial download can't be removed through React Native on iOS (the episode actions sheet offers "Delete download" only for a finished one), so iOS empties the queue with Clear all. The rows' ✕, Retry and Delete are only tested on Android.
 - Long-pressing an episode row on the info page now starts selection; the row's own download button (`episode-download`) opens the episode sheet on its server list.
 - Server and quality rows share `episode-action-server` / `episode-action-quality`; pick one by its text (`MegaPlay · Vidstream 1`, `auto`). Server names are display names now, not `megaplay-vidstream-1`.
-- iOS: More's Downloads row is SwiftUI, so it's a raw tap at its describe frame (y 0.572–0.637 with incognito off, measured for the old Download queue row; not re-measured since).
+- iOS: More's Downloads row is SwiftUI, so it's a raw tap at its describe frame (y 0.561–0.621 with incognito off, measured on 2026-11-30 after the Phase 6 redesign).
 
 ## Not tested
 

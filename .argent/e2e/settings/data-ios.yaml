@@ -1,14 +1,14 @@
 # Settings → Data and storage → back (no snapshot: sizes and the last backup time change)
-# Touches: nothing.
+# Touches: nothing. Needs: a dark theme (Settings' Pure black row, shown only in one, sets where the rows below it sit)
 # iOS: the sub-screen rows are SwiftUI, outside the runner's UIView tree: they're checked with raw await-ui-element
 # (accessibility tree) and tapped at their describe frame centre. Screen roots are RN views the runner sees.
 # Idle holds 800 ms after each push/pop: a tap sent while the native stack transition is finishing is dropped.
 steps:
   - run: ../_shared/start-ios.yaml
   - run: ../_shared/open-settings-ios.yaml
-  - echo: Data and storage (row frame y 0.535–0.615)
+  - echo: Data and storage (row frame y 0.652–0.711)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.575 }
+    args: { x: 0.5, y: 0.6815 }
   - await: { visible: { id: data-screen } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
@@ -24,5 +24,10 @@ steps:
   - tap: { id: BackButton }
   - await: { hidden: { id: settings-screen } }
   - await: { visible: { id: more-screen } }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

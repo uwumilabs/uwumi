@@ -1,27 +1,42 @@
-# Settings → Downloads (the queue loads; no snapshot, it is user data) → back
-# Touches: nothing.
-# iOS: the sub-screen rows are SwiftUI, outside the runner's UIView tree: they're checked with raw await-ui-element
-# (accessibility tree) and tapped at their describe frame centre. Screen roots are RN views the runner sees.
+# More → Downloads (the queue loads and its storage bar shows; no snapshot, it is user data) → back to More.
+# Downloads left Settings in the Phase 6 redesign: More's Downloads row is its only way in
+# Touches: nothing. Needs: incognito off (its banner moves More's rows down)
+# iOS: More's rows are SwiftUI, outside the runner's UIView tree: the row is checked with a raw await-ui-element
+# (accessibility tree) and tapped at its describe frame centre. Screen roots are RN views the runner sees.
 # Idle holds 800 ms after each push/pop: a tap sent while the native stack transition is finishing is dropped.
 steps:
   - run: ../_shared/start-ios.yaml
-  - run: ../_shared/open-settings-ios.yaml
-  - echo: Downloads (row frame y 0.374–0.454)
+
+  - echo: More tab
+  - tap: { id: tab-more }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: more-screen } }
+    steps:
+      - tap: { id: tab-more }
+  - await: { visible: { id: more-screen } }
+  - await: { idle: true, stableFor: 800 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: more-row-downloads }, timeoutMs: 5000 }
+
+  - echo: Downloads (row frame y 0.561–0.621)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.414 }
+    args: { x: 0.5, y: 0.591 }
   - await: { visible: { id: downloads-screen } }
   # The storage bar shows once the queue has loaded, empty or not (the rows are only there with downloads in it)
   - await: { hidden: { id: downloads-loading }, timeout: 15000 }
   - await: { visible: { id: downloads-storage } }
   - await: { idle: true, stableFor: 800 }
+
+  - echo: Native back to More, then Anime
   - tap: { id: BackButton }
   - await: { hidden: { id: downloads-screen } }
-  - await: { visible: { id: settings-screen } }
-  - await: { idle: true, stableFor: 800 }
-
-  - echo: Back to More, then Anime
-  - tap: { id: BackButton }
-  - await: { hidden: { id: settings-screen } }
   - await: { visible: { id: more-screen } }
+  - await: { idle: true, stableFor: 800 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: more-row-downloads }, timeoutMs: 5000 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

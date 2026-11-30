@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import {
+  Badge,
   CircularProgressIndicator,
   Column,
   Host,
@@ -15,6 +16,7 @@ import {
   clickable,
   fillMaxWidth,
   padding,
+  selectable,
   size,
   toggleable,
   weight,
@@ -42,6 +44,7 @@ const Item = ({
   title,
   description,
   icon,
+  badge,
   trailing,
   trailingLoading,
   trailingTone,
@@ -50,19 +53,23 @@ const Item = ({
   action,
   info,
   toggle,
+  selected,
   testID,
 }: ListItemProps) => {
   const theme = useCurrentTheme();
   const flat = React.useContext(FlatListContext);
   const pressable = !!onPress && !disabled;
   // Aniyomi's flat rows go without one
-  const chevron = !!onPress && !action && !toggle && !flat;
-  const hasTrailing = !!trailingLoading || !!trailing || chevron || !!toggle;
+  const pick = selected !== undefined;
+  const chevron = !!onPress && !action && !toggle && !flat && !pick;
+  const hasTrailing = !!trailingLoading || !!trailing || !!badge || chevron || !!toggle || !!selected;
   const press = toggle
     ? [toggleable(toggle.value, () => toggle.onValueChange(!toggle.value), { role: 'switch', enabled: !disabled })]
-    : pressable
-      ? [clickable(onPress)]
-      : [];
+    : pressable && pick
+      ? [selectable(!!selected, onPress, 'radioButton')]
+      : pressable
+        ? [clickable(onPress)]
+        : [];
 
   const item = (
     <ComposeListItem
@@ -89,6 +96,21 @@ const Item = ({
         <ComposeListItem.TrailingContent>
           {toggle ? (
             <Switch value={toggle.value} enabled={!disabled} colors={switchColors(theme)} />
+          ) : selected && !trailingLoading ? (
+            <HostedIcon name="checkmark" size={20} color={theme.accent} />
+          ) : badge ? (
+            // Material's own count badge, in the error colours it uses by default
+            <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+              <Badge containerColor={theme.danger} contentColor={theme.dangerForeground}>
+                <Text>{badge}</Text>
+              </Badge>
+              <Trailing
+                text={trailing}
+                trailingLoading={trailingLoading}
+                trailingTone={trailingTone}
+                chevron={chevron}
+              />
+            </Row>
           ) : (
             <Trailing text={trailing} trailingLoading={trailingLoading} trailingTone={trailingTone} chevron={chevron} />
           )}

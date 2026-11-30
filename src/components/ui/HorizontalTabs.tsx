@@ -1,7 +1,8 @@
 import React, { Activity, useState } from 'react';
-import { Tabs } from './heroui';
+import { cn, Tabs } from './heroui';
 import { Text, View } from 'react-native';
 import FocusableTrigger from './FocusableTrigger';
+import { isTV } from '@/utils/tv';
 
 export interface TabItem {
   key: string;
@@ -25,9 +26,13 @@ interface TabRowProps {
   look?: 'underline' | 'pill';
   /** `start`: the tabs at their own width from the left (the info page's Episodes and About), not filling the row */
   align?: 'fill' | 'start';
+  /** `pill` only: the track's fill, for a row on a surface the default track would vanish into (the reader's bar) */
+  trackClassName?: string;
   testID?: string;
 }
 
+// The indicator box's radius (its class below must spell it out for uniwind), which the TV ring follows
+const PILL_RADIUS = 7;
 const PILL = {
   list: 'rounded-[9px] bg-surface p-0.5',
   indicator: 'rounded-[7px] bg-foreground/20',
@@ -44,6 +49,7 @@ export const TabRow = ({
   focusFirst = false,
   look = 'underline',
   align = 'fill',
+  trackClassName,
   testID,
 }: TabRowProps) => {
   const pill = look === 'pill';
@@ -54,6 +60,7 @@ export const TabRow = ({
       testID={testID ? `${testID}-option` : 'horizontal-tab'}
       value={tab.key}
       isFirst={focusFirst && index === 0}
+      focusRadius={pill ? PILL_RADIUS : 10}
       className={
         pill ? PILL.trigger : atStart ? 'flex-row items-center gap-1.5 py-3' : scrollable ? 'px-4 py-2' : 'flex-1 py-2'
       }>
@@ -81,8 +88,9 @@ export const TabRow = ({
       value={value}
       onValueChange={onChange}
       variant={pill ? 'primary' : 'secondary'}
-      className="w-full">
-      <Tabs.List className={pill ? PILL.list : atStart ? 'justify-start gap-6 px-4' : undefined}>
+      // TV: room for the focus ring, which an edge-to-edge row would clip (heroui's list ignores padding)
+      className={cn('w-full', isTV && !pill && 'pt-1.5', isTV && !pill && !atStart && 'px-4')}>
+      <Tabs.List className={pill ? cn(PILL.list, trackClassName) : atStart ? 'justify-start gap-6 px-4' : undefined}>
         {scrollable ? <Tabs.ScrollView scrollAlign="center">{tabsRow}</Tabs.ScrollView> : tabsRow}
       </Tabs.List>
     </Tabs>

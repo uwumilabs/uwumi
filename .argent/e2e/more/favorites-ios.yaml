@@ -3,17 +3,22 @@
 # The tabs don't expose which one is selected and their lists share one id, so a tab switch is shown by the list
 # rendering after each tap, not by which tab is active.
 # iOS: More's rows are SwiftUI (outside the runner's tree): raw await-ui-element reads the row, raw gesture-tap hits it.
+# Needs: incognito off (its banner moves More's rows down). The tab bar taps are repeated once if the tab didn't open.
 steps:
   - run: ../_shared/start-ios.yaml
 
-  - echo: More tab. Open Favorites (row frame y 0.637–0.702)
+  - echo: More tab. Open Favorites (row frame y 0.500–0.560)
   - tap: { id: tab-more }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: more-screen } }
+    steps:
+      - tap: { id: tab-more }
   - await: { visible: { id: more-screen } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-favorites }, timeoutMs: 5000 }
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.669 }
+    args: { x: 0.5, y: 0.530 }
   - await: { visible: { id: favorites-screen } }
   - await: { visible: { id: favorites-list } }
   - await: { idle: true, stableFor: 800 }
@@ -34,6 +39,10 @@ steps:
   - tap: { id: BackButton }
   - await: { hidden: { id: favorites-screen } }
   - await: { visible: { id: more-screen } }
-  - await: { idle: true }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

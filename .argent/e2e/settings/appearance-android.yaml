@@ -1,5 +1,6 @@
-# More → Settings → Appearance → back to Settings
-# Touches: nothing (opens the screen only)
+# More → Settings → Theme (the Appearance screen): the System / Light / Dark pill, the accent cards, pure black and
+# title language are there (snapshot) → back to Settings
+# Needs: a dark theme (the pure black switch only shows in one). Touches: nothing (opens the screen only)
 steps:
   - run: ../_shared/start-android.yaml
   - tap: { id: tab-more }
@@ -10,11 +11,17 @@ steps:
   - await: { visible: { id: settings-row-appearance } }
   - await: { idle: true }
 
-  - echo: Settings → Appearance
+  - echo: Settings → Theme, which opens Appearance
   - tap: { id: settings-row-appearance }
   - await: { visible: { id: appearance-screen } }
-  - await: { visible: { id: appearance-theme-dark } }
+  - await: { visible: { id: appearance-theme-mode } }
   - await: { idle: true }
+  - assert: { visible: { id: appearance-theme-mode-option, text: System } }
+  - assert: { visible: { id: appearance-theme-mode-option, text: Light } }
+  - assert: { visible: { id: appearance-theme-mode-option, text: Dark } }
+  - assert: { visible: { id: appearance-accent } }
+  - assert: { visible: { id: appearance-pure-black } }
+  - assert: { visible: { id: appearance-title-language } }
   - snapshot: appearance-screen
   - tool: button
     args:

@@ -1,7 +1,11 @@
-# More → Settings → Extensions: Anime tab → Movies tab → Anime; "Installed only" switch on (Install buttons go) → off
-# (they come back) → back to Settings
-# Needs: the registry loads (network) and at least one anime extension isn't installed (AnimeKai here)
-# Touches: network (extension registry). The switch is screen state; it ends off. Nothing installed or removed.
+# More → Settings → Extensions: the type pill's Anime tab (an INSTALLED section) → Manga (the built-in sources, a
+# pick-one list with the default ticked) → Movies (INSTALLED and AVAILABLE) → an available extension's sheet offers Install
+# (Back closes it) → Anime → an installed extension's sheet → Uninstall asks first → Cancel → its sheet still offers
+# Uninstall → back to Settings. Each tab is also checked with a cropped snapshot of the pill (the selected segment)
+# Needs: the registry loaded once (it's cached), at least one installed anime extension and one movie extension that
+# isn't installed (NetflixMirror, PrimeMirror and DisneyMirror here)
+# Touches: nothing. Never taps Install, an Install action, Use by default or a Manga row (a tap there makes that source
+# the default), and the Uninstall confirm is cancelled
 steps:
   - run: ../_shared/start-android.yaml
   - tap: { id: tab-more }
@@ -12,35 +16,75 @@ steps:
   - await: { visible: { id: settings-row-extensions } }
   - await: { idle: true }
 
-  - echo: Settings → Extensions
+  - echo: Settings → Extensions, on its Anime tab
   - tap: { id: settings-row-extensions }
   - await: { visible: { id: extensions-screen } }
   - await: { visible: { id: extensions-list }, timeout: 20000 }
-  - await: { visible: { id: extension-row-install } }
+  - await: { visible: { id: extensions-type-option, text: Anime } }
+  - await: { visible: { text: { matches: '^(Installed|INSTALLED)$' } } }
   - await: { idle: true }
-  # Type chips read "ANIME" / "MOVIES"; case-sensitive regexes so the "Anime" / "Movies" tab labels don't match
-  - assert: { visible: { text: { matches: '^ANIME$' } } }
-  - assert: { hidden: { text: { matches: '^MOVIES$' } } }
+  - snapshot: { name: type-anime, cropOn: { id: extensions-type } }
 
-  - echo: Movies tab
-  - tap: { id: horizontal-tab, text: Movies }
-  - await: { visible: { text: { matches: '^MOVIES$' } } }
-  - await: { hidden: { text: { matches: '^ANIME$' } } }
+  - echo: Manga tab. The built-in sources, a pick-one list (the default ticked); no INSTALLED section
+  - tap: { id: extensions-type-option, text: Manga }
+  - await: { visible: { text: { matches: '^(Built in|BUILT IN)$' } } }
+  - await: { hidden: { text: { matches: '^(Installed|INSTALLED)$' } } }
+  - assert: { visible: { id: extension-row } }
   - await: { idle: true }
-  - echo: Anime tab
-  - tap: { id: horizontal-tab, text: Anime }
-  - await: { visible: { text: { matches: '^ANIME$' } } }
-  - await: { hidden: { text: { matches: '^MOVIES$' } } }
+  - snapshot: { name: type-manga, cropOn: { id: extensions-type } }
+
+  - echo: Movies tab. INSTALLED and AVAILABLE, the available rows with an Install action
+  - tap: { id: extensions-type-option, text: Movies }
+  - await: { visible: { text: { matches: '^(Available|AVAILABLE)$' } } }
+  - await: { hidden: { text: { matches: '^(Built in|BUILT IN)$' } } }
+  - assert: { visible: { text: { matches: '^(Installed|INSTALLED)$' } } }
+  - assert: { visible: { id: extension-row-action } }
+  - await: { idle: true }
+  - snapshot: { name: type-movies, cropOn: { id: extensions-type } }
+
+  - echo: The first available extension's sheet offers Install, not Uninstall. Back closes it without installing
+  - tap: { id: extension-row, next: { text: { matches: '^(Available|AVAILABLE)$' } } }
+  - await: { visible: { id: extension-detail-sheet } }
+  - await: { visible: { id: extension-detail-install } }
+  - assert: { hidden: { id: extension-detail-uninstall } }
+  - await: { idle: true }
+  - tool: button
+    args:
+      button: back
+  - await: { hidden: { id: extension-detail-sheet } }
+  - assert: { visible: { id: extensions-screen } }
   - await: { idle: true }
 
-  - echo: Installed only on. Only installed extensions stay, so no Install buttons
-  - tap: { id: extensions-installed-only-switch }
-  - await: { hidden: { id: extension-row-install } }
-  - assert: { visible: { id: extension-row-uninstall } }
+  - echo: Anime tab. The first installed extension's sheet offers Uninstall, not Install
+  - tap: { id: extensions-type-option, text: Anime }
+  - await: { visible: { text: { matches: '^(Installed|INSTALLED)$' } } }
   - await: { idle: true }
-  - echo: Installed only off
-  - tap: { id: extensions-installed-only-switch }
-  - await: { visible: { id: extension-row-install } }
+  - snapshot: { name: type-anime, cropOn: { id: extensions-type } }
+  - tap: { id: extension-row, next: { text: { matches: '^(Installed|INSTALLED)$' } } }
+  - await: { visible: { id: extension-detail-sheet } }
+  - await: { visible: { id: extension-detail-uninstall } }
+  - assert: { hidden: { id: extension-detail-install } }
+  - await: { idle: true }
+
+  - echo: Uninstall closes the sheet and asks first. Cancel keeps the extension
+  - tap: { id: extension-detail-uninstall }
+  - await: { visible: { id: extension-uninstall-dialog } }
+  - await: { visible: { id: extension-uninstall-dialog-cancel } }
+  - assert: { visible: { id: extension-uninstall-dialog-confirm } }
+  - await: { idle: true }
+  - tap: { id: extension-uninstall-dialog-cancel }
+  - await: { hidden: { id: extension-uninstall-dialog } }
+  - await: { idle: true }
+
+  - echo: The same row's sheet still offers Uninstall, so it's still installed. Back closes it
+  - tap: { id: extension-row, next: { text: { matches: '^(Installed|INSTALLED)$' } } }
+  - await: { visible: { id: extension-detail-sheet } }
+  - await: { visible: { id: extension-detail-uninstall } }
+  - await: { idle: true }
+  - tool: button
+    args:
+      button: back
+  - await: { hidden: { id: extension-detail-sheet } }
   - await: { idle: true }
 
   - tool: button

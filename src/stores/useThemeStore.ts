@@ -11,47 +11,96 @@ export const themeBase = (name: string) => name.replace(/-(light|dark)$/i, '');
 
 export const isDarkTheme = (name: string) => name.endsWith('-dark');
 
+/** Light or dark: `system` follows the device's own setting, as it changes */
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+export const THEME_MODES: { label: string; value: ThemeMode }[] = [
+  { label: 'System', value: 'system' },
+  { label: 'Light', value: 'light' },
+  { label: 'Dark', value: 'dark' },
+];
+
 interface ThemeState {
+  /** The theme in use: the picked family in the mode's light or dark */
   themeName: ThemeName;
+  mode: ThemeMode;
+  /** A family (from its light or dark theme), kept in the current mode */
   setTheme: (theme: ThemeName) => void;
-  /** The same family's other mode, or the first theme in that mode */
-  toggleTheme: () => void;
+  setMode: (mode: ThemeMode) => void;
 }
+
+/** The family's theme for light or dark, or the first theme that is */
+const themeIn = (family: string, dark: boolean): ThemeName => {
+  const preferred = `${family}-${dark ? 'dark' : 'light'}` as ThemeName;
+  if (themeNames.includes(preferred)) return preferred;
+  return themeNames.find((name) => isDarkTheme(name) === dark) ?? themeNames[0];
+};
+
+/** The device's light or dark; only true while the app isn't overriding it (`applyTheme` in System) */
+const deviceIsDark = () => Appearance.getColorScheme() !== 'light';
 
 /**
  * Applies a theme to the styles and to the platform: native menus, dialogs, the keyboard and the tab bar follow
- * the app's light or dark rather than the system's.
+ * the app's light or dark rather than the system's, except in System, where both follow the device.
  */
-export const applyTheme = (theme: ThemeName) => {
+export const applyTheme = (theme: ThemeName, mode: ThemeMode) => {
   Uniwind.setTheme(theme);
-  Appearance.setColorScheme(isDarkTheme(theme) ? 'dark' : 'light');
+  Appearance.setColorScheme(mode === 'system' ? 'unspecified' : isDarkTheme(theme) ? 'dark' : 'light');
 };
 
-const getInitialTheme = (): ThemeName => {
+const savedTheme = (): ThemeName | undefined => {
   const saved = storage.getString('theme');
-  if (saved && themeNames.includes(saved as ThemeName)) return saved as ThemeName;
-  return themeNames.find(isDarkTheme) ?? themeNames[0];
+  return saved && themeNames.includes(saved as ThemeName) ? (saved as ThemeName) : undefined;
 };
+
+// Saved before System existed, the theme's own light or dark is the mode
+const getInitialMode = (): ThemeMode => {
+  const saved = storage.getString('themeMode');
+  if (saved === 'system' || saved === 'light' || saved === 'dark') return saved;
+  const theme = savedTheme();
+  return theme ? (isDarkTheme(theme) ? 'dark' : 'light') : 'dark';
+};
+
+const resolve = (family: string, mode: ThemeMode) =>
+  themeIn(family, mode === 'system' ? deviceIsDark() : mode === 'dark');
 
 export const useThemeStore = create<ThemeState>((set, get) => {
-  const setTheme = (theme: ThemeName) => {
-    if (!themeNames.includes(theme)) return;
-    applyTheme(theme);
+  const apply = (family: string, mode: ThemeMode) => {
+    // Lifted first in System, so the device's own light or dark can be read
+    if (mode === 'system') Appearance.setColorScheme('unspecified');
+    const theme = resolve(family, mode);
+    applyTheme(theme, mode);
     storage.set('theme', theme);
-    set({ themeName: theme });
+    storage.set('themeMode', mode);
+    set({ themeName: theme, mode });
   };
+  const mode = getInitialMode();
   return {
-    themeName: getInitialTheme(),
-    setTheme,
-    toggleTheme: () => {
-      const current = get().themeName;
-      const toDark = !isDarkTheme(current);
-      const preferred = `${themeBase(current)}-${toDark ? 'dark' : 'light'}` as ThemeName;
-      const next = themeNames.includes(preferred) ? preferred : themeNames.find((t) => isDarkTheme(t) === toDark);
-      if (next) setTheme(next);
+    themeName: resolve(themeBase(savedTheme() ?? themeNames.find(isDarkTheme) ?? themeNames[0]), mode),
+    mode,
+    setTheme: (theme) => {
+      if (themeNames.includes(theme)) apply(themeBase(theme), get().mode);
     },
+    setMode: (next) => apply(themeBase(get().themeName), next),
   };
 });
+
+let followingDevice = false;
+
+/** In System, the theme turns light or dark with the device; safe to call again (Fast Refresh) */
+export const followDeviceTheme = () => {
+  if (followingDevice) return;
+  followingDevice = true;
+  Appearance.addChangeListener(({ colorScheme }) => {
+    const { mode, themeName } = useThemeStore.getState();
+    if (mode !== 'system') return;
+    const theme = themeIn(themeBase(themeName), colorScheme !== 'light');
+    if (theme === themeName) return;
+    Uniwind.setTheme(theme);
+    storage.set('theme', theme);
+    useThemeStore.setState({ themeName: theme });
+  });
+};
 
 interface PureBlackState {
   pureBlackBackground: boolean;

@@ -30,6 +30,16 @@ export const tvFocusRingStyle = ({
     transitionTimingFunction: 'ease-out',
   }) as unknown as ViewStyle;
 
+// For icon buttons in the native header, which clips anything outside a button: a soft fill in place of the ring,
+// as the toolbar's own back button shows. `color` is a #rrggbb theme colour
+export const tvFocusFillStyle = (color: string): ViewStyle =>
+  ({
+    backgroundColor: { default: 'transparent', ':focus': `${color}24` },
+    transitionProperty: ['backgroundColor'],
+    transitionDuration: 180,
+    transitionTimingFunction: 'ease-out',
+  }) as unknown as ViewStyle;
+
 // TV: moving focus scrolls natively and animated, lining the focused item's `scrollSnapAlign` marker up at
 // `padding` from the edge (otherwise Android jumps, and only far enough to get the item on screen)
 export const tvFocusScrollProps = (padding: number) =>

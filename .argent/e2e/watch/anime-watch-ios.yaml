@@ -24,15 +24,15 @@ steps:
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '0' }, timeoutMs: 5000 }
-  # Incognito switch: frame (0.803, 0.351, 0.157, 0.032) with incognito off
+  # Incognito switch: frame (0.769, 0.291, 0.152, 0.032) with incognito off (More since Phase 6: logo, then the switches)
   - tool: gesture-tap
-    args: { x: 0.8815, y: 0.367 }
+    args: { x: 0.845, y: 0.307 }
   - await: { idle: true, stableFor: 500 }
   # The banner is React Native, so the runner sees it: no banner means the tap was dropped
   - when: { hidden: { text: { matches: '^Incognito mode$' } } }
     steps:
       - tool: gesture-tap
-        args: { x: 0.8815, y: 0.367 }
+        args: { x: 0.845, y: 0.307 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '1' }, timeoutMs: 5000 }
   - await: { visible: { text: { matches: '^Incognito mode$' } } }
@@ -154,7 +154,7 @@ steps:
   - await: { visible: { id: anime-screen } }
   - await: { idle: true, stableFor: 800 }
 
-  - echo: More tab. Incognito off (switch at y 0.395 with the banner up, after More was left and shown again)
+  - echo: More tab. Incognito off (switch at y 0.335 with the banner up, or 0.405 when More keeps the gap under it)
   - tap: { id: tab-more }
   - await: { idle: true, stableFor: 500 }
   - when: { hidden: { id: more-screen } }
@@ -164,14 +164,21 @@ steps:
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '1' }, timeoutMs: 5000 }
-  # Incognito switch: frame (0.803, 0.379, 0.152, 0.032) with the banner up
+  # With the banner up the switch is at y 0.335, or at y 0.405 when More keeps a status-bar-tall gap under the banner
+  # (more/README, bugs). In the first layout 0.405 is the Downloaded only switch, in the second 0.335 is empty space
+  # above the card: so 0.335, again if the banner is still up (a dropped tap), then 0.405 if it's still up
   - tool: gesture-tap
-    args: { x: 0.8815, y: 0.395 }
+    args: { x: 0.845, y: 0.335 }
   - await: { idle: true, stableFor: 500 }
   - when: { visible: { text: { matches: '^Incognito mode$' } } }
     steps:
       - tool: gesture-tap
-        args: { x: 0.8815, y: 0.395 }
+        args: { x: 0.845, y: 0.335 }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { text: { matches: '^Incognito mode$' } } }
+    steps:
+      - tool: gesture-tap
+        args: { x: 0.845, y: 0.405 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '0' }, timeoutMs: 5000 }
   - await: { hidden: { text: { matches: '^Incognito mode$' } } }

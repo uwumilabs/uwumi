@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { create } from 'zustand';
 import { storage } from '@/lib/MMKV';
 import { File as FsFile } from 'expo-file-system';
@@ -246,6 +247,18 @@ export const updateAvailable = (extension: ExtensionManifest, installed: Extensi
   const version = installed[extension.id];
   return !!version && version !== extension.version && isCompatibleEntry(extension);
 };
+
+/** Installed sources and how many have an update, for the Settings row and More's badge */
+export const useExtensionCounts = () =>
+  useExtensionStore(
+    useShallow(({ registry, installed }) => {
+      const sources = installedExtensions({ registry, installed });
+      return {
+        installed: sources.length,
+        updates: sources.filter((source) => updateAvailable(source, installed)).length,
+      };
+    }),
+  );
 
 const installExtractor = async (name: string, force = false) => {
   const extractor = findExtractor(useExtensionStore.getState().registry, name);

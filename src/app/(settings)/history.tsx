@@ -221,6 +221,7 @@ const History = () => {
           headerRight: () => (
             <RippleButton
               testID="history-clear"
+              tvFocus="fill"
               onPress={() => setConfirmOpen(true)}
               accessibilityLabel="Clear history">
               <IoniconsIcon name="trash-bin-outline" size={22} color={theme.foreground} />

@@ -1,20 +1,28 @@
-# Settings → Appearance (snapshot) → back
-# Touches: nothing.
-# iOS: the sub-screen rows are SwiftUI, outside the runner's UIView tree: they're checked with raw await-ui-element
-# (accessibility tree) and tapped at their describe frame centre. Screen roots are RN views the runner sees.
+# Settings → Theme (the Appearance screen): the System / Light / Dark pill, the accent cards, pure black and title
+# language are there (snapshot) → back
+# Touches: nothing. Needs: a dark theme (the pure black row only shows in one), the user's theme picked when the
+# baseline was taken (Dark, Default accent, pure black on)
+# iOS: the pill and the accent cards are RN, so the runner sees them; the pure black and title language rows are
+# SwiftUI (NativeList), outside the runner's UIView tree: they're checked with raw await-ui-element (accessibility tree).
+# Settings' Theme row is SwiftUI too, tapped at its describe frame centre. Screen roots are RN views the runner sees.
 # Idle holds 800 ms after each push/pop: a tap sent while the native stack transition is finishing is dropped.
 steps:
   - run: ../_shared/start-ios.yaml
   - run: ../_shared/open-settings-ios.yaml
-  - echo: Appearance (row frame y 0.133–0.213)
+  - echo: Theme, which opens Appearance (row frame y 0.220–0.279)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.173 }
+    args: { x: 0.5, y: 0.2495 }
   - await: { visible: { id: appearance-screen } }
-  - await: { visible: { id: appearance-theme-dark } }
+  - await: { visible: { id: appearance-theme-mode } }
   - await: { idle: true, stableFor: 800 }
-  - assert: { visible: { id: appearance-theme-light } }
+  - assert: { visible: { id: appearance-theme-mode-option, text: System } }
+  - assert: { visible: { id: appearance-theme-mode-option, text: Light } }
+  - assert: { visible: { id: appearance-theme-mode-option, text: Dark } }
   - assert: { visible: { id: appearance-accent } }
-  - assert: { visible: { id: appearance-pure-black } }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: appearance-pure-black }, timeoutMs: 5000 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: appearance-title-language }, timeoutMs: 5000 }
   - snapshot: appearance-screen
   - await: { idle: true, stableFor: 800 }
   - tap: { id: BackButton }
@@ -26,5 +34,10 @@ steps:
   - tap: { id: BackButton }
   - await: { hidden: { id: settings-screen } }
   - await: { visible: { id: more-screen } }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

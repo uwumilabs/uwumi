@@ -14,6 +14,7 @@ import {
   VStack,
 } from '@expo/ui/swift-ui';
 import {
+  background,
   buttonStyle,
   contentShape,
   fixedSize,
@@ -24,6 +25,8 @@ import {
   padding,
   shapes,
   tint,
+  accessibilityAddTraits,
+  accessibilityHidden,
   accessibilityIdentifier,
   accessibilityLabel,
   menuIndicator,
@@ -39,6 +42,10 @@ import { HostedIconButton } from '@/components/native/card/HostedIconButton';
 import { NativeCard } from '@/components/native/card/NativeCard';
 import { createTrailing, FlatListContext, type ListItemProps, type ListProps } from './shared';
 
+// UIKit's systemRed, which the system's own badges use
+const IOS_RED = '#ff3b30';
+const IOS_RED_DARK = '#ff453a';
+
 const Trailing = createTrailing({
   spinner: (color) => <ProgressView modifiers={[controlSize('small'), tint(color)]} />,
   text: (text, color) => <Text modifiers={[font({ size: 14 }), foregroundStyle(color)]}>{text}</Text>,
@@ -49,6 +56,7 @@ const Item = ({
   title,
   description,
   icon,
+  badge,
   trailing,
   trailingLoading,
   trailingTone,
@@ -58,13 +66,19 @@ const Item = ({
   info,
   toggle,
   choice,
+  selected,
   testID,
 }: ListItemProps) => {
   const theme = useCurrentTheme();
   const flat = React.useContext(FlatListContext);
   const pressable = !!onPress && !disabled && !toggle && !choice;
   const chosen = choice ? choice.options.findIndex((option) => option.value === choice.value) : -1;
-  const id = (suffix = '') => (testID ? [accessibilityIdentifier(testID + suffix)] : []);
+  const pick = selected !== undefined;
+  const opens = !!onPress && !action && !flat && !pick;
+  const id = (suffix = '') => [
+    ...(testID ? [accessibilityIdentifier(testID + suffix)] : []),
+    ...(selected && !suffix ? [accessibilityAddTraits(['isSelected'])] : []),
+  ];
 
   const content = (
     <HStack
@@ -97,12 +111,30 @@ const Item = ({
           modifiers={[...toggleModifiers(theme, toggle.value), accessibilityLabel(title)]}
         />
       ) : (
-        <Trailing
-          text={trailing}
-          trailingLoading={trailingLoading}
-          trailingTone={trailingTone}
-          chevron={!!onPress && !action && !flat}
-        />
+        <HStack spacing={8}>
+          {badge ? (
+            // SwiftUI's own `badge` draws only in List rows and tab bars, so this is iOS Settings' badge: system red,
+            // white, a circle that widens into a capsule
+            <Text
+              modifiers={[
+                font({ size: 16 }),
+                foregroundStyle('#ffffff'),
+                padding({ horizontal: 7 }),
+                frame({ minWidth: 24, minHeight: 24 }),
+                background(theme.isDark ? IOS_RED_DARK : IOS_RED, shapes.capsule()),
+              ]}>
+              {badge}
+            </Text>
+          ) : null}
+          <Trailing text={trailing} trailingLoading={trailingLoading} trailingTone={trailingTone} chevron={opens} />
+          {selected && !trailingLoading ? (
+            <Image systemName="checkmark" size={15} color={theme.accent} modifiers={[accessibilityHidden(true)]} />
+          ) : null}
+          {/* iOS Settings shows a row's value and, when it opens a screen, the chevron after it ("Default ›") */}
+          {trailing && !trailingLoading && opens ? (
+            <Image systemName="chevron.right" size={14} color={theme.muted} />
+          ) : null}
+        </HStack>
       )}
     </HStack>
   );

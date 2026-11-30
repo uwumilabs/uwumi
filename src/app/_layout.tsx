@@ -23,6 +23,7 @@ import { KeyboardAvoidingView, KeyboardProvider } from 'react-native-keyboard-co
 import { OtaUpdateToast } from '@/features/updates/components/OtaUpdateToast';
 import { CaptionErrorToasts } from '@/features/watch/components/CaptionErrorToasts';
 import { UpdateDialog } from '@/features/updates/components/UpdateDialog';
+import { FirstRunSheet } from '@/features/extensions/components/FirstRunSheet';
 import { AppVideoProvider, VIDEO_PORTAL_HOST } from '@/features/watch/components/AppVideoProvider';
 import { VideoPortalHost } from 'react-native-video-toolkit';
 import RNOrientationDirector, { Orientation } from 'react-native-orientation-director';
@@ -187,6 +188,7 @@ const AppContent = () => {
       <OtaUpdateToast />
       <CaptionErrorToasts />
       <UpdateDialog />
+      <FirstRunSheet />
     </HeroUINativeProvider>
   );
 };

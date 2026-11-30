@@ -6,16 +6,16 @@ import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import type { SwitchProps } from './Switch';
 
 /**
- * heroui's switch colours for a Compose switch: an accent track and accent-foreground thumb when on, the default
- * track and a white thumb when off, and no border. Also used by the native list's toggle rows.
+ * Material 3's switch in the app's colours: an accent track and accent-foreground thumb when on; off, a dark outlined
+ * track with a grey thumb, which reads as off (a filled track read as on). Also used by the native list's toggle rows.
  */
 export const switchColors = (theme: ReturnType<typeof useCurrentTheme>) => ({
   checkedTrackColor: theme.accent,
   checkedThumbColor: theme.accentForeground,
   checkedBorderColor: theme.accent,
-  uncheckedTrackColor: theme.default,
-  uncheckedThumbColor: '#ffffff',
-  uncheckedBorderColor: theme.default,
+  uncheckedTrackColor: theme.fieldBackground,
+  uncheckedThumbColor: theme.subtle,
+  uncheckedBorderColor: theme.border,
 });
 
 export const Switch: React.FC<SwitchProps> = ({ value, onValueChange, disabled, testID }) => {

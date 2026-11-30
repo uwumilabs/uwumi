@@ -16,6 +16,7 @@ export { Input } from 'heroui-native/input';
 export { ScrollShadow } from 'heroui-native/scroll-shadow';
 export { SearchField } from 'heroui-native/search-field';
 export { SkeletonGroup } from 'heroui-native/skeleton-group';
+export { Slider } from 'heroui-native/slider';
 export { Tabs } from 'heroui-native/tabs';
 export { Toast, useToast, type ToastComponentProps } from 'heroui-native/toast';
 export { cn } from 'heroui-native/utils';

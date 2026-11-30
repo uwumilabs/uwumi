@@ -1,0 +1,3 @@
+# extensions
+
+Where episodes and films come from: `components/ExtensionsScreen.tsx` (Settings › Extensions, route `app/(settings)/extensions.tsx`; its Manga tab lists the built-in manga sources, which aren't extensions), an extension's `ExtensionDetailSheet.tsx` (details, default, update, uninstall with a confirm) and `FirstRunSheet.tsx`, the "Pick your extensions" sheet shown once when none are installed. `extensions.ts` holds what counts as recommended and the rows' wording. The extensions themselves are `stores/useExtensionStore.ts`; the picked provider per media type is `stores/useProviderStore.ts`.

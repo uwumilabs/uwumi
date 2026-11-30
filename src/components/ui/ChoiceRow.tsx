@@ -34,7 +34,7 @@ export const ChoiceRowHost = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export interface ChoiceRowProps<T> extends Choice<T>, Pick<ListItemProps, 'testID' | 'disabled' | 'info'> {
+export interface ChoiceRowProps<T> extends Choice<T>, Pick<ListItemProps, 'testID' | 'disabled' | 'info' | 'icon'> {
   /** In place of the picked option's label */
   description?: string;
 }

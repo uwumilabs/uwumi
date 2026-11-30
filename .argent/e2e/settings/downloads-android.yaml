@@ -1,23 +1,22 @@
-# More → Settings → Downloads (the queue; contents are user data, so no snapshot) → back to Settings
+# More → Downloads (the queue loads and its storage bar shows; contents are user data, so no snapshot) → back to More.
+# Downloads left Settings in the Phase 6 redesign: More's Downloads row is its only way in
 # Touches: nothing (opens the screen only)
 steps:
   - run: ../_shared/start-android.yaml
   - tap: { id: tab-more }
-  - await: { visible: { id: more-row-settings } }
-  - await: { idle: true }
-  - tap: { id: more-row-settings }
-  - await: { visible: { id: settings-screen } }
-  - await: { visible: { id: settings-row-downloads } }
+  - await: { visible: { id: more-screen } }
+  - await: { visible: { id: more-row-downloads } }
   - await: { idle: true }
 
-  - echo: Settings → Downloads
-  - tap: { id: settings-row-downloads }
+  - echo: More → Downloads
+  - tap: { id: more-row-downloads }
   - await: { visible: { id: downloads-screen } }
   - await: { hidden: { id: downloads-loading }, timeout: 15000 }
+  - await: { visible: { id: downloads-storage } }
   - await: { idle: true }
   - tool: button
     args:
       button: back
   - await: { hidden: { id: downloads-screen } }
-  - await: { visible: { id: settings-row-downloads } }
+  - await: { visible: { id: more-row-downloads } }
   - await: { idle: true }

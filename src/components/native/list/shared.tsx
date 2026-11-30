@@ -9,6 +9,8 @@ export interface ListItemProps {
   testID?: string;
   description?: string;
   icon?: IoniconProps['name'];
+  /** A count before the chevron, such as source updates: iOS Settings' red badge, Material's Badge on Android */
+  badge?: string;
   /** Value at the end of the row, drawn natively. Pressable rows show a chevron when it's left out. */
   trailing?: string;
   /** A spinner in place of `trailing`, e.g. while checking */
@@ -28,6 +30,8 @@ export interface ListItemProps {
    * the current label at its end, as iOS Settings does. Other platforms ignore it (ChoiceRow opens a dialog there).
    */
   choice?: { options: { label: string; value: unknown }[]; value: unknown; onChange: (value: unknown) => void };
+  /** A pick-one row in a list of them: ticked while it's the chosen one, and no chevron, since a tap picks it */
+  selected?: boolean;
 }
 
 export interface ListProps {

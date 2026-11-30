@@ -1,19 +1,23 @@
 # More → Settings on iOS. More's rows are SwiftUI (outside the runner's tree): the Settings row is checked with a raw
-# await-ui-element and tapped at its describe frame, after scrolling More to its end so it clears the floating tab bar
-executionPrerequisite: uwumi is on the Anime tab (after ../_shared/start-ios.yaml)
+# await-ui-element and tapped at its describe frame. Since Phase 6 More fits above the floating tab bar, so no scroll.
+# Settings' rows are SwiftUI too: a raw wait on settings-row-about shows they've drawn.
+# The tab bar tap is repeated once if More didn't open (taps are sometimes dropped on the iOS 27.2 simulator)
+executionPrerequisite: uwumi is on the Anime tab (after ../_shared/start-ios.yaml), incognito off (its banner moves More's rows down)
 steps:
-  - echo: More tab. Scroll to the end so the Settings row clears the floating tab bar
+  - echo: More tab
   - tap: { id: tab-more }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: more-screen } }
+    steps:
+      - tap: { id: tab-more }
   - await: { visible: { id: more-screen } }
-  - await: { idle: true, stableFor: 800 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.75, toX: 0.5, toY: 0.2, durationMs: 400, momentum: false }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-settings }, timeoutMs: 5000 }
-  # Settings row at the end of More's scroll: frame (0, 0.704, 1, 0.065)
+  # Settings row: frame (0.040, 0.710, 0.920, 0.060) with incognito off
+  - echo: Settings row (raw tap at its centre)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.736 }
+    args: { x: 0.5, y: 0.740 }
   - await: { visible: { id: settings-screen } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element

@@ -13,8 +13,9 @@
 # its identifier. A partial download can't be removed through React Native: the episode actions sheet offers "Delete
 # download" only for a finished one, and the rows' ✕ and Delete are SwiftUI. So the queue is emptied with Clear all, from
 # the header's ⋯ ("More actions", UIKit's menu) and its confirm dialog (RN).
-# Not run since the Downloads redesign (2026-11-30): written from the code and the Android run. Unproven on iOS: the
-# Downloads row frame, and whether the runner reaches the ⋯ button and its menu's Clear all by text.
+# Not run past its safety check since the Downloads redesign (2026-11-30): written from the code and the Android run.
+# The Downloads row frame was re-measured after the Phase 6 redesign (2026-11-30). Unproven on iOS: whether the runner
+# reaches the ⋯ button and its menu's Clear all by text.
 steps:
   - run: ../_shared/start-ios.yaml
 
@@ -24,9 +25,9 @@ steps:
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-downloads }, timeoutMs: 5000 }
-  # Downloads row: frame (0, 0.572, 1, 0.065) with incognito off
+  # Downloads row: frame (0.040, 0.561, 0.920, 0.060) with incognito off (More since Phase 6)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.604 }
+    args: { x: 0.5, y: 0.591 }
   - await: { visible: { id: downloads-screen } }
   # Fails here, before anything is downloaded or deleted, when the queue has a download in it
   - await: { visible: { id: downloads-empty }, timeout: 15000 }
@@ -74,9 +75,9 @@ steps:
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-downloads }, timeoutMs: 5000 }
-  # Downloads row: frame (0, 0.572, 1, 0.065) with incognito off
+  # Downloads row: frame (0.040, 0.561, 0.920, 0.060) with incognito off (More since Phase 6)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.604 }
+    args: { x: 0.5, y: 0.591 }
   - await: { visible: { id: downloads-screen } }
   - await: { visible: { id: downloads-list }, timeout: 15000 }
   # The rows are SwiftUI: the row is checked by the identifier on its texts (any state: running, cancelled or failed)

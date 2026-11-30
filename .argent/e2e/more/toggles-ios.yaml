@@ -1,15 +1,22 @@
 # More tab switches: Incognito on (banner shows, also on another tab) → off; Downloaded only on → off
 # Touches: incognito and downloaded-only preferences, each switched on and back off. Expects both off at the start.
+# A run that fails between the two Downloaded only taps leaves it on: turn it off in More before running again.
 # iOS: More's switches are SwiftUI (outside the runner's tree). They are read with raw await-ui-element (the switch's
-# accessibility value is "0"/"1") and tapped at their describe frame. The incognito banner is RN, so the runner sees it.
-# With the banner up, More's rows move down: the incognito switch is at y 0.367 when off and y 0.395 when on, once
-# More has been left and shown again (right after turning it on, More keeps a stale top inset and it sits at y 0.466,
-# so the test visits the Anime tab before switching it off).
+# accessibility value is "0"/"1") and tapped at their describe frame. The incognito banner is RN, so the runner sees it,
+# and an incognito tap whose banner didn't come (or go) is sent once more (taps are sometimes dropped on the iOS 27.2
+# simulator). Downloaded only shows nothing the runner can read, so its taps aren't repeated.
+# With the banner up, More's rows sit lower: the incognito switch is at y 0.307 when off, and with the banner either at
+# y 0.335 or, when More keeps a status-bar-tall gap under the banner (README, bugs), at y 0.405. Leaving More and coming
+# back usually clears the gap, but not always (2026-11-30), so switching off tries both, the safe one first.
 steps:
   - run: ../_shared/start-ios.yaml
 
   - echo: More tab. Both switches start off
   - tap: { id: tab-more }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: more-screen } }
+    steps:
+      - tap: { id: tab-more }
   - await: { visible: { id: more-screen } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
@@ -23,32 +30,60 @@ steps:
       }
   - assert: { hidden: { text: { matches: '^Incognito mode$' } } }
 
-  - echo: Incognito on (switch frame centre 0.884, 0.367)
+  - echo: Incognito on (switch frame 0.769, 0.291, 0.152, 0.032)
   - tool: gesture-tap
-    args: { x: 0.884, y: 0.367 }
+    args: { x: 0.845, y: 0.307 }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { text: { matches: '^Incognito mode$' } } }
+    steps:
+      - tool: gesture-tap
+        args: { x: 0.845, y: 0.307 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '1' }, timeoutMs: 5000 }
   - await: { visible: { text: { matches: '^Incognito mode$' } } }
   - await: { idle: true, stableFor: 800 }
   - echo: The banner stays on the Anime tab
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }
   - await: { idle: true }
   - assert: { visible: { text: { matches: '^Incognito mode$' } } }
   - tap: { id: tab-more }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: more-screen } }
+    steps:
+      - tap: { id: tab-more }
   - await: { visible: { id: more-screen } }
   - await: { idle: true, stableFor: 800 }
-  - echo: Incognito off (switch frame centre 0.884, 0.395 with the banner up)
+  # With the banner up the switch is at y 0.335 (banner only) or y 0.405 (banner plus the stale gap); in the first
+  # layout 0.405 is the Downloaded only switch, in the second 0.335 is empty space above the card. So: 0.335, again if
+  # the banner is still up (a dropped tap), then 0.405 if it's still up (the second layout)
+  - echo: Incognito off (switch centre y 0.335, or 0.405 when More keeps the gap under the banner)
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '1' }, timeoutMs: 5000 }
   - tool: gesture-tap
-    args: { x: 0.884, y: 0.395 }
+    args: { x: 0.845, y: 0.335 }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { text: { matches: '^Incognito mode$' } } }
+    steps:
+      - tool: gesture-tap
+        args: { x: 0.845, y: 0.335 }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { text: { matches: '^Incognito mode$' } } }
+    steps:
+      - tool: gesture-tap
+        args: { x: 0.845, y: 0.405 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: more-row-incognito, role: button, text: '0' }, timeoutMs: 5000 }
   - await: { hidden: { text: { matches: '^Incognito mode$' } } }
   - await: { idle: true, stableFor: 800 }
 
-  - echo: Downloaded only on, then off (switch frame centre 0.884, 0.286)
+  - echo: Downloaded only on, then off (switch frame 0.769, 0.360, 0.152, 0.032)
   - tool: gesture-tap
-    args: { x: 0.884, y: 0.286 }
+    args: { x: 0.845, y: 0.376 }
   - tool: await-ui-element
     args:
       {
@@ -58,7 +93,7 @@ steps:
       }
   - await: { idle: true, stableFor: 800 }
   - tool: gesture-tap
-    args: { x: 0.884, y: 0.286 }
+    args: { x: 0.845, y: 0.376 }
   - tool: await-ui-element
     args:
       {
@@ -66,6 +101,10 @@ steps:
         selector: { identifier: more-row-downloaded-only, role: button, text: '0' },
         timeoutMs: 5000,
       }
-  - await: { idle: true }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

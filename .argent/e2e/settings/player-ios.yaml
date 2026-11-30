@@ -1,22 +1,15 @@
-# More → Player settings → open the Default playback speed menu → dismiss it without picking → back
+# Settings → Player (snapshot) → open the Default playback speed menu → dismiss it without picking → back
 # Touches: nothing (the menu is dismissed, the speed stays as it was). Snapshot: Player settings (static).
+# Needs: a dark theme (Settings' Pure black row, shown only in one, sets where the Player row sits)
 # iOS: the rows and their pick-one menus are SwiftUI (NativeList, ChoiceRow's native menu), outside the runner's tree:
 # raw await-ui-element reads them, raw gesture-tap hits them at their describe frame. Tapping outside a menu closes it.
 steps:
   - run: ../_shared/start-ios.yaml
+  - run: ../_shared/open-settings-ios.yaml
 
-  - echo: More tab. Scroll to the end so the Player settings row clears the floating tab bar
-  - tap: { id: tab-more }
-  - await: { visible: { id: more-screen } }
-  - await: { idle: true }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.75, toX: 0.5, toY: 0.2, durationMs: 400, momentum: false }
-  - await: { idle: true, stableFor: 800 }
-  - tool: await-ui-element
-    args: { condition: visible, selector: { identifier: more-row-player-settings }, timeoutMs: 5000 }
-  # Player settings row at the end of More's scroll: frame (0, 0.769, 1, 0.065)
+  - echo: Player (row frame y 0.376–0.435)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.801 }
+    args: { x: 0.5, y: 0.4055 }
   - await: { visible: { id: player-settings-screen } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
@@ -36,9 +29,18 @@ steps:
     args: { x: 0.5, y: 0.272 }
   - tool: await-ui-element
     args: { condition: visible, selector: { text: '1.5x' }, timeoutMs: 5000 }
-  - echo: Close it by tapping outside the menu (over the Picture-in-picture section)
+  - tool: await-ui-element
+    args: { condition: visible, selector: { text: Dismiss context menu }, timeoutMs: 5000 }
+  # Not over the rows: a switch row flips on a tap anywhere in it, should the menu have closed already. The header's
+  # empty right side is safe either way, so the tap is sent twice (one is sometimes dropped on the iOS 27.2 simulator)
+  - echo: Close it by tapping outside the menu, on the header's empty right side
   - tool: gesture-tap
-    args: { x: 0.9, y: 0.86 }
+    args: { x: 0.8, y: 0.096 }
+  - await: { idle: true, stableFor: 500 }
+  - tool: gesture-tap
+    args: { x: 0.8, y: 0.096 }
+  - tool: await-ui-element
+    args: { condition: hidden, selector: { text: Dismiss context menu }, timeoutMs: 5000 }
   - tool: await-ui-element
     args: { condition: hidden, selector: { text: '1.5x' }, timeoutMs: 5000 }
   - await: { idle: true, stableFor: 800 }
@@ -52,10 +54,18 @@ steps:
         timeoutMs: 5000,
       }
 
-  - echo: Native back to More
+  - echo: Back to Settings, then More, then Anime
   - tap: { id: BackButton }
   - await: { hidden: { id: player-settings-screen } }
+  - await: { visible: { id: settings-screen } }
+  - await: { idle: true, stableFor: 800 }
+  - tap: { id: BackButton }
+  - await: { hidden: { id: settings-screen } }
   - await: { visible: { id: more-screen } }
-  - await: { idle: true }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

@@ -1,11 +1,18 @@
 import React, { memo, useCallback, useMemo } from 'react';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { isDarkTheme, themeBase, useThemeStore, usePureBlackBackground } from '@/stores/useThemeStore';
+import {
+  isDarkTheme,
+  themeBase,
+  useThemeStore,
+  usePureBlackBackground,
+  THEME_MODES,
+  type ThemeMode,
+} from '@/stores/useThemeStore';
 import { isTV } from '@/utils/tv';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { ThemedView, HUYStack, HUXStack } from '@/components/ui/ui-primitives';
 import { IoniconsIcon } from '@/components/ui/Icons';
-import { Separator } from '@/components/native/separator/Separator';
+import { TabRow } from '@/components/ui/HorizontalTabs';
 import { Switch } from '@/components/native/switch/Switch';
 import { StyleProp, ViewStyle, View, Text, FlatList } from 'react-native';
 import { themes, ThemeName } from '@/themes/theme';
@@ -13,13 +20,6 @@ import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { choiceLabel, type ChoiceOption } from '@/components/ui/ChoiceDialog';
 import { List as NativeList } from '@/components/native/list/List';
 import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
-
-interface ThemeButtonProps {
-  isSelected: boolean;
-  label: string;
-  onPress: () => void;
-  testID: string;
-}
 
 interface AccentCardProps {
   themeName: ThemeName;
@@ -47,46 +47,21 @@ const Circle = memo(
 );
 Circle.displayName = 'Circle';
 
-const ThemeButton = memo(({ isSelected, label, onPress, testID }: ThemeButtonProps) => {
+const ThemeSelector = () => {
+  const mode = useThemeStore((state) => state.mode);
+  const setMode = useThemeStore((state) => state.setMode);
   return (
-    <TVFocusWrapper
-      testID={testID}
-      style={{ flex: 1 }}
-      className={isSelected ? 'bg-default' : 'transparent'}
-      onPress={onPress}
-      focusScale={1}
-      focusBorderRadius={8}>
-      <Text className="text-foreground font-medium text-lg text-center">{label}</Text>
-    </TVFocusWrapper>
-  );
-});
-ThemeButton.displayName = 'ThemeButton';
-
-const ThemeSelector = memo(() => {
-  const isDark = useThemeStore((state) => isDarkTheme(state.themeName));
-  const toggleTheme = useThemeStore((state) => state.toggleTheme);
-
-  const handleLightPress = useCallback(() => {
-    if (isDark) toggleTheme();
-  }, [isDark, toggleTheme]);
-
-  const handleDarkPress = useCallback(() => {
-    if (!isDark) {
-      toggleTheme();
-    }
-  }, [isDark, toggleTheme]);
-
-  return (
-    <View className="items-center justify-center">
-      <HUXStack className="w-1/2 border-2 overflow-hidden rounded-4xl border-muted">
-        <ThemeButton testID="appearance-theme-light" isSelected={!isDark} label="Light" onPress={handleLightPress} />
-        <Separator orientation="vertical" />
-        <ThemeButton testID="appearance-theme-dark" isSelected={isDark} label="Dark" onPress={handleDarkPress} />
-      </HUXStack>
+    <View className="px-4 pt-4">
+      <TabRow
+        testID="appearance-theme-mode"
+        look="pill"
+        tabs={THEME_MODES.map(({ label, value }) => ({ key: value, label }))}
+        value={mode}
+        onChange={(value) => setMode(value as ThemeMode)}
+      />
     </View>
   );
-});
-ThemeSelector.displayName = 'ThemeSelector';
+};
 
 const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, onPress }: AccentCardProps) => {
   const theme = themes[themeName];
@@ -214,23 +189,27 @@ const PureBlackSwitch = memo(() => {
   const setPureBlackBackground = usePureBlackBackground((state) => state.setPureBlackBackground);
 
   if (!isDarkTheme(currentTheme)) return null;
-  const toggle = () => setPureBlackBackground(!pureBlackBackground);
+  if (!isTV)
+    return (
+      <NativeList variant="flat">
+        <NativeList.Item
+          testID="appearance-pure-black"
+          title="Pure black dark background"
+          toggle={{ value: pureBlackBackground, onValueChange: setPureBlackBackground }}
+        />
+      </NativeList>
+    );
 
-  // On TV the whole row toggles, so the D-pad lands on the row rather than the small switch; on phones the switch
-  // takes the tap itself
+  // On TV the whole row is one focus stop with the app's ring: Compose rows show D-pad focus only faintly
   return (
     <TVFocusWrapper
       testID="appearance-pure-black"
-      onPress={isTV ? toggle : undefined}
+      onPress={() => setPureBlackBackground(!pureBlackBackground)}
       focusScale={1}
       containerStyle={{ marginHorizontal: 8 }}>
-      <HUXStack className="items-center p-10 justify-between gap-3">
-        <Text className="text-accent font-semibold">Pure black dark background</Text>
-        <Switch
-          testID="appearance-pure-black-switch"
-          value={pureBlackBackground}
-          onValueChange={isTV ? undefined : setPureBlackBackground}
-        />
+      <HUXStack className="items-center justify-between gap-3 px-2 py-3">
+        <Text className="text-[16px] font-medium text-foreground">Pure black dark background</Text>
+        <Switch testID="appearance-pure-black-switch" value={pureBlackBackground} />
       </HUXStack>
     </TVFocusWrapper>
   );

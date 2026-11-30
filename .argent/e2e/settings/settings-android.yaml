@@ -1,13 +1,46 @@
-# More → Settings → back
+# More → Settings: every row is there, the Appearance row's radio dialog (System, Light, Dark) opens and is cancelled,
+# then back to More. Rows whose summary is user data (the theme mode, the extension count and its updates, the
+# notifications switch) are checked by their wording, not by snapshot; the snapshots crop two rows that never change
+# Touches: nothing (the dialog is cancelled without picking)
 steps:
   - run: ../_shared/start-android.yaml
   - tap: { id: tab-more }
+  - await: { visible: { id: more-screen } }
   - await: { visible: { id: more-row-settings } }
-  - tap: { id: more-row-settings }
-  - await: { visible: { id: settings-row-appearance } }
   - await: { idle: true }
-  - snapshot: settings-screen
+
+  - echo: More → Settings
+  - tap: { id: more-row-settings }
+  - await: { visible: { id: settings-screen } }
+  - await: { visible: { id: settings-row-theme-mode } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: settings-row-theme-mode }, matches: '(System|Light|Dark) · \w+ theme' } }
+  - assert: { visible: { id: settings-row-appearance } }
+  - assert: { visible: { id: settings-row-player } }
+  - assert: { visible: { id: settings-row-reader } }
+  - assert: { text: { in: { id: settings-row-extensions }, matches: '\d+ installed' } }
+  - assert: { visible: { id: settings-row-episode-notifications } }
+  - assert: { visible: { id: settings-row-data } }
+  - assert: { visible: { id: settings-row-about } }
+  - assert: { visible: { id: settings-row-example } }
+  - snapshot: { name: theme-row, cropOn: { id: settings-row-appearance } }
+  - snapshot: { name: player-row, cropOn: { id: settings-row-player } }
+
+  - echo: Appearance row → the radio dialog lists System, Light and Dark → Cancel
+  - tap: { id: settings-row-theme-mode }
+  - await: { visible: { id: choice-dialog } }
+  - await: { visible: { id: choice-option, text: System } }
+  - assert: { visible: { id: choice-option, text: Light } }
+  - assert: { visible: { id: choice-option, text: Dark } }
+  - await: { idle: true }
+  - tap: { id: choice-dialog-cancel }
+  - await: { hidden: { id: choice-dialog } }
+  - assert: { visible: { id: settings-row-theme-mode } }
+  - await: { idle: true }
+
   - tool: button
     args:
       button: back
+  - await: { hidden: { id: settings-screen } }
   - await: { visible: { id: more-row-settings } }
+  - await: { idle: true }

@@ -7,7 +7,7 @@ import { HeaderShownContext } from 'expo-router/react-navigation';
 import { cn, PressableFeedback, PressableFeedbackProps } from './heroui';
 import { IoniconProps, IoniconsIcon } from './Icons';
 import { SystemBars } from 'react-native-edge-to-edge';
-import { isTV, tvFocusRingStyle } from '@/utils/tv';
+import { isTV, tvFocusFillStyle, tvFocusRingStyle } from '@/utils/tv';
 
 interface IconTitleProps {
   iconName: IoniconProps['name'];
@@ -32,10 +32,15 @@ type RippleButtonProps = Omit<PressableFeedbackProps, 'onPress'> & {
   hasTVPreferredFocus?: boolean;
   /** Scale while focused on TV. Default: 1.05; rows that fill their container should use 1 */
   focusScale?: number;
+  /** TV: `fill` for a button in the native header, which would clip the ring */
+  tvFocus?: 'ring' | 'fill';
 };
 
 export const RippleButton = forwardRef<React.ComponentRef<typeof View>, RippleButtonProps>(
-  ({ onPress, children, containerStyle, className, hasTVPreferredFocus, focusScale, ...props }, ref) => {
+  (
+    { onPress, children, containerStyle, className, hasTVPreferredFocus, focusScale, tvFocus = 'ring', ...props },
+    ref,
+  ) => {
     const currentTheme = useCurrentTheme();
 
     return (
@@ -44,7 +49,13 @@ export const RippleButton = forwardRef<React.ComponentRef<typeof View>, RippleBu
         onPress={onPress}
         className={cn('rounded-full p-2', className)}
         // No radius here: the ring follows the button's own rounded-* class
-        style={[containerStyle, isTV && tvFocusRingStyle({ color: currentTheme?.foreground, scale: focusScale })]}
+        style={[
+          containerStyle,
+          isTV &&
+            (tvFocus === 'fill'
+              ? tvFocusFillStyle(currentTheme.foreground)
+              : tvFocusRingStyle({ color: currentTheme?.foreground, scale: focusScale })),
+        ]}
         isAnimatedStyleActive={!isTV}
         focusable={isTV ? true : undefined}
         hasTVPreferredFocus={isTV ? hasTVPreferredFocus : undefined}

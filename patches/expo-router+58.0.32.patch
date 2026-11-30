@@ -1,0 +1,18 @@
+diff --git a/node_modules/expo-router/ios/LinkPreview/LinkPreviewNativeView.swift b/node_modules/expo-router/ios/LinkPreview/LinkPreviewNativeView.swift
+index 1b7d9be..cf5e55b 100644
+--- a/node_modules/expo-router/ios/LinkPreview/LinkPreviewNativeView.swift
++++ b/node_modules/expo-router/ios/LinkPreview/LinkPreviewNativeView.swift
+@@ -97,7 +97,12 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+             directChild.removeInteraction(interaction)
+           }
+         }
+-        super.unmountChildComponentView(child, index: index)
++        // uwumi: React's unmount asserts the child is still at its Fabric index in this view, which doesn't hold here
++        // (the preview and action children are never added as subviews, and UIKit's menu can hold the trigger
++        // lifted), and aborts debug builds. Remove it as that unmount does in release, and forget it, so the next
++        // trigger mounts.
++        child.removeFromSuperview()
++        self.directChild = nil
+       } else {
+         logger?.warn(
+           "[expo-router] No link child found to unmount. This is most likely a bug in expo-router."

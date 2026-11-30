@@ -10,7 +10,7 @@ The home tabs (Anime, Manga, Movies, More), search, and browsing a feed's full l
 
 | `tabs-tv-android` | Android TV: Left ×6 to the rail (lands on the current tab) → Down, OK → Manga → the same to Movies and More → Up ×3, OK → Anime, each proven by its screen root | nothing | Yes |
 
-Both phone platforms have each flow (`<flow>-android.yaml`, `<flow>-ios.yaml`), passing twice in a row on 2026-11-14. TV tests (`-tv-android.yaml`) run on the Android TV emulator with `--platform android`; D-pad presses are raw `tool: tv-remote` steps, and a press that lands somewhere unexpected fails the next screen check.
+Both phone platforms have each flow (`<flow>-android.yaml`, `<flow>-ios.yaml`), passing twice in a row on 2026-11-14. After the Phase 6 More redesign (2026-11-30) `tabs-ios`' `more-tab` baseline was re-taken (the logo, then inset-grouped cards: the two switches, History / Favorites / Downloads / Statistics, Settings) and it passes twice in a row. That baseline holds Settings' red count of extension updates (a 24 pt red circle, 3 on the simulator then; re-taken once more for that circle the same day), so it fails whenever that count changes: re-take it then, or move the check off the badge. `tabs-android`'s `more-tab` baseline (2026-11-14) hasn't been re-taken since the redesign. TV tests (`-tv-android.yaml`) run on the Android TV emulator with `--platform android`; D-pad presses are raw `tool: tv-remote` steps, and a press that lands somewhere unexpected fails the next screen check.
 
 ## Bugs found
 

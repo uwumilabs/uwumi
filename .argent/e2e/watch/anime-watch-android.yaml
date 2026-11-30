@@ -13,7 +13,7 @@
 steps:
   - run: ../_shared/start-android.yaml
 
-  # Settings first: with the incognito banner up, the Settings row's centre sits behind the tab bar
+  # Settings before incognito, while the banner isn't shifting More's rows
   - echo: Setup. More → Settings → Player → Rotate to landscape off
   - tap: { id: tab-more }
   - await: { visible: { id: more-screen } }
@@ -40,8 +40,10 @@ steps:
       button: back
   - await: { visible: { id: more-row-incognito } }
   - await: { idle: true }
-  - echo: Setup. Incognito on
+  # More's row reads "Incognito", so "Incognito mode" on screen is the banner
+  - echo: Setup. Incognito on; the "Incognito mode" banner shows on More
   - tap: { id: more-row-incognito }
+  - await: { visible: { text: Incognito mode } }
   - await: { idle: true }
 
   - echo: Anime tab. Open the first Trending card, then episode 1
@@ -60,9 +62,11 @@ steps:
   - scroll-to: { target: { id: episode-row, text: { matches: '^3, ' } } }
   - tap: { id: episode-row, text: { matches: '^1, ' } }
   - await: { visible: { id: watch-screen } }
-  - await: { visible: { id: video } }
+  # The video shows once a server starts: up to 12 s for each of the provider's servers in turn
+  - await: { visible: { id: video }, timeout: 45000 }
   - await: { visible: { id: watch-seek-bar } }
-  - await: { visible: { id: video-subtitle, text: 'EP 1 ·' } }
+  # "EP 1 · <title>", or just "EP 1" when the provider has no episode titles
+  - await: { visible: { id: video-subtitle, text: { matches: '^EP 1( ·|$)' } } }
 
   - echo: Playback starts. The current time leaves 0:00
   - await: { text: { in: { id: video-time-current }, matches: '^(?!0:00$)\d+:\d\d$' }, timeout: 60000 }
@@ -154,8 +158,10 @@ steps:
   - await: { idle: true }
   - tap: { id: tab-more }
   - await: { visible: { id: more-screen } }
+  - assert: { visible: { text: Incognito mode } }
   - await: { idle: true }
   - tap: { id: more-row-incognito }
+  - await: { hidden: { text: Incognito mode } }
   - await: { idle: true }
   - tap: { id: more-row-settings }
   - await: { visible: { id: settings-screen } }

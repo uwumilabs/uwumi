@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image, type ImageSourcePropType, Pressable, Text, TVFocusGuideView, View } from 'react-native';
 import { TABS } from './homeTabs';
 import { Tabs, TabList, TabSlot, TabTrigger, useTabTrigger } from 'expo-router/ui';
-import { useIsFocused } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
+import { IoniconsIcon, type IoniconProps } from '@/components/ui/Icons';
+import { SETTINGS_SCREENS } from '@/utils/routes';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
@@ -24,7 +26,9 @@ type PressableElement = React.ComponentRef<typeof Pressable>;
 interface RailItemProps {
   label: string;
   testID: string;
-  icon: ImageSourcePropType;
+  /** A tab's image, or `glyph`'s icon */
+  icon?: ImageSourcePropType;
+  glyph?: IoniconProps['name'];
   expanded: boolean;
   itemRef: (view: PressableElement | null) => void;
   /** From TabTrigger: whether this is the current tab */
@@ -32,7 +36,7 @@ interface RailItemProps {
   onPress?: () => void;
 }
 
-const RailItem = ({ label, testID, icon, expanded, itemRef, isFocused: selected, onPress }: RailItemProps) => {
+const RailItem = ({ label, testID, icon, glyph, expanded, itemRef, isFocused: selected, onPress }: RailItemProps) => {
   const theme = useCurrentTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -57,7 +61,11 @@ const RailItem = ({ label, testID, icon, expanded, itemRef, isFocused: selected,
         borderWidth: 2,
         borderColor: focused ? theme.foreground : 'transparent',
       }}>
-      <Image source={icon} style={{ width: 28, height: 28, tintColor: theme.foreground }} />
+      {glyph ? (
+        <IoniconsIcon name={glyph} size={28} color={theme.foreground} />
+      ) : (
+        <Image source={icon} style={{ width: 28, height: 28, tintColor: theme.foreground }} />
+      )}
       {expanded && (
         <Text numberOfLines={1} style={{ color: theme.foreground, fontSize: 16, fontWeight: '700' }}>
           {label}
@@ -96,6 +104,7 @@ const RailBackHandler = ({ railFocused, focusTab }: { railFocused: boolean; focu
  */
 export const TVTabs = () => {
   const theme = useCurrentTheme();
+  const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const itemRefs = useRef<Record<string, PressableElement | null>>({});
   const [destination, setDestination] = useState<PressableElement | null>(null);
@@ -132,7 +141,8 @@ export const TVTabs = () => {
             destinations={destination ? [destination] : undefined}
             onFocusEnter={() => setExpanded(true)}
             onFocusLeave={() => setExpanded(false)}
-            style={{ flex: 1, justifyContent: 'center', gap: 8, paddingHorizontal: 12 }}>
+            style={{ flex: 1, gap: 8, paddingHorizontal: 12, paddingBottom: 40 }}>
+            <View style={{ flex: 1 }} />
             {TABS.map(({ name, label, icon, testID }) => (
               <TabTrigger key={name} name={name} asChild>
                 <RailItem
@@ -146,6 +156,16 @@ export const TVTabs = () => {
                 />
               </TabTrigger>
             ))}
+            {/* Settings at the rail's foot, as TV apps keep it: a screen of its own rather than a tab */}
+            <View style={{ flex: 1 }} />
+            <RailItem
+              label={SETTINGS_SCREENS.settings.title}
+              testID="tab-settings"
+              glyph="settings-outline"
+              expanded={expanded}
+              itemRef={() => {}}
+              onPress={() => router.push(SETTINGS_SCREENS.settings.href)}
+            />
           </TVFocusGuideView>
         </Animated.View>
         <RailDestination onCurrent={(name) => setDestination(itemRefs.current[name] ?? null)} />

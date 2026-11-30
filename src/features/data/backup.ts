@@ -11,7 +11,7 @@ import { usePlayerSettingsStore, type PlayerSettings } from '@/stores/usePlayerS
 import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
 import { useReaderSettingsStore, type ReaderSettings } from '@/stores/useReaderSettingsStore';
 import { useRecentSearchesStore } from '@/stores/useRecentSearchesStore';
-import { usePureBlackBackground, useThemeStore } from '@/stores/useThemeStore';
+import { isDarkTheme, usePureBlackBackground, useThemeStore, type ThemeMode } from '@/stores/useThemeStore';
 import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { useProviderStore } from '@/stores/useProviderStore';
 import { UWUMI_DIR, ensureDirectory } from '@/lib/files';
@@ -97,8 +97,17 @@ const LIBRARY = {
 const SETTINGS = {
   theme: field(
     () => useThemeStore.getState().themeName,
-    (theme: ThemeName) => useThemeStore.getState().setTheme(theme),
+    // A backup from before System sets the mode by the theme's own light or dark; a later one's themeMode follows it
+    (theme: ThemeName) => {
+      useThemeStore.getState().setMode(isDarkTheme(theme) ? 'dark' : 'light');
+      useThemeStore.getState().setTheme(theme);
+    },
     (value) => typeof value === 'string',
+  ),
+  themeMode: field<ThemeMode>(
+    () => useThemeStore.getState().mode,
+    (mode) => useThemeStore.getState().setMode(mode),
+    (value) => value === 'system' || value === 'light' || value === 'dark',
   ),
   pureBlack: field(
     () => usePureBlackBackground.getState().pureBlackBackground,
