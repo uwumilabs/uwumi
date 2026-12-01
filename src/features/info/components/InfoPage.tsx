@@ -441,7 +441,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
               focusPlay={drawn}
               afterActions={
                 isMovie && (
-                  <HUXStack className="items-center gap-2 rounded-xl bg-surface-tertiary pl-3">
+                  <HUXStack className="min-h-12 items-center gap-2 rounded-xl bg-surface-tertiary pl-3">
                     <View className="size-2 rounded-full bg-success" />
                     <Text className="flex-1 text-[13px] text-muted">Plays from</Text>
                     {source}
