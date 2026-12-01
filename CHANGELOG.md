@@ -1,5 +1,47 @@
 # Changelog
 
+## [5.0.0-rc.0](https://github.com/uwumilabs/uwumi/compare/v4.2.0...v5.0.0-rc.0) (2026-12-01)
+
+### Features
+
+* **downloads:** grouped by show, storage bar, native row menus, undo and server fallback ([82a17dd](https://github.com/uwumilabs/uwumi/commit/82a17ddf9407b7a0407b24271feee68a6d777c58))
+* **home:** card captions, new from favorites row, long-press menus and a tv hero ([8a66340](https://github.com/uwumilabs/uwumi/commit/8a663408090468680f2e7ca93524e1bab95bd49c))
+* **info:** episode selection with bulk watched, up to here and download, native on ios ([8b33e53](https://github.com/uwumilabs/uwumi/commit/8b33e5364e99148c9cc1473d6f1b38cab8a9a4f7))
+* **info:** fast-scroll thumb and go to episode sheet ([1c78669](https://github.com/uwumilabs/uwumi/commit/1c78669683424123e6df7a9cdd17cd198694346c))
+* **info:** film page per the board, score line, runtime and round cast ([4369e18](https://github.com/uwumilabs/uwumi/commit/4369e182838324de8f3b7fa0a426758df4d95422))
+* **info:** manga page per the board, continue chapter, anime adaptation, chapter filters ([6f8f8d8](https://github.com/uwumilabs/uwumi/commit/6f8f8d82f5f87e93774dd4382c2bc7f774190f4f))
+* **info:** native android selection bar and toolbar, keep the list position after the player ([4e06dce](https://github.com/uwumilabs/uwumi/commit/4e06dce9d2b3373a2dd701ba0dac533c1e497faa))
+* **info:** one list with episodes and about tabs, board header and native ios bar ([996523c](https://github.com/uwumilabs/uwumi/commit/996523c5a4de81679a74b832dba0e4af9ed8eaef))
+* **info:** pinned episode strip with search, filter sheet and source link, native progress bars ([64ef37a](https://github.com/uwumilabs/uwumi/commit/64ef37a1ce1acec98ec0f9f557fd8edaf321c27e))
+* **info:** save the episode list's rows, order and each show's filters ([24504e7](https://github.com/uwumilabs/uwumi/commit/24504e7e72b03299bbdbaaa2449e9795f3c2eda0))
+* **info:** show page per the board, season chips first, season years and total count ([d7bb3c5](https://github.com/uwumilabs/uwumi/commit/d7bb3c59698fe164caf5daebfa1242a1be6aba5a))
+* **info:** tv overview, two-pane episodes with preview and a number pad ([64283ee](https://github.com/uwumilabs/uwumi/commit/64283ee032cd9e4621ee956f60e5838406a67d9b))
+* offline mode, one view for empty and failed states, undo and native setting choices ([8c5a63c](https://github.com/uwumilabs/uwumi/commit/8c5a63c11256e706785c37268c3e4dcabfcdbb59))
+* **reader:** menu bar, chapter end card, next chapter prefetch, source fallback and tv reader ([ed89ce1](https://github.com/uwumilabs/uwumi/commit/ed89ce1f653700545fca831899e9e2bf67cc9ab6))
+* **search:** result rows, native filters, recovery states and a title language setting ([8499639](https://github.com/uwumilabs/uwumi/commit/84996394772dc846a2f54c0a68df3f7da1ea5b29))
+* **settings:** new more and settings, extensions screen, first-run picks, system theme, tv settings ([8365181](https://github.com/uwumilabs/uwumi/commit/8365181300e8be52a00771f9821e7e615ec38de9))
+* **themes:** aniyomi colour schemes for every theme, 15 new themes and aniyomi-style previews ([1ede214](https://github.com/uwumilabs/uwumi/commit/1ede2146edbb267a84da67ffbe47596675b80f7f))
+* **tv:** one focus ring, a foreground outline with a gap that shows on any fill ([372ef14](https://github.com/uwumilabs/uwumi/commit/372ef1429cb9233cea3c59bf226fabc5635ce2ca))
+* **tv:** two-pane settings, extension picker, reader zoom and rtl fixes, extension auto-update ([ba44151](https://github.com/uwumilabs/uwumi/commit/ba44151743656f98333987662a7ead60553481ff))
+* **watch:** server watchdog with a status card, readable server names, skip button and intro marks ([14b8397](https://github.com/uwumilabs/uwumi/commit/14b839735dc7966aba5b02fad8781d9be103758e))
+
+### Bug Fixes
+
+* **info:** fast-scroll thumb moves the list by offset, so rows draw while dragging ([1ef4068](https://github.com/uwumilabs/uwumi/commit/1ef40682c31dcfda936fee1859007e15286a102e))
+* **info:** plays from row as tall on ios as android, padded ios link menu ([6a279c4](https://github.com/uwumilabs/uwumi/commit/6a279c47c03ebf967e941a4cc0e859aa91da890f))
+* **info:** toasts clear the info page's floating controls, ios toolbar labels and sheet title ([cfd9396](https://github.com/uwumilabs/uwumi/commit/cfd939649570bf02a79496fdc81ddff4dfd93f57))
+* **info:** tv range focus and first focus, filters on short lists, e2e for the redesign ([3d628a1](https://github.com/uwumilabs/uwumi/commit/3d628a12e5411571d0e26d413dfaf68087a1b899))
+* **native:** ios menu chip host ignores the container safe area in scrolling lists ([6289938](https://github.com/uwumilabs/uwumi/commit/6289938fc4aa10e830dd471254a1e0553fec9610))
+* **tv:** room between row cards for focus, flat progress bars on thumbnails ([c5d20da](https://github.com/uwumilabs/uwumi/commit/c5d20daa22c2c5241e4b2fc6e76e2287f7529d5f))
+* **ui:** incognito gap on ios tabs, theme colours in native views, chevrons beside row buttons ([590f733](https://github.com/uwumilabs/uwumi/commit/590f7332475db99d598eaf5c692c691cf7c75606))
+
+### Performance Improvements
+
+* **info:** mount the pinned strip on first pin, plain pressable for row downloads ([29ad8a9](https://github.com/uwumilabs/uwumi/commit/29ad8a9cecf4b433c59ddbc00945de517536f580))
+* native 2x launch animation, saved home feed, direct icon imports, unused fonts removed ([0cdc383](https://github.com/uwumilabs/uwumi/commit/0cdc383ba7ac67f0b873093540504bd81666026b))
+* **native:** preload the launch animation and draw it off the main thread ([4a49fe2](https://github.com/uwumilabs/uwumi/commit/4a49fe21951979a71ba3e934545891eb8d0f08d3))
+* tmdb-only info header, one anilist request for manga, page prefetch, download run store ([bc0a64c](https://github.com/uwumilabs/uwumi/commit/bc0a64cbcc9a1a6ad399ed8bcfb3e9e8e0aa56df))
+
 ## [4.2.0](https://github.com/uwumilabs/uwumi/compare/v4.1.0...v4.2.0) (2026-11-22)
 
 ### Features
