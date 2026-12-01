@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import { BufferingStrategyType, OnLoadData, TextTrackType } from 'react-native-video';
 import { MediaType, SubtitleTrack } from '@/constants/types';
 import { IAnimeInfo, serverDisplayName } from 'react-native-consumet';
 import { queryError, WAITING_FOR_CONNECTION } from '@/utils/errors';
@@ -16,7 +15,7 @@ import {
   type SubtitleLanguage,
   type SubtitleSearchResult,
 } from '@/features/watch/components/AddSubtitles';
-import { isSubtitleFile, subtitleFormat, SUBTITLE_FILE_TYPES } from '@/utils/subtitles';
+import { isSubtitleFile, SUBTITLE_FILE_TYPES } from '@/utils/subtitles';
 import {
   ServerStatusScreen,
   ServerLoadingOverlay,
@@ -25,6 +24,7 @@ import {
 } from '@/features/watch/components/ServerStatus';
 import { ServerMenuItem, ServerMenuView } from '@/features/watch/components/ServerMenu';
 import { SubtitleStyleItem, SubtitleStyleViews } from '@/features/watch/components/SubtitleStyleMenu';
+import { pickedSubtitleTrack } from '@/features/watch/subtitleFile';
 import ProviderSelection from '@/features/watch/components/ProviderSelection';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useNavigation, useRouter } from 'expo-router';
@@ -71,12 +71,10 @@ import {
   BaseIconButton,
   SkipNext,
   SkipPrevious,
-  type CaptionFile,
-  type CaptionTrack,
+  type SubtitleFile,
+  type SubtitleTrack as PlayerSubtitleTrack,
 } from 'react-native-video-toolkit';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
-
-const CAPTION_TYPES = { srt: TextTrackType.SUBRIP, vtt: TextTrackType.VTT } as const;
 
 const Watch = () => {
   const router = useRouter();
@@ -100,7 +98,7 @@ const Watch = () => {
   const recordContinueWatching = useContinueWatchingStore((state) => state.record);
   const { toast } = useToast();
   const fullscreen = useVideoSelector((state) => state.fullscreen);
-  const videoRef = useVideoSelector((state) => state.videoRef);
+  const player = useVideoSelector((state) => state.player);
   const isPlaying = useVideoSelector((state) => state.isPlaying);
   const autoPip = usePlayerSettingsStore((state) => state.autoPip);
   const focused = useIsFocused();
@@ -365,8 +363,11 @@ const Watch = () => {
     titleLanguage,
   ]);
 
+  // react-native-video 7's progress events carry no duration; onLoad's is kept here
+  const durationRef = useRef(0);
   const handleProgress = useCallback(
-    ({ currentTime, seekableDuration }: { currentTime: number; seekableDuration: number }) => {
+    ({ currentTime }: { currentTime: number }) => {
+      const seekableDuration = durationRef.current;
       playheadRef.current = currentTime;
       // Save every 5 seconds: progress events come every 250 ms, so once per 5 s bucket, not on each event in it
       const bucket = `${uniqueId}:${Math.floor(currentTime / 5)}`;
@@ -436,27 +437,26 @@ const Watch = () => {
     subtitle: isMovieType(type) ? undefined : `Episode ${episodeNumber}`,
     poster,
     startAt: () => playheadRef.current,
-    onCasting: () => videoRef?.current?.pause(),
+    onCasting: () => player?.pause(),
   });
 
-  // react-native-video types these fields as required, with a 2-letter language; the toolkit also reads 3-letter
-  // codes, 'und' for none, and no type (it reads the file to tell)
-  const captionFiles = useMemo(
+  // react-native-video sends the source's headers with each file, so they have none of their own; a file without a
+  // known format is read by its extension
+  const subtitleFiles = useMemo(
     () =>
       subtitleTracks.map(
         (track) =>
           ({
-            title: track.title,
-            language: track.language ?? 'und',
-            type: track.format && CAPTION_TYPES[track.format],
+            label: track.title,
+            language: track.language,
+            type: track.format ?? 'auto',
             uri: track.uri,
-            headers: track.headers,
-          }) as CaptionFile,
+          }) as SubtitleFile,
       ),
     [subtitleTracks],
   );
 
-  // Listed above "Off" in the Captions menu
+  // Listed above "Off" in the Subtitles menu
   const addedTrackUris = useMemo(
     () => new Set([...(externalSubtitles ?? []), ...addedSubtitles].map((track) => track.uri)),
     [externalSubtitles, addedSubtitles],
@@ -490,7 +490,7 @@ const Watch = () => {
       });
       return;
     }
-    addSubtitleTracks([{ title: file.name, format: subtitleFormat(file.name), uri: file.uri }]);
+    addSubtitleTracks([await pickedSubtitleTrack(file)]);
   }, [addSubtitleTracks, toast]);
 
   const searchSubtitles = useCallback(
@@ -573,17 +573,16 @@ const Watch = () => {
         // A fresh native player per attempt: a failed one can't deliver late events to the next
         key={`${activeEpisodeId || 'video'}|${rotation.attemptKey}`}
         gestureProps={{ onSwipeUp: openEpisodes, onSwipeDown: closeEpisodes, onSingleTap: closeEpisodes }}
-        videoProps={{
+        viewProps={{
           resizeMode: 'contain',
           poster: { source: { uri: poster }, resizeMode: 'contain' },
+          autoEnterPictureInPicture: !isTV && focused && isPlaying && autoPip,
+        }}
+        setup={(video) => {
+          video.mixAudioMode = 'mixWithOthers';
+        }}
+        events={{
           onProgress: handleProgress,
-          reportBandwidth: true,
-          automaticallyWaitsToMinimizeStalling: true,
-          preventsDisplaySleepDuringVideoPlayback: true,
-          allowsExternalPlayback: true,
-          mixWithOthers: 'mix',
-          bufferingStrategy: BufferingStrategyType.DEPENDING_ON_MEMORY,
-          enterPictureInPictureOnLeave: !isTV && focused && isPlaying && autoPip,
           onError: () => {
             if (localUri) {
               console.error('❌ The downloaded file would not play, streaming instead:', localUri);
@@ -592,28 +591,31 @@ const Watch = () => {
             }
             playback.onError(playheadRef.current);
           },
-          onLoad: (value: OnLoadData) => {
+          onLoad: ({ duration }) => {
             const resume = playback.onLoad();
-            setLoadedLength(Math.round(value.duration));
-            const startAt = resume ?? resumeAt(uniqueId, value.duration);
+            durationRef.current = duration;
+            setLoadedLength(Math.round(duration));
+            const startAt = resume ?? resumeAt(uniqueId, duration);
             playheadRef.current = startAt;
-            videoRef?.current?.seek(startAt);
+            player?.seekTo(startAt);
           },
         }}
         customVideoTracks={videoTracks}
         source={{
           uri: source,
           headers: sourceHeaders,
-          // The toolkit fetches and draws these itself; react-native-video never sees them
-          textTracks: captionFiles,
+          externalSubtitles: subtitleFiles,
+          // Progressive files (VegaMovies' MKVs) only: HLS and sources with subtitle files aren't cached
+          shouldCache: !localUri,
           bufferConfig: {
             minBufferMs: 60000,
             maxBufferMs: 120000,
             bufferForPlaybackMs: 2500,
             bufferForPlaybackAfterRebufferMs: 5000,
             backBufferDurationMs: 30000,
+            bufferingStrategy: 'dependingOnMemory',
             maxHeapAllocationPercent: 0.25,
-            cacheSizeMB: 512,
+            automaticallyWaitsToMinimizeStalling: true,
           },
         }}>
         <DefaultLayout
@@ -627,12 +629,12 @@ const Watch = () => {
           ]
             .filter(Boolean)
             .join(' · ')}
-          pinCaptionTrack={(track) => {
-            const { uri } = track as CaptionTrack;
+          pinSubtitleTrack={(track) => {
+            const { uri } = track as PlayerSubtitleTrack;
             return typeof uri === 'string' && addedTrackUris.has(uri);
           }}
           slots={{
-            beforeCaptionTracks: (
+            beforeSubtitleTracks: (
               <>
                 {!isTV && <AddSubtitlesItem canSearch={canSearchSubtitles} onAddFile={addSubtitleFile} />}
                 <SubtitleStyleItem />

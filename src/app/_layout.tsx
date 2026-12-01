@@ -22,7 +22,6 @@ import { ensureNotificationPermission } from '@/lib/notifications';
 import { HeroUINativeProvider } from '@/components/ui/heroui';
 import { KeyboardAvoidingView, KeyboardProvider } from 'react-native-keyboard-controller';
 import { OtaUpdateToast } from '@/features/updates/components/OtaUpdateToast';
-import { CaptionErrorToasts } from '@/features/watch/components/CaptionErrorToasts';
 import { UpdateDialog } from '@/features/updates/components/UpdateDialog';
 import { FirstRunSheet } from '@/features/extensions/components/FirstRunSheet';
 import { AppVideoProvider, VIDEO_PORTAL_HOST } from '@/features/watch/components/AppVideoProvider';
@@ -193,7 +192,6 @@ const AppContent = () => {
       {/* Player sheets (the episodes panel) render here, inside HeroUI's provider so its components work */}
       <VideoPortalHost name={VIDEO_PORTAL_HOST} />
       <OtaUpdateToast />
-      <CaptionErrorToasts />
       <UpdateDialog />
       <FirstRunSheet />
     </HeroUINativeProvider>

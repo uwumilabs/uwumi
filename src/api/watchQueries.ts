@@ -199,9 +199,9 @@ export const externalSubtitlesQuery = ({
           .slice(0, MAX_EXTERNAL_SUBTITLES)
           .map((item, index) => ({
             language: subtitleLanguageCode(language ?? undefined),
-            format: 'srt' as const,
-            // The link without .gz serves the file uncompressed
-            uri: item.SubDownloadLink.replace('.gz', ''),
+            format: 'vtt' as const,
+            // Without .gz the file comes uncompressed, and subformat-vtt converts it: iOS's player reads only WebVTT
+            uri: item.SubDownloadLink.replace('.gz', '').replace('/download/', '/download/subformat-vtt/'),
             title: `${item.LanguageName} · OpenSubtitles ${index + 1}`,
           }));
       } finally {

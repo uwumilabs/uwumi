@@ -92,9 +92,7 @@
           "enableBackgroundAudio": true,
           "androidExtensions": {
             "useExoplayerHls": true,
-            "useExoplayerDash": true,
-            "useExoplayerSmoothStreaming": false,
-            "useExoplayerRtsp": false
+            "useExoplayerDash": true
           }
         }
       ],

@@ -3,7 +3,7 @@ import type { SubtitleTrack } from '@/constants/types';
 
 type SubtitleFormat = NonNullable<SubtitleTrack['format']>;
 
-// The toolkit draws subtitle files itself, and reads only these
+// The files a viewer can add. iOS's player reads only WebVTT, so a picked SubRip file is converted (srtToVtt)
 const SUBTITLE_EXTENSIONS: SubtitleFormat[] = ['srt', 'vtt'];
 
 /** For a hint */
@@ -19,6 +19,17 @@ export const subtitleFormat = (name: string): SubtitleFormat | undefined => {
 };
 
 export const isSubtitleFile = (name: string) => subtitleFormat(name) !== undefined;
+
+/** SubRip as WebVTT: a header, and timestamps with a full stop and two-digit hours */
+export const srtToVtt = (srt: string) =>
+  `WEBVTT\n\n${srt
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(
+      /(\d+):(\d{2}):(\d{2}),(\d{3})/g,
+      (_, hours: string, minutes: string, seconds: string, ms: string) =>
+        `${hours.padStart(2, '0')}:${minutes}:${seconds}.${ms}`,
+    )}`;
 
 // OpenSubtitles' own ids for regional variants, which aren't ISO 639-2
 const ISO_FOR_OPENSUBTITLES_ID: Record<string, string> = {

@@ -6,8 +6,7 @@ import { PLAYBACK_RATES, usePlayerSettingsStore, useSubtitleStyle } from '@/stor
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import { Slider } from '@/features/watch/components/slider/Slider';
 import { isTV } from '@/utils/tv';
-import { captionsTheme } from '@/utils/subtitleStyle';
-import { reportCaptionError } from './CaptionErrorToasts';
+import { subtitlesTheme } from '@/utils/subtitleStyle';
 
 export const VIDEO_PORTAL_HOST = 'video-player';
 
@@ -38,14 +37,12 @@ export const AppVideoProvider = ({ children }: { children: React.ReactNode }) =>
   const subtitleStyle = useSubtitleStyle();
   const config = useMemo(
     () => ({
-      useCustomVideoTracks: true,
       enableFullscreen: false,
       enablePictureInPicture: pipButton,
       enableScreenRotation: rotateToLandscape,
       autoHideDelay: controlsHideMs,
       enableDoubleTapGestures: doubleTapSeek,
       playbackRates: PLAYBACK_RATES,
-      onCaptionError: reportCaptionError,
     }),
     [pipButton, rotateToLandscape, controlsHideMs, doubleTapSeek],
   );
@@ -65,7 +62,7 @@ export const AppVideoProvider = ({ children }: { children: React.ReactNode }) =>
         // Intro and outro marks on the seek bar, lighter than the unplayed track
         sliderSegment: 'rgba(255, 255, 255, 0.55)',
       },
-      captions: captionsTheme(subtitleStyle),
+      subtitles: subtitlesTheme(subtitleStyle),
     }),
     [theme, subtitleStyle],
   );

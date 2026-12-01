@@ -16,7 +16,7 @@ import {
 } from '@/utils/subtitleStyle';
 import { MenuRow, menuListStyle } from './MenuRow';
 
-type ChoiceRow = Extract<SubtitleStyleRow, { kind: 'choice' }>;
+type ChoiceRow = SubtitleStyleRow;
 
 const STYLE_VIEW = 'subtitle-style';
 const choiceView = (row: ChoiceRow) => `${STYLE_VIEW}-${row.key}`;
@@ -43,18 +43,6 @@ const ChoiceItem = ({ row }: { row: ChoiceRow }) => {
       title={row.title}
       value={subtitleChoice(row.key, value).label}
     />
-  );
-};
-
-const ToggleItem = ({ row }: { row: Extract<SubtitleStyleRow, { kind: 'toggle' }> }) => {
-  const [checked, setChecked] = useSubtitleSetting(row.key);
-  return (
-    <Menu.CheckboxItem
-      testID={`video-settings-subtitle-style-${row.id}`}
-      checked={checked}
-      onCheckedChange={setChecked}>
-      {row.title}
-    </Menu.CheckboxItem>
   );
 };
 
@@ -86,9 +74,9 @@ export const SubtitleStyleViews = () => {
     <>
       <Menu.SubContent viewId={STYLE_VIEW}>
         <ScrollView style={menuListStyle}>
-          {SUBTITLE_STYLE_ROWS.map((row) =>
-            row.kind === 'choice' ? <ChoiceItem key={row.key} row={row} /> : <ToggleItem key={row.key} row={row} />,
-          )}
+          {SUBTITLE_STYLE_ROWS.map((row) => (
+            <ChoiceItem key={row.key} row={row} />
+          ))}
           {!isDefault && (
             <Menu.Item testID="video-settings-subtitle-style-reset" autoClose={false} onPress={resetSubtitleStyle}>
               Reset to default
@@ -96,7 +84,9 @@ export const SubtitleStyleViews = () => {
           )}
         </ScrollView>
       </Menu.SubContent>
-      {SUBTITLE_STYLE_ROWS.map((row) => row.kind === 'choice' && <ChoiceView key={row.key} row={row} />)}
+      {SUBTITLE_STYLE_ROWS.map((row) => (
+        <ChoiceView key={row.key} row={row} />
+      ))}
     </>
   );
 };

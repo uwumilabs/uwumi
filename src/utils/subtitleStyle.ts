@@ -1,12 +1,9 @@
-import { Platform } from 'react-native';
-import type { CaptionsTheme } from 'react-native-video-toolkit';
-
-type Theme = Partial<CaptionsTheme>;
+import type { SubtitleStyle as PlayerSubtitleStyle } from 'react-native-video';
 
 interface StyleOption {
   label: string;
   value: string;
-  theme: Theme;
+  theme: PlayerSubtitleStyle;
 }
 
 type SubtitleStyleSection = 'text' | 'background' | 'position';
@@ -19,30 +16,19 @@ export const SUBTITLE_STYLE_SECTIONS: { key: SubtitleStyleSection; title: string
 
 const NO_BACKGROUND = 'none';
 
-// The first option of each is the toolkit's own default, so it sets nothing
+// A first option that sets nothing leaves the platform's default: iOS's caption settings, Media3's style on Android.
+// Background's Dark is set, as Android's default box is opaque, the same as Solid. iOS draws no background colour
+// Colours are alpha first (#AARRGGBB), as react-native-video takes them
 const SUBTITLE_CHOICES = {
   subtitleSize: {
     section: 'text',
     title: 'Text size',
     options: [
       { label: 'Auto', value: 'auto', theme: {} },
-      { label: 'Small', value: 'small', theme: { fontSize: 16 } },
-      { label: 'Medium', value: 'medium', theme: { fontSize: 20 } },
-      { label: 'Large', value: 'large', theme: { fontSize: 24 } },
-      { label: 'Extra large', value: 'xlarge', theme: { fontSize: 28 } },
-    ],
-  },
-  subtitleFont: {
-    section: 'text',
-    title: 'Font',
-    options: [
-      { label: 'System', value: 'system', theme: {} },
-      { label: 'Serif', value: 'serif', theme: { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }) } },
-      {
-        label: 'Monospace',
-        value: 'mono',
-        theme: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
-      },
+      { label: 'Small', value: 'small', theme: { fontScale: 0.8 } },
+      { label: 'Medium', value: 'medium', theme: { fontScale: 1 } },
+      { label: 'Large', value: 'large', theme: { fontScale: 1.25 } },
+      { label: 'Extra large', value: 'xlarge', theme: { fontScale: 1.5 } },
     ],
   },
   subtitleColor: {
@@ -50,41 +36,32 @@ const SUBTITLE_CHOICES = {
     title: 'Text colour',
     options: [
       { label: 'White', value: 'white', theme: {} },
-      { label: 'Yellow', value: 'yellow', theme: { color: '#FFEB3B' } },
-      { label: 'Cyan', value: 'cyan', theme: { color: '#4DD0E1' } },
-      { label: 'Green', value: 'green', theme: { color: '#69F0AE' } },
-      { label: 'Pink', value: 'pink', theme: { color: '#FF80AB' } },
+      { label: 'Yellow', value: 'yellow', theme: { foregroundColor: '#FFFFEB3B' } },
+      { label: 'Cyan', value: 'cyan', theme: { foregroundColor: '#FF4DD0E1' } },
+      { label: 'Green', value: 'green', theme: { foregroundColor: '#FF69F0AE' } },
+      { label: 'Pink', value: 'pink', theme: { foregroundColor: '#FFFF80AB' } },
     ],
   },
   subtitleBackground: {
     section: 'background',
     title: 'Background',
     options: [
-      { label: 'Dark', value: 'dark', theme: {} },
-      { label: 'Light', value: 'light', theme: { backgroundColor: 'rgba(0, 0, 0, 0.4)' } },
-      { label: 'Solid', value: 'solid', theme: { backgroundColor: '#000000' } },
-      { label: 'None', value: NO_BACKGROUND, theme: { backgroundColor: 'transparent' } },
+      { label: 'Dark', value: 'dark', theme: { backgroundColor: '#BF000000' } },
+      { label: 'Light', value: 'light', theme: { backgroundColor: '#66000000' } },
+      { label: 'Solid', value: 'solid', theme: { backgroundColor: '#FF000000' } },
+      { label: 'None', value: NO_BACKGROUND, theme: { backgroundColor: '#00000000' } },
     ],
   },
   subtitleEdge: {
     section: 'background',
     title: 'Edge',
     options: [
-      { label: 'None', value: 'none', theme: {} },
-      { label: 'Outline', value: 'outline', theme: { outlineWidth: 2, outlineColor: '#000000' } },
-      {
-        label: 'Drop shadow',
-        value: 'shadow',
-        theme: { shadowColor: 'rgba(0, 0, 0, 0.9)', shadowOffset: { width: 1, height: 1 }, shadowRadius: 3 },
-      },
-    ],
-  },
-  subtitlePosition: {
-    section: 'position',
-    title: 'Position',
-    options: [
-      { label: 'On the picture', value: 'video', theme: {} },
-      { label: 'In the black bars', value: 'bars', theme: { position: 'bars' } },
+      { label: 'None', value: 'none', theme: { edgeType: 'none' } },
+      // The edge colour is Android's only; iOS draws its own
+      { label: 'Outline', value: 'outline', theme: { edgeType: 'outline', edgeColor: '#FF000000' } },
+      { label: 'Drop shadow', value: 'shadow', theme: { edgeType: 'dropShadow', edgeColor: '#E6000000' } },
+      { label: 'Raised', value: 'raised', theme: { edgeType: 'raised', edgeColor: '#FF000000' } },
+      { label: 'Depressed', value: 'depressed', theme: { edgeType: 'depressed', edgeColor: '#FF000000' } },
     ],
   },
   subtitleMargin: {
@@ -92,49 +69,33 @@ const SUBTITLE_CHOICES = {
     title: 'Distance from bottom',
     options: [
       { label: 'Normal', value: 'normal', theme: {} },
-      { label: 'Low', value: 'low', theme: { bottomMargin: 0.02 } },
-      { label: 'High', value: 'high', theme: { bottomMargin: 0.1 } },
+      // A share of the video's height: space added on Android, a fixed position on iOS
+      { label: 'Low', value: 'low', theme: { bottomPadding: 0.02 } },
+      { label: 'High', value: 'high', theme: { bottomPadding: 0.12 } },
     ],
   },
 } satisfies Record<string, { section: SubtitleStyleSection; title: string; options: StyleOption[] }>;
 
-// Off by default
-const SUBTITLE_TOGGLES = {
-  subtitleBold: { section: 'text', title: 'Bold', theme: { fontWeight: 'bold' } },
-  subtitleCaps: { section: 'text', title: 'All caps', theme: { textTransform: 'uppercase' } },
-} satisfies Record<string, { section: SubtitleStyleSection; title: string; theme: Theme }>;
-
 type SubtitleChoiceKey = keyof typeof SUBTITLE_CHOICES;
-type SubtitleToggleKey = keyof typeof SUBTITLE_TOGGLES;
-export type SubtitleStyle = Record<SubtitleChoiceKey, string> & Record<SubtitleToggleKey, boolean>;
+export type SubtitleStyle = Record<SubtitleChoiceKey, string>;
 
 const CHOICE_KEYS = Object.keys(SUBTITLE_CHOICES) as SubtitleChoiceKey[];
-const TOGGLE_KEYS = Object.keys(SUBTITLE_TOGGLES) as SubtitleToggleKey[];
 
-interface RowBase {
+export interface SubtitleStyleRow {
+  key: SubtitleChoiceKey;
   section: SubtitleStyleSection;
   title: string;
+  options: StyleOption[];
   /** The rows' testIDs end with it: `subtitleSize` → `size` */
   id: string;
 }
 
-export type SubtitleStyleRow =
-  | (RowBase & { kind: 'choice'; key: SubtitleChoiceKey; options: StyleOption[] })
-  | (RowBase & { kind: 'toggle'; key: SubtitleToggleKey });
-
-const rowId = (key: string) => key.replace('subtitle', '').toLowerCase();
-
 /** Every setting, in the order the settings screen (by section) and the player menu list them */
-export const SUBTITLE_STYLE_ROWS: SubtitleStyleRow[] = [
-  ...CHOICE_KEYS.map((key) => ({ kind: 'choice' as const, key, id: rowId(key), ...SUBTITLE_CHOICES[key] })),
-  ...TOGGLE_KEYS.map((key) => ({
-    kind: 'toggle' as const,
-    key,
-    id: rowId(key),
-    section: SUBTITLE_TOGGLES[key].section,
-    title: SUBTITLE_TOGGLES[key].title,
-  })),
-];
+export const SUBTITLE_STYLE_ROWS: SubtitleStyleRow[] = CHOICE_KEYS.map((key) => ({
+  key,
+  id: key.replace('subtitle', '').toLowerCase(),
+  ...SUBTITLE_CHOICES[key],
+}));
 
 /** A choice's option; an unknown value, such as one from an old backup, is the default */
 export const subtitleChoice = (key: SubtitleChoiceKey, value: string): StyleOption => {
@@ -142,26 +103,20 @@ export const subtitleChoice = (key: SubtitleChoiceKey, value: string): StyleOpti
   return options.find((option) => option.value === value) ?? options[0];
 };
 
-export const DEFAULT_SUBTITLE_STYLE = {
-  ...Object.fromEntries(CHOICE_KEYS.map((key) => [key, SUBTITLE_CHOICES[key].options[0].value])),
-  ...Object.fromEntries(TOGGLE_KEYS.map((key) => [key, false])),
-} as SubtitleStyle;
+export const DEFAULT_SUBTITLE_STYLE = Object.fromEntries(
+  CHOICE_KEYS.map((key) => [key, SUBTITLE_CHOICES[key].options[0].value]),
+) as SubtitleStyle;
 
 /** The style's fields alone, for a selector that compares them shallowly */
 export const pickSubtitleStyle = (settings: SubtitleStyle) =>
-  Object.fromEntries([...CHOICE_KEYS, ...TOGGLE_KEYS].map((key) => [key, settings[key]])) as SubtitleStyle;
+  Object.fromEntries(CHOICE_KEYS.map((key) => [key, settings[key]])) as SubtitleStyle;
 
 export const isDefaultSubtitleStyle = (style: SubtitleStyle) =>
-  CHOICE_KEYS.every((key) => subtitleChoice(key, style[key]) === SUBTITLE_CHOICES[key].options[0]) &&
-  TOGGLE_KEYS.every((key) => !style[key]);
+  CHOICE_KEYS.every((key) => subtitleChoice(key, style[key]) === SUBTITLE_CHOICES[key].options[0]);
 
-/** The toolkit's `theme.captions` for a style */
-export const captionsTheme = (style: SubtitleStyle): Theme =>
-  Object.assign(
-    {},
-    ...CHOICE_KEYS.map((key) => subtitleChoice(key, style[key]).theme),
-    ...TOGGLE_KEYS.filter((key) => style[key]).map((key) => SUBTITLE_TOGGLES[key].theme),
-  );
+/** The toolkit's `theme.subtitles` (react-native-video's `SubtitleStyle`) for a style */
+export const subtitlesTheme = (style: SubtitleStyle): PlayerSubtitleStyle =>
+  Object.assign({}, ...CHOICE_KEYS.map((key) => subtitleChoice(key, style[key]).theme));
 
 /** "Auto size, white on dark" */
 export const subtitleStyleSummary = (style: SubtitleStyle) => {

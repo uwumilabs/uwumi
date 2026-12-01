@@ -23,7 +23,7 @@ const RESULT_LABELS: Record<Exclude<SubtitleSearchResult, 'added'>, string> = {
   failed: 'Couldn’t reach OpenSubtitles',
 };
 
-/** Sits above the Captions list as a button. Titles OpenSubtitles can't search (anime) only take a file. */
+/** Sits above the Subtitles list as a button. Titles OpenSubtitles can't search (anime) only take a file. */
 export const AddSubtitlesItem = ({ canSearch, onAddFile }: { canSearch: boolean; onAddFile: () => void }) => {
   const { navigateTo, closeSettings } = useMenuContext();
 

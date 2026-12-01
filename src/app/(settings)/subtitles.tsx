@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, TVEventHandler, TVFocusGuideView, View, type EventSubscription } from 'react-native';
-import { CaptionsPreview, useVideoSelector } from 'react-native-video-toolkit';
 import { Button } from '@/components/ui/Button';
 import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { List as NativeList } from '@/components/native/list/List';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { isTV } from '@/utils/tv';
+import { SubtitlePreview } from '@/features/settings/components/SubtitlePreview';
 import { SectionTitle, ThemedView } from '@/components/ui/ui-primitives';
 import { resetSubtitleStyle, useIsDefaultSubtitleStyle, useSubtitleSetting } from '@/stores/usePlayerSettingsStore';
 import {
@@ -15,30 +15,7 @@ import {
   type SubtitleStyleRow,
 } from '@/utils/subtitleStyle';
 
-const PREVIEW_RADIUS = 16;
-const ASPECT_RATIO = 16 / 9;
-
-// A frame half light and half dark, so the background and edge choices show what they do on either
-const Preview = ({ width = '100%' }: { width?: number | '100%' }) => {
-  const margin = useVideoSelector((state) => state.theme.captions.bottomMargin);
-  // The width is set, not left to stretch: in a flex column, an aspect-ratio box can shrink by its height instead
-  return (
-    <View className="px-4 pb-2 pt-4">
-      <View className="overflow-hidden" style={{ width, aspectRatio: ASPECT_RATIO, borderRadius: PREVIEW_RADIUS }}>
-        <View className="absolute inset-0 flex-row">
-          <View className="flex-1" style={{ backgroundColor: '#C9CED6' }} />
-          <View className="flex-1" style={{ backgroundColor: '#1F232B' }} />
-        </View>
-        {/* The toolkit's margin is a share of the picture's height; percent padding is a share of the width */}
-        <View className="flex-1 justify-end" style={{ paddingBottom: `${(margin * 100) / ASPECT_RATIO}%` }}>
-          <CaptionsPreview testID="subtitle-style-preview" />
-        </View>
-      </View>
-    </View>
-  );
-};
-
-const StyleChoiceRow = ({ row }: { row: Extract<SubtitleStyleRow, { kind: 'choice' }> }) => {
+const StyleChoiceRow = ({ row }: { row: SubtitleStyleRow }) => {
   const [value, setValue] = useSubtitleSetting(row.key);
   return (
     <ChoiceRow
@@ -47,17 +24,6 @@ const StyleChoiceRow = ({ row }: { row: Extract<SubtitleStyleRow, { kind: 'choic
       options={row.options}
       value={subtitleChoice(row.key, value).value}
       onChange={setValue}
-    />
-  );
-};
-
-const StyleToggleRow = ({ row }: { row: Extract<SubtitleStyleRow, { kind: 'toggle' }> }) => {
-  const [value, setValue] = useSubtitleSetting(row.key);
-  return (
-    <NativeList.Item
-      testID={`subtitle-style-row-${row.id}`}
-      title={row.title}
-      toggle={{ value, onValueChange: setValue }}
     />
   );
 };
@@ -117,7 +83,7 @@ const step = <T,>(options: readonly T[], current: T, by: 1 | -1) => {
   return options[Math.min(Math.max(index + by, 0), options.length - 1)];
 };
 
-const ChoiceStepper = ({ row, first }: { row: Extract<SubtitleStyleRow, { kind: 'choice' }>; first: boolean }) => {
+const ChoiceStepper = ({ row, first }: { row: SubtitleStyleRow; first: boolean }) => {
   const [value, setValue] = useSubtitleSetting(row.key);
   const current = subtitleChoice(row.key, value);
   const values = row.options.map((option) => option.value);
@@ -132,34 +98,18 @@ const ChoiceStepper = ({ row, first }: { row: Extract<SubtitleStyleRow, { kind: 
   );
 };
 
-const ToggleStepper = ({ row }: { row: Extract<SubtitleStyleRow, { kind: 'toggle' }> }) => {
-  const [value, setValue] = useSubtitleSetting(row.key);
-  return (
-    <StepperRow
-      testID={`subtitle-style-row-${row.id}`}
-      title={row.title}
-      value={value ? 'On' : 'Off'}
-      onStep={() => setValue(!value)}
-    />
-  );
-};
-
-/** TV: the rows beside a live preview at the size it plays, so a change shows as the remote steps through it */
+/** TV: rows the remote steps through with Left and Right, beside the preview */
 const SubtitlesTV = () => {
   const isDefault = useIsDefaultSubtitleStyle();
   return (
     <ThemedView testID="subtitle-style-screen">
       <View className="flex-1 flex-row gap-10 px-12 pt-6">
         {/* Left and Right step a row's value, so they don't move the focus out of the rows */}
-        <TVFocusGuideView trapFocusLeft trapFocusRight style={{ flex: 1, maxWidth: 440 }}>
+        <TVFocusGuideView trapFocusLeft trapFocusRight style={{ flex: 1, maxWidth: 560 }}>
           <ScrollView contentContainerClassName="gap-1 p-1.5 pb-12">
-            {SUBTITLE_STYLE_ROWS.map((row, index) =>
-              row.kind === 'choice' ? (
-                <ChoiceStepper key={row.key} row={row} first={index === 0} />
-              ) : (
-                <ToggleStepper key={row.key} row={row} />
-              ),
-            )}
+            {SUBTITLE_STYLE_ROWS.map((row, index) => (
+              <ChoiceStepper key={row.key} row={row} first={index === 0} />
+            ))}
             <TVFocusWrapper
               testID="subtitle-style-reset"
               focusScale={1}
@@ -171,11 +121,8 @@ const SubtitlesTV = () => {
             </TVFocusWrapper>
           </ScrollView>
         </TVFocusGuideView>
-        <View className="gap-3 pt-2" style={{ width: 400 }}>
-          <Preview width={400} />
-          <Text className="px-4 text-[15px] text-subtle">
-            Live preview at the size it plays. Left and Right step through a row&apos;s options.
-          </Text>
+        <View className="flex-1 pt-1.5">
+          <SubtitlePreview />
         </View>
       </View>
     </ThemedView>
@@ -188,20 +135,18 @@ const Subtitles = () => {
 
   return (
     <ThemedView testID="subtitle-style-screen">
-      <Preview />
       <ChoiceRowHost>
         <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+          <View className="px-4 pb-2 pt-4">
+            <SubtitlePreview />
+          </View>
           {SUBTITLE_STYLE_SECTIONS.map((section) => (
             <React.Fragment key={section.key}>
               <SectionTitle>{section.title}</SectionTitle>
               <NativeList variant="flat">
-                {SUBTITLE_STYLE_ROWS.filter((row) => row.section === section.key).map((row) =>
-                  row.kind === 'choice' ? (
-                    <StyleChoiceRow key={row.key} row={row} />
-                  ) : (
-                    <StyleToggleRow key={row.key} row={row} />
-                  ),
-                )}
+                {SUBTITLE_STYLE_ROWS.filter((row) => row.section === section.key).map((row) => (
+                  <StyleChoiceRow key={row.key} row={row} />
+                ))}
               </NativeList>
             </React.Fragment>
           ))}
