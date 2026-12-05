@@ -81,13 +81,8 @@ export const isActive = (status?: DownloadStatus) => status === 'downloading' ||
 /** Ended without a file, so it can start again from its saved link */
 export const canRetry = (status?: DownloadStatus) => status === 'failed' || status === 'cancelled';
 
-/** The Downloads screen's groups: cancelled downloads go with the failed ones */
-export type DownloadSection = 'downloading' | 'pending' | 'completed' | 'failed';
-
-export const downloadSection = (status: DownloadStatus): DownloadSection => (canRetry(status) ? 'failed' : status);
-
 /** Started, with nothing downloaded yet: the stream is being probed, or FFmpeg hasn't reported */
-export const isPreparing = (download?: ProgressSource) =>
+const isPreparing = (download?: ProgressSource) =>
   download?.status === 'downloading' && !download.progress?.currentTime;
 
 export const PREPARING_TEXT = 'Getting ready…';

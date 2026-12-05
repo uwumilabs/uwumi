@@ -1,7 +1,7 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
-import { searchHref } from '@/utils/routes';
+import React, { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { SETTINGS_SCREENS, searchHref } from '@/utils/routes';
 import { ScrollView, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { SearchField } from '@/components/ui/heroui';
 import { MediaType } from '@/constants/types';
@@ -9,6 +9,8 @@ import { mediaFeedKey, mediaFeeds } from '@/api/mediaQueries';
 import { cardMeta, infoTitle, mediaTypeLabel, type MediaItem } from '@/utils/media';
 import { descriptionText } from '@/utils/format';
 import { cachedMediaInfo } from '@/api/infoQueries';
+import { useUnwatchedCounts } from '@/api/favoriteQueries';
+import { useFavoriteStore } from '@/stores/useFavoriteStore';
 import { isTV, tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
 import { MediaCarousel } from '@/components/media/MediaCarousel';
 import {
@@ -20,8 +22,6 @@ import {
 import { continueWatchingEpisodeLabel } from '@/features/history/hooks/useHistory';
 import { RippleButton, ThemedView } from '@/components/ui/ui-primitives';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
-import { LazyTab } from './LazyTab';
-import { NewFromFavoritesRow } from './NewFromFavoritesRow';
 import { HomeHero } from './HomeHero';
 import { useHomeHeroStore } from '@/features/home/stores/useHomeHeroStore';
 import { PerfProfiler } from '@/perf/perfHarness';
@@ -33,6 +33,34 @@ interface MediaBrowserProps {
 }
 
 const FEED_TITLES = { trending: 'Trending', popular: 'Popular' } as const;
+
+/** Favorites with episodes out since the viewer last caught up, newest favorite first. Hidden when there are none. */
+const NewFromFavoritesRow = memo(
+  ({ mediaType, onItemFocus }: { mediaType: MediaType; onItemFocus?: (item: MediaItem) => void }) => {
+    const router = useRouter();
+    const allFavorites = useFavoriteStore((state) => state.favorites);
+    const favorites = useMemo(
+      () => allFavorites.filter((item) => item.mediaType === mediaType).reverse(),
+      [allFavorites, mediaType],
+    );
+    const unwatched = useUnwatchedCounts(favorites, { startedOnly: true });
+    const items = useMemo(() => favorites.filter((item) => unwatched.has(item)), [favorites, unwatched]);
+    const openFavorites = useCallback(() => router.push(SETTINGS_SCREENS.favorites.href), [router]);
+
+    if (items.length === 0) return null;
+    return (
+      <MediaCarousel
+        title="New from your favorites"
+        items={items}
+        mediaType={mediaType}
+        badges={unwatched}
+        onAll={openFavorites}
+        onItemFocus={onItemFocus}
+      />
+    );
+  },
+);
+NewFromFavoritesRow.displayName = 'NewFromFavoritesRow';
 
 const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
   const router = useRouter();
@@ -145,6 +173,14 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
 
 const MediaBrowser = memo(MediaBrowserView);
 MediaBrowser.displayName = 'MediaBrowser';
+
+/** NativeTabs mounts every tab at launch, so a tab's content renders the first time it's opened and stays after. */
+const LazyTab = ({ children }: { children: ReactNode }) => {
+  const focused = useIsFocused();
+  const [opened, setOpened] = useState(focused);
+  if (focused && !opened) setOpened(true);
+  return opened ? <>{children}</> : null;
+};
 
 /** A home tab: its media type's rows, built the first time the tab opens */
 export const MediaTabScreen = ({ name, mediaType }: { name: string; mediaType: MediaType }) => (

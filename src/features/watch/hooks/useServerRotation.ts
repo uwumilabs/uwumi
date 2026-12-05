@@ -101,7 +101,7 @@ const MID_PLAYBACK_MS = 10_000;
  * How long a server gets from its first request to a loaded video, sources and stream together. A server that hangs
  * neither errors nor loads, so without it the player would wait on it forever
  */
-export const ATTEMPT_TIMEOUT_MS = 12_000;
+const ATTEMPT_TIMEOUT_MS = 12_000;
 
 /**
  * Playing an episode from its provider's servers: each try of a server (an attempt) gets fresh sources and its own

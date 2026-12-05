@@ -4,7 +4,14 @@ import type { FlashListRef } from '@shopify/flash-list';
 import { useWatchParams } from '@/utils/routes';
 import { cn } from '@/components/ui/heroui';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  css,
+  cubicBezier,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useControlsVisibility } from 'react-native-video-toolkit';
 import ProviderSelection from './ProviderSelection';
@@ -25,7 +32,6 @@ import { Image } from '@/components/ui/Image';
 import { List } from '@/components/ui/List';
 import { Select } from '@/components/ui/Select';
 import { LinearGradient } from '@/components/ui/LinearGradient';
-import { WavyAnimation } from '@/components/media/WavyAnimation';
 import { ThumbnailProgress } from '@/components/media/ThumbnailProgress';
 
 const CARD_WIDTH = 200;
@@ -41,6 +47,35 @@ const TV_PANEL_COLOR = 'rgba(0,0,0,0.92)';
 const SLIDE = { duration: 240, easing: Easing.out(Easing.cubic) };
 const CLOSE_DISTANCE_RATIO = 0.3;
 const CLOSE_VELOCITY = 800;
+
+const WAVE_BAR = {
+  animationName: css.keyframes({
+    '0%': { transform: [{ scaleY: 1.0 }] },
+    '50%': { transform: [{ scaleY: 0.4 }] },
+    '100%': { transform: [{ scaleY: 1.0 }] },
+  }),
+  animationDuration: '0.9s',
+  animationTimingFunction: cubicBezier(0.85, 0.25, 0.37, 0.85),
+  animationIterationCount: 'infinite',
+} as const;
+
+// The middle bar leads and the outer ones follow, so the wave runs out from the centre
+const waveStyles = css.create({
+  middle: { ...WAVE_BAR, animationDelay: '0s' },
+  inner: { ...WAVE_BAR, animationDelay: '0.2s' },
+  outer: { ...WAVE_BAR, animationDelay: '0.4s' },
+});
+const WAVE_BARS = [waveStyles.outer, waveStyles.inner, waveStyles.middle, waveStyles.inner, waveStyles.outer];
+
+/** The playing episode's mark: five bars bouncing out from the middle */
+const WavyAnimation = memo(() => (
+  <HUXStack className="h-3 gap-0.5">
+    {WAVE_BARS.map((style, index) => (
+      <Animated.View key={index} className="h-full w-0.5 rounded-full bg-default" style={style} />
+    ))}
+  </HUXStack>
+));
+WavyAnimation.displayName = 'WavyAnimation';
 const tvPanelWidth = (width: number) => Math.min(560, Math.max(360, width * 0.42));
 
 const EpisodeCard = memo(

@@ -16,12 +16,12 @@ import { adjacentChapters } from '@/utils/manga';
 import { chapterLabel, type ReaderItem } from '@/features/reader/pages';
 import { useReaderStore, useReaderStoreApi } from '@/features/reader/stores/useReaderStore';
 import { requestTVFocus } from '@/utils/tv';
-import { type ModeTab, modeTab, modeTabs } from './ReaderMenuBar';
+import { type ModeTab, modeTab, modeTabs } from './ReaderMenu';
 
 /** TV: the long strip's column, as wide as a typical page (width / height) that fits the screen's height */
 export const TV_COLUMN_RATIO = 0.7;
 
-export interface ReaderRemoteHandle {
+export interface ReaderMenuTVHandle {
   /** A chapter card is all on screen: the remote moves onto its main button */
   onCardShown: (kind: 'start' | 'end') => void;
   /** Paged: the item now on screen, which a turn still on its way to it has reached */
@@ -30,8 +30,8 @@ export interface ReaderRemoteHandle {
   focusPages: () => void;
 }
 
-interface ReaderRemoteProps {
-  ref: React.Ref<ReaderRemoteHandle>;
+interface ReaderMenuTVProps {
+  ref: React.Ref<ReaderMenuTVHandle>;
   ready: boolean;
   series?: string;
   chapters: IMangaChapter[];
@@ -52,12 +52,12 @@ interface ReaderRemoteProps {
 }
 
 /**
- * The TV reader's remote. Left and Right turn pages in the book's direction, Up and Down scroll the long strip (or turn
+ * The TV reader's menu and remote, in place of the phone's `ReaderMenu` and tap zones. Left and Right turn pages in the book's direction, Up and Down scroll the long strip (or turn
  * vertical pages); OK opens the menu (series and chapter, a page track that Left and Right move along, the chapters,
  * the reading mode and the settings) and Back closes it before it leaves. Past the last page, the end card takes the
  * focus on Read. While reading, the focus rests on one view over the pages, which no direction leads out of.
  */
-export const ReaderRemote = ({
+export const ReaderMenuTV = ({
   ref,
   ready,
   series,
@@ -75,7 +75,7 @@ export const ReaderRemote = ({
   onAllChapters,
   onJump,
   onPageIndex,
-}: ReaderRemoteProps) => {
+}: ReaderMenuTVProps) => {
   const theme = useCurrentTheme();
   const store = useReaderStoreApi();
   const menu = useReaderStore((state) => state.menu);

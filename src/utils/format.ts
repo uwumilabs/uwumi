@@ -22,12 +22,6 @@ export const hexToRGB = (hex: string, alpha?: number): string => {
   return alpha !== undefined ? `rgba(${r}, ${g}, ${b}, ${alpha})` : `rgb(${r}, ${g}, ${b})`;
 };
 
-/** A rating out of 10, from one given out of 10 or out of 100 */
-export const normalizeRating = (rating?: number) => {
-  if (!rating) return 0;
-  return rating <= 10 ? rating.toFixed(2) : (rating / 10).toFixed(2);
-};
-
 // Decimal units (1 GB = 1000 MB), as Android's and iOS's storage screens count them
 export const formatBytes = (bytes: number, decimals = 2) => {
   if (bytes <= 0) return '0 B';
@@ -36,15 +30,6 @@ export const formatBytes = (bytes: number, decimals = 2) => {
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))} ${sizes[i]}`;
 };
-
-/** Short details on one line: "S1 · EP 2  •  1.5 GB  •  Nov 19" */
-export const joinDetails = (...details: (string | undefined)[]) => details.filter(Boolean).join('  •  ');
-
-const thisYearDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-/** A compact date, with the year only when it isn't this one */
-export const formatShortDate = (time: number) =>
-  (new Date(time).getFullYear() === new Date().getFullYear() ? thisYearDate : fullDate).format(time);
 
 /** Providers return the description as HTML (or, for some manga, keyed by language). */
 export const descriptionText = (description: unknown): string => {

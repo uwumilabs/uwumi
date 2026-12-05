@@ -9,7 +9,7 @@ The manga reader: opening a chapter from manga info, its pages, the menu, the re
 ## Bugs found
 
 - 2026-11-30 (zoom and right to left, checked by hand on the Pixel; the test then passed twice): a tap zone turned a zoomed paged page and left the list unable to swipe (now the tap pans the zoomed page on, and turns at its edge, zoomed back out); the long strip had no zoom, and a pinch on it turned it by three quarters of a screen (it zooms now: pinch, double tap, pan sideways while it scrolls); right to left kept the left tap zones going back and the slider running left to right (both mirror now).
-- 2026-11-30 (reader redesign): none in the passes. On Android TV the reader is driven by `ReaderRemote` now (the remote turns pages, OK opens the menu, the end card takes the remote); TV has no e2e runner, its checks are in the report of that change.
+- 2026-11-30 (reader redesign): none in the passes. On Android TV the reader is driven by `ReaderRemote`, now `ReaderMenuTV` (the remote turns pages, OK opens the menu, the end card takes the remote); TV has no e2e runner, its checks are in the report of that change.
 
 ## Quirks
 

@@ -23,7 +23,6 @@ import {
   isActive,
   type DownloadGroup,
   type DownloadRun,
-  type DownloadStatus,
   type EpisodeDownload,
 } from '@/features/downloads/model';
 import {
@@ -429,12 +428,6 @@ export const useDownloadStore = create<DownloadState>()(
 // Ids and statuses only, as a string: progress ticks change neither, so selectors on it don't re-render on them
 const entriesKey = (downloads: Record<string, EpisodeDownload>) =>
   JSON.stringify(Object.values(downloads).map(({ id, status }) => [id, status]));
-
-/** Every download's id and status, for lists of them */
-export const useDownloadEntries = () => {
-  const key = useDownloadStore((state) => entriesKey(state.downloads));
-  return useMemo(() => (JSON.parse(key) as [string, DownloadStatus][]).map(([id, status]) => ({ id, status })), [key]);
-};
 
 /** The downloads by show (model.ts's groupDownloads); progress ticks don't change them */
 export const useDownloadGroups = (): DownloadGroup[] => {

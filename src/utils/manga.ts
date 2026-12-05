@@ -2,14 +2,6 @@ import type { IMangaChapter } from 'react-native-consumet';
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 
-export const chapterNumbers = (chapter?: IMangaChapter) =>
-  [
-    chapter?.volumeNumber !== undefined && `Vol ${chapter.volumeNumber}`,
-    chapter?.chapterNumber !== undefined && `Ch ${chapter.chapterNumber}`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
 export const chapterTitle = (chapter?: IMangaChapter) =>
   chapter?.title?.trim() || (chapter?.chapterNumber !== undefined ? `Chapter ${chapter.chapterNumber}` : 'Chapter');
 

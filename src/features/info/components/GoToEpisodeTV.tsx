@@ -69,7 +69,7 @@ const JumpTo = ({
   </TVFocusWrapper>
 );
 
-interface TVJumpPadProps {
+interface GoToEpisodeTVProps {
   open: boolean;
   /** A digit typed on the remote that opened the pad */
   initial: string;
@@ -80,7 +80,7 @@ interface TVJumpPadProps {
 }
 
 /** Go to an episode by number on TV: a number pad the D-pad moves through, as the remote's number keys type */
-export const TVJumpPad = ({ open, initial, onClose, episodes, upNext, onGo }: TVJumpPadProps) => {
+export const GoToEpisodeTV = ({ open, initial, onClose, episodes, upNext, onGo }: GoToEpisodeTVProps) => {
   const [typed, setTyped] = useState(initial);
   // Reopened with another digit: start from it. Done while rendering, so the pad never shows the old number
   const [opened, setOpened] = useState(open);

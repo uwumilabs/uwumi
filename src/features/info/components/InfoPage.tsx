@@ -39,7 +39,6 @@ import EpisodeActionsSheet from './EpisodeActionsSheet';
 import { EpisodeFilterSheet } from './EpisodeFilterSheet';
 import { EpisodeRow, PULSE_MS, PULSE_TIMES, usePulseStore } from './EpisodeRow';
 import { EpisodeScrubber } from './EpisodeScrubber';
-import { EpisodeSelectionBars } from './EpisodeSelectionBars';
 import { EpisodeStrip } from './EpisodeStrip';
 import { RANGE_SIZE, useEpisodeRanges, type EpisodeRange } from '@/features/info/hooks/useEpisodeRanges';
 import { GoToEpisodeSheet } from './GoToEpisodeSheet';
@@ -104,6 +103,27 @@ const useShownEpisodes = (
     });
     return order === 'newest' ? shown.reverse() : shown;
   }, [episodes, query, unwatchedOnly, downloadedOnly, filler, order, watchedKey, downloadedKey]);
+};
+
+/**
+ * While episodes are selected, how to select a run of them, under the bar. The bar itself (the count, Select all, a way
+ * out) and the toolbar are the native header's: `InfoTopBar.android.tsx` and `InfoTopBar.ios.tsx`.
+ */
+const SelectionHint = ({ top }: { top: number }) => {
+  const theme = useCurrentTheme();
+  const selecting = useIsSelecting();
+  if (!selecting) return null;
+  return (
+    <View
+      pointerEvents="none"
+      className="absolute inset-x-0 flex-row items-center gap-2 px-4 py-2"
+      style={{ top, backgroundColor: theme.screenBackground, zIndex: 20, elevation: 20 }}>
+      <IoniconsIcon name="information-circle-outline" size={16} color={theme.muted} />
+      <Text className="flex-1 text-[13px] leading-[18px] text-muted">
+        Long-press another episode to select everything between.
+      </Text>
+    </View>
+  );
 };
 
 /** The info page: the header, then Episodes and About tabs in one scrolling list, the strip pinned under the bar */
@@ -512,7 +532,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           {stripRow}
         </Animated.View>
       )}
-      <EpisodeSelectionBars headerHeight={headerHeight} />
+      <SelectionHint top={headerHeight} />
       {tab === 'episodes' && strip.pinned && !selecting && !isTV && shownEpisodes.length >= SCRUBBER_MIN && (
         <EpisodeScrubber
           scroll={scroll}

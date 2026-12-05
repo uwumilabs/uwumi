@@ -29,7 +29,7 @@ import { formatLabel, isMovieType, mediaTypeLabel, nextAiringTime } from '@/util
 import { episodeWatchHref, useInfoParams } from '@/utils/routes';
 import { requestTVFocus } from '@/utils/tv';
 import { InfoRecommendations } from './InfoHeader';
-import { TVEpisodes } from './TVEpisodes';
+import { EpisodesTV } from './EpisodesTV';
 
 const STATUS_LABELS: Partial<Record<string, string>> = {
   [MediaStatus.ONGOING]: 'Releasing',
@@ -170,7 +170,7 @@ export const InfoTV = () => {
 
   if (episodesOpen) {
     return (
-      <TVEpisodes
+      <EpisodesTV
         onClose={() => {
           setEpisodesOpen(false);
           setBackFromEpisodes(true);

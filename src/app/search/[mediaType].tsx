@@ -5,10 +5,10 @@ import { useSearchRouteParams } from '@/utils/routes';
 import type { SearchFilters } from '@/api/mediaQueries';
 import { SearchField } from '@/components/ui/heroui';
 import { Button } from '@/components/ui/Button';
+import { List as NativeList } from '@/components/native/list/List';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { HUXStack, HUYStack, ThemedView } from '@/components/ui/ui-primitives';
 import { IoniconsIcon } from '@/components/ui/Icons';
-import { RecentSearches } from '@/features/search/components/RecentSearches';
 import { SearchFilterBar } from '@/features/search/components/SearchFilterBar';
 import { SearchResults } from '@/features/search/components/SearchResults';
 import { mediaTypeLabel } from '@/utils/media';
@@ -16,10 +16,49 @@ import { isTV } from '@/utils/tv';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useRecentSearchesStore } from '@/stores/useRecentSearchesStore';
+import type { MediaType } from '@/constants/types';
 
 const DEBOUNCE_MS = 400;
 const MIN_QUERY_LENGTH = 2;
 const NO_FILTERS: SearchFilters = {};
+
+const NO_RECENT: string[] = [];
+
+/** The media type's recent searches, most recent first; nothing when there are none */
+const RecentSearches = ({ mediaType, onPick }: { mediaType: MediaType; onPick: (query: string) => void }) => {
+  const recent = useRecentSearchesStore((state) => state.recent[mediaType] ?? NO_RECENT);
+  const removeRecentSearch = useRecentSearchesStore((state) => state.removeRecentSearch);
+  const clearRecentSearches = useRecentSearchesStore((state) => state.clearRecentSearches);
+  if (recent.length === 0) return null;
+
+  return (
+    <View testID="recent-searches" className="gap-1 px-4">
+      <HUXStack className="items-center justify-between">
+        <Text className="text-xs font-semibold uppercase tracking-wider text-subtle">Recent</Text>
+        <Button testID="search-clear-recent" variant="ghost" size="sm" onPress={() => clearRecentSearches(mediaType)}>
+          <Button.Label className="text-accent">Clear all</Button.Label>
+        </Button>
+      </HUXStack>
+      <NativeList>
+        {recent.map((item) => (
+          <NativeList.Item
+            key={item}
+            testID="recent-search"
+            icon="time-outline"
+            title={item}
+            onPress={() => onPick(item)}
+            chevron={false}
+            action={{
+              icon: 'close',
+              label: `Remove ${item} from recent searches`,
+              onPress: () => removeRecentSearch(mediaType, item),
+            }}
+          />
+        ))}
+      </NativeList>
+    </View>
+  );
+};
 
 const Search = () => {
   const router = useRouter();

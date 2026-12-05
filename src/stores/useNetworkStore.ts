@@ -3,14 +3,14 @@ import { storage } from '@/lib/MMKV';
 
 const NETWORK_KEY = 'network';
 
-export const DNS_SERVERS = ['system', 'cloudflare', 'google', 'quad9', 'custom'] as const;
+const DNS_SERVERS = ['system', 'cloudflare', 'google', 'quad9', 'custom'] as const;
 export type DnsServer = (typeof DNS_SERVERS)[number];
 
 /** `meta`: movie and show info (TMDB) only; `everything`: extensions and streams too */
-export const DNS_SCOPES = ['meta', 'everything'] as const;
+const DNS_SCOPES = ['meta', 'everything'] as const;
 export type DnsScope = (typeof DNS_SCOPES)[number];
 
-export const DNS_PROTOCOLS = ['https', 'tls', 'quic', 'plain'] as const;
+const DNS_PROTOCOLS = ['https', 'tls', 'quic', 'plain'] as const;
 export type DnsProtocol = (typeof DNS_PROTOCOLS)[number];
 
 export interface CustomDns {
@@ -42,7 +42,7 @@ const parseCustom = (value: unknown): CustomDns | null =>
     : null;
 
 /** The settings in `value` that have the right shape, the defaults for the rest (a saved value, or a backup's) */
-export const parseNetworkSettings = (value: unknown, base: NetworkSettings = DEFAULTS): NetworkSettings => {
+const parseNetworkSettings = (value: unknown, base: NetworkSettings = DEFAULTS): NetworkSettings => {
   if (!isObject(value)) return base;
   const custom = 'custom' in value ? parseCustom(value.custom) : base.custom;
   const dns = oneOf(DNS_SERVERS, value.dns) ? value.dns : base.dns;

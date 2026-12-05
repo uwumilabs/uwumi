@@ -49,7 +49,7 @@ export const protocolInfo = (protocol: DnsProtocol) => PROTOCOLS.find(({ key }) 
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 const IPV6 = /^[0-9a-f:]+$/i;
-export const isIp = (text: string) => IPV4.test(text) || (text.includes(':') && IPV6.test(text));
+const isIp = (text: string) => IPV4.test(text) || (text.includes(':') && IPV6.test(text));
 
 const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/i;
 const HTTPS_URL = /^https:\/\/([^/:?#\s]+)(:\d{1,5})?(\/[^\s#]+)$/i;

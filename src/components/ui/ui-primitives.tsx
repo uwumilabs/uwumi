@@ -5,23 +5,8 @@ import { useScreenTopInset } from '@/hooks/useScreenTopInset';
 import { StatusBar } from 'expo-status-bar';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { cn, PressableFeedback, PressableFeedbackProps } from './heroui';
-import { IoniconProps, IoniconsIcon } from './Icons';
 import { SystemBars } from 'react-native-edge-to-edge';
 import { isTV, tvFocusFillStyle, tvFocusRingStyle } from '@/utils/tv';
-
-interface IconTitleProps {
-  iconName: IoniconProps['name'];
-  text: any;
-}
-
-export const IconTitle = ({ iconName, text }: IconTitleProps) => {
-  return (
-    <HUXStack className="items-center gap-2">
-      <IoniconsIcon name={iconName} className="text-foreground" size={16} />
-      <Text className="text-14 text-foreground">{text}</Text>
-    </HUXStack>
-  );
-};
 
 type RippleButtonProps = Omit<PressableFeedbackProps, 'onPress'> & {
   onPress?: () => void;

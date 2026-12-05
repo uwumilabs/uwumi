@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useKeepAwake } from 'expo-keep-awake';
 import { infoHref, readerHref, useReaderParams } from '@/utils/routes';
 import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigation, useRouter } from 'expo-router';
@@ -9,17 +10,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { IMangaChapter } from 'react-native-consumet';
 import { HUYStack } from '@/components/ui/ui-primitives';
 import { ChapterNav } from '@/features/reader/components/ChapterNav';
-import { KeepAwake } from '@/features/reader/components/KeepAwake';
 import { PagePill } from '@/features/reader/components/PagePill';
 import { ReaderError } from '@/features/reader/components/ReaderError';
-import { ReaderHeader } from '@/features/reader/components/ReaderHeader';
-import { ReaderMenuBar } from '@/features/reader/components/ReaderMenuBar';
+import { ReaderMenu } from '@/features/reader/components/ReaderMenu';
 import { ReaderPage } from '@/features/reader/components/ReaderPage';
 import { ReaderSettingsSheet } from '@/features/reader/components/ReaderSettingsSheet';
 import { StripPage, StripScrollView, StripZoom, type StripZoomHandle } from '@/features/reader/components/StripZoom';
 import { TapZonesOverlay, tapActionAt } from '@/features/reader/components/TapZones';
 import { TransitionPage } from '@/features/reader/components/TransitionPage';
-import { ReaderRemote, TV_COLUMN_RATIO, type ReaderRemoteHandle } from '@/features/reader/components/ReaderRemote';
+import { ReaderMenuTV, TV_COLUMN_RATIO, type ReaderMenuTVHandle } from '@/features/reader/components/ReaderMenuTV';
 import { TransitionPageTV } from '@/features/reader/components/TransitionPageTV';
 import { ReaderStoreContext, createReaderStore } from '@/features/reader/stores/useReaderStore';
 import { type ReaderItem, prefetchAhead, prefetchChapter, readerItemKey, readerItems } from '@/features/reader/pages';
@@ -54,12 +53,18 @@ const NO_CHAPTERS: IMangaChapter[] = [];
 const PAGE_VIEWABILITY = { viewAreaCoveragePercentThreshold: 50 };
 const END_VIEWABILITY = { itemVisiblePercentThreshold: isTV ? 100 : 60 };
 
+/** Keeps the screen on while mounted; a component, so it's mounted only while the setting is on */
+const KeepAwake = () => {
+  useKeepAwake();
+  return null;
+};
+
 /**
  * A chapter's pages, in the reading mode from the reader settings. `id` is the AniList manga; `chapter` and
  * `provider` say which chapter on which provider, so the chapter list (for previous and next) comes from the same
  * cached query as the info screen's. A tap in the middle shows the menu: the native header and a bar with the page
  * slider, the chapters either side and the reading mode. The long strip runs on from one chapter into the next; the
- * paged modes end on a card that opens it. TV turns pages with the remote (ReaderRemote).
+ * paged modes end on a card that opens it. TV turns pages with the remote (ReaderMenuTV).
  */
 const Read = () => {
   const { width, height } = useWindowDimensions();
@@ -103,7 +108,7 @@ const Read = () => {
   const padding = paged ? 0 : isTV ? Math.round((width - stripWidth) / 2) : Math.round((width * sidePadding) / 100);
   const pageWidth = isTV ? stripWidth : width - padding * 2;
   const listRef = useRef<FlashListRef<ReaderItem>>(null);
-  const remote = useRef<ReaderRemoteHandle>(null);
+  const remote = useRef<ReaderMenuTVHandle>(null);
   // The item on screen in the paged modes, for the tap zones and the remote to turn from
   const currentIndex = useRef(0);
   const prefetched = useRef(new Map<string, 'disk' | 'memory'>());
@@ -484,7 +489,7 @@ const Read = () => {
         {keepScreenOn && <KeepAwake />}
         {body}
         {isTV ? (
-          <ReaderRemote
+          <ReaderMenuTV
             ref={remote}
             ready={ready}
             series={mangaTitle}
@@ -504,26 +509,18 @@ const Read = () => {
             onPageIndex={(chapterId, page) => pageIndex(chapterId, page)}
           />
         ) : (
-          <>
-            <ReaderHeader
-              ready={ready}
-              series={mangaTitle}
-              chapters={chapterList}
-              openedChapterId={opening.chapterId}
-            />
-            {ready && (
-              <ReaderMenuBar
-                chapters={chapterList}
-                openedChapterId={opening.chapterId}
-                readingMode={readingMode}
-                pagedMode={lastModes.paged}
-                stripMode={lastModes.strip}
-                onModeChange={changeMode}
-                onOpenChapter={openChapter}
-                onJump={jumpTo}
-              />
-            )}
-          </>
+          <ReaderMenu
+            ready={ready}
+            series={mangaTitle}
+            chapters={chapterList}
+            openedChapterId={opening.chapterId}
+            readingMode={readingMode}
+            pagedMode={lastModes.paged}
+            stripMode={lastModes.strip}
+            onModeChange={changeMode}
+            onOpenChapter={openChapter}
+            onJump={jumpTo}
+          />
         )}
         <ReaderSettingsSheet readingMode={readingMode} onModeChange={changeMode} />
       </View>

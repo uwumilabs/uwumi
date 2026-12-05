@@ -16,7 +16,7 @@ interface TransitionPageTVProps extends TransitionPageProps {
   pageCount: number;
 }
 
-// The remote's place on the card, drawn as the focus ring is: the buttons themselves never take the focus (ReaderRemote)
+// The remote's place on the card, drawn as the focus ring is: the buttons themselves never take the focus (ReaderMenuTV)
 const RING = { outlineWidth: TV_RING_WIDTH, outlineOffset: TV_RING_OFFSET };
 
 /**

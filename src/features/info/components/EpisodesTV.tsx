@@ -23,7 +23,7 @@ import { episodeImage, episodeNumber, type EpisodeContext, type EpisodeItem } fr
 import { episodeWatchHref } from '@/utils/routes';
 import { type FocusableView, TV_SNAP_CENTER, tvFocusScrollProps } from '@/utils/tv';
 import EpisodeActionsSheet from './EpisodeActionsSheet';
-import { TVJumpPad } from './TVJumpPad';
+import { GoToEpisodeTV } from './GoToEpisodeTV';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
@@ -179,7 +179,7 @@ const Preview = ({ upNext }: { upNext?: EpisodeItem }) => {
  * TV's episode view: ranges (or seasons) on the left, the episodes in the middle, the focused one previewed on the
  * right. It opens on the next episode to watch; number keys on the remote, or Go to episode, jump to one.
  */
-export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
+export const EpisodesTV = ({ onClose }: { onClose: () => void }) => {
   const theme = useCurrentTheme();
   const { title } = useShownTitle();
   const { episodes, context, movieSeasons, activeSeason, setSeason } = useEpisodeList();
@@ -412,7 +412,7 @@ export const TVEpisodes = ({ onClose }: { onClose: () => void }) => {
         episode={actions?.episode ?? null}
         context={context}
       />
-      <TVJumpPad
+      <GoToEpisodeTV
         open={padOpen !== null}
         initial={padOpen ?? ''}
         onClose={() => setPadOpen(null)}

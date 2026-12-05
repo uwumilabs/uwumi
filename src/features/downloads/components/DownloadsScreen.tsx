@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 import { MenuDialog, type MenuAction } from '@/components/native/context-menu/MenuDialog';
-import { HeaderMenu } from '@/components/native/menu/HeaderMenu';
+import { MENU_ICONS } from '@/components/native/context-menu/menuIcons';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/heroui';
@@ -18,6 +18,37 @@ import { StorageBar } from './StorageBar';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 
 const plural = (n: number) => `${n} download${n === 1 ? '' : 's'}`;
+
+const menuIcon = (name: keyof typeof MENU_ICONS) =>
+  Platform.OS === 'ios' ? MENU_ICONS[name].ios : MENU_ICONS[name].android;
+
+/**
+ * A ⋯ button at the end of the native header, listing the screen's actions: UIKit's menu on iOS, Material's dropdown
+ * on Android. TV shows the actions in the page instead: the header can't take the focus there.
+ */
+const HeaderMenu = ({ actions }: { actions: MenuAction[] }) => {
+  const theme = useCurrentTheme();
+  // Android's menu fills with the toolbar's background, which would also fill the ⋯ button without a container colour
+  const colors =
+    Platform.OS === 'android'
+      ? { backgroundColor: theme.overlay, buttonContainerColor: 'transparent', tintColor: theme.foreground }
+      : {};
+  return (
+    <Stack.Toolbar placement="right" {...colors}>
+      <Stack.Toolbar.Menu icon={menuIcon('more')} accessibilityLabel="More actions">
+        {actions.map((action) => (
+          <Stack.Toolbar.MenuAction
+            key={action.label}
+            icon={menuIcon(action.icon)}
+            destructive={action.destructive}
+            onPress={action.onPress}>
+            {action.label}
+          </Stack.Toolbar.MenuAction>
+        ))}
+      </Stack.Toolbar.Menu>
+    </Stack.Toolbar>
+  );
+};
 
 /** Downloads by show, with the device's space; Clear completed and Clear all sit in the header's ⋯ menu */
 export const DownloadsScreen = () => {

@@ -11,7 +11,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 const RANGE_SIZE = 100;
 const JUMP_BAR_SCREENS = 1.5;
-export const LIST_SHADOW_SIZE = 48;
+const LIST_SHADOW_SIZE = 48;
 // Half an item must show to count, so the sliver a jump leaves above its target (the shadow offset) doesn't pull the
 // range label back to the previous range
 const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 50 };

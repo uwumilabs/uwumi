@@ -27,7 +27,7 @@ interface Show {
  * as some (megaplay-hd) serve segments FFmpeg reads as pictures. `dub` defaults to the provider's setting. Resolves
  * with the last try's download.
  */
-export const downloadEpisode = async (
+const downloadEpisode = async (
   episode: EpisodeItem,
   context: EpisodeContext,
   show: Show,
