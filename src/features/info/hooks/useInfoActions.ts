@@ -1,9 +1,7 @@
-import { useCallback, useMemo } from 'react';
 import { useInfoParams } from '@/utils/routes';
-import { isSameTitle, useFavoriteStore } from '@/stores/useFavoriteStore';
+import { useFavoriteToggle } from '@/stores/useFavoriteStore';
 import { useShownTitle } from '@/api/infoQueries';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { haptics } from '@/lib/haptics';
 import { shareMedia } from '@/lib/share';
 import { isTV } from '@/utils/tv';
 
@@ -12,28 +10,7 @@ export const useInfoActions = () => {
   const { mediaType, type, id } = useInfoParams();
   const { title, image } = useShownTitle();
   const activeColor = useCurrentTheme().default;
-  const addFavorite = useFavoriteStore((state) => state.addFavorite);
-  const removeFavorite = useFavoriteStore((state) => state.removeFavorite);
-  const titleRef = useMemo(() => ({ id, type }), [id, type]);
-  const isFavorited = useFavoriteStore(
-    useCallback((state) => state.favorites.some((item) => isSameTitle(item, titleRef)), [titleRef]),
-  );
-
-  const toggleFavorite = useCallback(() => {
-    haptics.light();
-
-    if (isFavorited) {
-      removeFavorite(titleRef);
-    } else {
-      addFavorite({
-        id,
-        image: image ?? '',
-        type,
-        mediaType,
-        title: title ?? '',
-      });
-    }
-  }, [addFavorite, id, titleRef, isFavorited, removeFavorite, image, type, mediaType, title]);
+  const { isFavorited, toggle: toggleFavorite } = useFavoriteToggle({ id, type, mediaType, title, image });
 
   return {
     // Android TV has no share targets

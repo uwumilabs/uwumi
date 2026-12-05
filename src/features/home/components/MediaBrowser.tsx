@@ -1,18 +1,32 @@
 import React, { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
-import { SETTINGS_SCREENS, searchHref } from '@/utils/routes';
-import { ScrollView, View } from 'react-native';
+import { infoHref, SETTINGS_SCREENS, searchHref } from '@/utils/routes';
+import { ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { SearchField } from '@/components/ui/heroui';
+import { MediaStatus } from 'react-native-consumet';
+import { SearchField, SkeletonGroup } from '@/components/ui/heroui';
 import { MediaType } from '@/constants/types';
-import { mediaFeedKey, mediaFeeds } from '@/api/mediaQueries';
-import { cardMeta, infoTitle, mediaTypeLabel, type MediaItem } from '@/utils/media';
+import { mediaFeedKey, mediaFeeds, useMediaFeed } from '@/api/mediaQueries';
+import {
+  formatLabel,
+  infoTitle,
+  mediaDetails,
+  mediaTypeLabel,
+  scoreLabel,
+  scoreValue,
+  type MediaItem,
+} from '@/utils/media';
 import { descriptionText } from '@/utils/format';
 import { cachedMediaInfo } from '@/api/infoQueries';
 import { useUnwatchedCounts } from '@/api/favoriteQueries';
-import { useFavoriteStore } from '@/stores/useFavoriteStore';
+import { useFavoriteStore, useFavoriteToggle } from '@/stores/useFavoriteStore';
 import { isTV, tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
+import { CardChip, CardScrim, toCardItems } from '@/components/media/CardList';
 import { MediaCarousel } from '@/components/media/MediaCarousel';
+import { IoniconsIcon } from '@/components/ui/Icons';
+import { Image } from '@/components/ui/Image';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import {
   ContinueReadingRow,
   ContinueWatchingRow,
@@ -34,9 +48,133 @@ interface MediaBrowserProps {
 
 const FEED_TITLES = { trending: 'Trending', popular: 'Popular' } as const;
 
+// The top of Trending: the phone's spotlight cards, and on TV the cards whose hero shows their rank
+const TOP_TRENDING = 5;
+const SPOTLIGHT_GAP = 12;
+const SPOTLIGHT_INSET = 16;
+const SPOTLIGHT_ASPECT = 0.56;
+
+const SpotlightCard = ({
+  item,
+  rank,
+  mediaType,
+  width,
+}: {
+  item: MediaItem;
+  rank: number;
+  mediaType: MediaType;
+  width: number;
+}) => {
+  const router = useRouter();
+  const title = infoTitle(item, useTitleLanguage()) ?? '';
+  const favorite = useFavoriteToggle({ id: item.id, type: item.type, mediaType, title, image: item.image });
+  const score = scoreValue(item.rating as number | undefined);
+  const format = formatLabel(item.type);
+  const details = mediaDetails(item, mediaType);
+  const meta = [scoreLabel(item.rating as number | undefined), format, details].filter(Boolean).join(' · ');
+  // AniList results carry the cover's main colour, shown while the picture loads
+  const tint = typeof item.color === 'string' ? item.color : undefined;
+
+  return (
+    <RippleButton
+      testID="home-spotlight-card"
+      accessibilityLabel={[`Number ${rank} in trending`, title, format, score && `rated ${score}`, details]
+        .filter(Boolean)
+        .join(', ')}
+      onPress={() => router.push(infoHref({ mediaType, id: item.id, type: item.type, image: item.image, title }))}
+      className="overflow-hidden rounded-[18px] bg-default p-0"
+      style={{ width, height: Math.round(width * SPOTLIGHT_ASPECT), backgroundColor: tint }}>
+      {/* The wide picture: AniList's banner or TMDB's backdrop, else the poster */}
+      <Image
+        source={(item.cover as string | undefined) || item.image}
+        style={{ width: '100%', height: '100%' }}
+        contentFit="cover"
+      />
+      <CardScrim />
+      <View className="absolute inset-x-3.5 bottom-3.5 flex-row items-end gap-3">
+        <View className="min-w-0 flex-1 gap-1">
+          <View className="flex-row">
+            <CardChip tone="rank" label={`#${rank} trending`} />
+          </View>
+          <Text className="text-[24px] font-extrabold leading-7 text-white" numberOfLines={2}>
+            {title}
+          </Text>
+          {!!meta && (
+            <Text className="text-xs text-white/80" numberOfLines={1}>
+              {meta}
+            </Text>
+          )}
+        </View>
+        <RippleButton
+          testID="home-spotlight-favorite"
+          accessibilityLabel={favorite.isFavorited ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
+          onPress={favorite.toggle}
+          className="size-10 items-center justify-center rounded-full border border-white/20 bg-black/45 p-0">
+          <IoniconsIcon name={favorite.isFavorited ? 'heart' : 'heart-outline'} size={20} color="#ffffff" />
+        </RippleButton>
+      </View>
+    </RippleButton>
+  );
+};
+
+/**
+ * Phone: the top of the tab's Trending feed as wide cards to swipe through, above the rows. It reads the same query as
+ * the Trending row, so it costs no request; if that feed fails, the row below says so and this shows nothing.
+ */
+const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
+  const { width: screenWidth } = useShownWindowDimensions();
+  const width = screenWidth - SPOTLIGHT_INSET * 2;
+  const [index, setIndex] = useState(0);
+  const feed = useMediaFeed<MediaItem>(mediaType, 'trending');
+  const items = useMemo(() => toCardItems(feed.data?.pages[0]?.results).slice(0, TOP_TRENDING), [feed.data]);
+
+  if (feed.isLoading && !feed.data) {
+    return (
+      <SkeletonGroup isLoading animation={false}>
+        <View style={{ paddingHorizontal: SPOTLIGHT_INSET }}>
+          <SkeletonGroup.Item className="rounded-[18px]" style={{ height: Math.round(width * SPOTLIGHT_ASPECT) }} />
+        </View>
+      </SkeletonGroup>
+    );
+  }
+  if (items.length === 0) return null;
+
+  return (
+    <View testID="home-spotlight" className="gap-2">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        snapToInterval={width + SPOTLIGHT_GAP}
+        disableIntervalMomentum
+        contentContainerStyle={{ paddingHorizontal: SPOTLIGHT_INSET, gap: SPOTLIGHT_GAP }}
+        onMomentumScrollEnd={({ nativeEvent }) =>
+          setIndex(Math.round(nativeEvent.contentOffset.x / (width + SPOTLIGHT_GAP)))
+        }>
+        {items.map((item, i) => (
+          <SpotlightCard key={item.id} item={item} rank={i + 1} mediaType={mediaType} width={width} />
+        ))}
+      </ScrollView>
+      <View
+        className="flex-row justify-center gap-1.5"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants">
+        {items.map((item, i) => (
+          <Animated.View
+            key={item.id}
+            className={i === index ? 'h-1.5 rounded-full bg-foreground' : 'h-1.5 rounded-full bg-muted/50'}
+            style={{ width: i === index ? 16 : 6, transitionProperty: 'width', transitionDuration: 200 }}
+          />
+        ))}
+      </View>
+    </View>
+  );
+});
+TrendingSpotlight.displayName = 'TrendingSpotlight';
+
 /** Favorites with episodes out since the viewer last caught up, newest favorite first. Hidden when there are none. */
 const NewFromFavoritesRow = memo(
-  ({ mediaType, onItemFocus }: { mediaType: MediaType; onItemFocus?: (item: MediaItem) => void }) => {
+  ({ mediaType, onItemFocus }: { mediaType: MediaType; onItemFocus?: (item: MediaItem, index: number) => void }) => {
     const router = useRouter();
     const allFavorites = useFavoriteStore((state) => state.favorites);
     const favorites = useMemo(
@@ -74,16 +212,23 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
   const showHero = useHomeHeroStore((state) => state.show);
   const titleLanguage = useTitleLanguage();
 
-  const heroFromCard = (kicker: string) => (item: MediaItem) =>
-    showHero(mediaType, {
-      kicker,
-      title: infoTitle(item, titleLanguage) ?? '',
-      meta: [cardMeta(item), item.releaseDate && String(item.releaseDate).slice(0, 4)].filter(
-        (part): part is string => !!part,
-      ),
-      description: descriptionText(item.description),
-      image: (item.cover as string | undefined) || item.image,
-    });
+  // `ranked`: the row is Trending, whose top cards show their place
+  const heroFromCard =
+    (kicker: string, ranked = false) =>
+    (item: MediaItem, index: number) =>
+      showHero(mediaType, {
+        kicker,
+        rank: ranked && index < TOP_TRENDING ? index + 1 : undefined,
+        title: infoTitle(item, titleLanguage) ?? '',
+        meta: [
+          scoreLabel(item.rating as number | undefined),
+          formatLabel(item.type),
+          mediaDetails(item, mediaType),
+        ].filter((part): part is string => !!part),
+        status: item.status === MediaStatus.ONGOING ? 'Releasing' : undefined,
+        description: descriptionText(item.description),
+        image: (item.cover as string | undefined) || item.image,
+      });
 
   const heroFromHistory: ContinueWatchingFocus = (entry, { isCompleted, minutesLeft }) => {
     const info = cachedMediaInfo(queryClient, { ...entry.infoParams, mediaType: entry.mediaType });
@@ -134,6 +279,8 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
         </RippleButton>
       </View>
 
+      {!isTV && <TrendingSpotlight mediaType={mediaType} />}
+
       {mediaType === MediaType.MANGA ? (
         <ContinueReadingRow />
       ) : (
@@ -154,7 +301,7 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
           feed={feed}
           mediaType={mediaType}
           isFirstRow={index === 0 && !hasContinueRow}
-          onItemFocus={isTV ? heroFromCard(title) : undefined}
+          onItemFocus={isTV ? heroFromCard(title, feed === 'trending') : undefined}
         />
       ))}
     </ScrollView>

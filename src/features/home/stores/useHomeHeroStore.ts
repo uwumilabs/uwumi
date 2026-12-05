@@ -7,6 +7,10 @@ export interface HeroItem {
   kicker: string;
   title: string;
   meta: string[];
+  /** After the details, in green: "Releasing" while it airs */
+  status?: string;
+  /** Its place in the tab's Trending, for the top few: the kicker becomes a "#1 Trending" chip */
+  rank?: number;
   description?: string;
   image?: string;
   /** What Hold OK offers, when the card has a menu */

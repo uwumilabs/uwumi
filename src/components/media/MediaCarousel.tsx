@@ -34,7 +34,7 @@ interface MediaCarouselProps {
   /** For a row of `items`: where its "All" link leads */
   onAll?: () => void;
   /** TV: a card took the D-pad focus */
-  onItemFocus?: (item: MediaItem) => void;
+  onItemFocus?: (item: MediaItem, index: number) => void;
 }
 
 export const MediaCarousel: React.FC<MediaCarouselProps> = memo(

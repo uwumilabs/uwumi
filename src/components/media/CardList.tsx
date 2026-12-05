@@ -40,18 +40,19 @@ export const CardScrim = () => (
   <LinearGradient pointerEvents="none" colors={SCRIM} locations={SCRIM_STOPS} style={StyleSheet.absoluteFill} />
 );
 
-const CHIP_TONES = {
-  glass: 'bg-black/65',
-  new: 'bg-success',
-  soon: 'bg-accent',
-};
-const CHIP_TEXT = {
-  glass: 'text-white',
-  new: 'text-success-foreground',
-  soon: 'text-accent-foreground',
-};
+type ChipTone = 'glass' | 'new' | 'soon' | 'rank';
 
-/** A small label on a card's picture: its score (with a star), its format, "2 new" or "Soon" */
+/** A tone's fill and text: the theme's, except the glass chip, which is dark on any picture in either theme */
+const chipColors = (tone: ChipTone, theme: ReturnType<typeof useCurrentTheme>) =>
+  tone === 'new'
+    ? [theme.success, theme.successForeground]
+    : tone === 'soon'
+      ? [theme.accent, theme.accentForeground]
+      : tone === 'rank'
+        ? [theme.warning, theme.warningForeground]
+        : ['rgba(0,0,0,0.65)', '#ffffff'];
+
+/** A small label on a card's picture: its score (with a star), its format, "2 new", "Soon" or its trending rank */
 export const CardChip = ({
   label,
   tone = 'glass',
@@ -59,23 +60,26 @@ export const CardChip = ({
   shrink,
 }: {
   label: string;
-  tone?: keyof typeof CHIP_TONES;
+  tone?: ChipTone;
   star?: boolean;
   /** Gives way to the chip beside it on a narrow card */
   shrink?: boolean;
-}) => (
-  <View
-    className={cn('flex-row items-center gap-0.5 rounded-md', isTV ? 'h-6 px-2' : 'h-5 px-1.5', CHIP_TONES[tone])}
-    style={shrink ? { flexShrink: 1 } : { flexShrink: 0 }}>
-    {star && <IoniconsIcon name="star" size={isTV ? 12 : 10} color={STAR} />}
-    <Text
-      className={cn(isTV ? 'text-[12px]' : 'text-[10px]', 'font-extrabold uppercase', CHIP_TEXT[tone])}
-      style={{ letterSpacing: 0.4 }}
-      numberOfLines={1}>
-      {label}
-    </Text>
-  </View>
-);
+}) => {
+  const [fill, text] = chipColors(tone, useCurrentTheme());
+  return (
+    <View
+      className={cn('flex-row items-center gap-0.5 rounded-md', isTV ? 'h-6 px-2' : 'h-5 px-1.5')}
+      style={{ flexShrink: shrink ? 1 : 0, backgroundColor: fill }}>
+      {star && <IoniconsIcon name="star" size={isTV ? 12 : 10} color={STAR} />}
+      <Text
+        className={cn(isTV ? 'text-[12px]' : 'text-[10px]', 'font-extrabold uppercase')}
+        style={{ letterSpacing: 0.4, color: text }}
+        numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+};
 
 export interface CardListProps {
   staticData?: MediaItem[] | undefined;
@@ -98,7 +102,7 @@ export interface MediaCardProps {
   sharedTag?: string;
   onPress?: (item: MediaItem) => void;
   /** TV: the card took the D-pad focus */
-  onFocus?: (item: MediaItem) => void;
+  onFocus?: (item: MediaItem, index: number) => void;
   badge?: number;
 }
 
@@ -189,7 +193,7 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
         accessibilityLabel={label}
         className={isTV ? 'p-0' : 'p-0 rounded-none'}
         hasTVPreferredFocus={isTV && (preferredFocus ?? index === 0) ? true : undefined}
-        onFocus={onFocus && (() => onFocus(item))}
+        onFocus={onFocus && (() => onFocus(item, index))}
         onPress={handlePress}>
         <AnimatedStyledCard
           entering={animateEntry && !isSearch && index < 12 ? FadeInDown.delay(50 * index).duration(300) : undefined}

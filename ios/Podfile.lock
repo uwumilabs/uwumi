@@ -31,7 +31,7 @@ PODS:
   - EXJSONUtils (58.0.1)
   - EXManifests (58.0.1):
     - ExpoModulesCore
-  - Expo (58.1.0):
+  - Expo (58.1.1):
     - ExpoModulesCore
     - ExpoModulesJSI
     - hermes-engine
@@ -156,7 +156,7 @@ PODS:
     - ExpoModulesCore
   - ExpoDomWebView (58.0.2):
     - ExpoModulesCore
-  - ExpoFileSystem (58.0.15):
+  - ExpoFileSystem (58.0.16):
     - ExpoModulesCore
   - ExpoFont (58.0.12):
     - ExpoModulesCore
@@ -179,7 +179,7 @@ PODS:
     - ExpoModulesCore
   - ExpoLogBox (58.0.15):
     - React-Core
-  - ExpoModulesCore (58.2.0):
+  - ExpoModulesCore (58.2.1):
     - ExpoModulesJSI
     - hermes-engine
     - RCTRequired
@@ -207,24 +207,24 @@ PODS:
   - ExpoModulesJSI (58.0.24):
     - React-Core
     - ReactCommon
-  - ExpoModulesWorklets (58.2.0):
+  - ExpoModulesWorklets (58.2.1):
     - ExpoModulesCore
     - ExpoModulesJSI
-  - ExpoModulesWorkletsAdapter (58.2.0):
+  - ExpoModulesWorkletsAdapter (58.2.1):
     - ExpoModulesCore
     - ExpoModulesJSI
     - ExpoModulesWorklets
     - RNWorklets
-  - ExpoNotifications (58.1.10):
+  - ExpoNotifications (58.1.11):
     - ExpoModulesCore
-  - ExpoRouter (58.0.33):
+  - ExpoRouter (58.0.34):
     - ExpoModulesCore
     - RNScreens
   - ExpoSplashScreen (58.0.15):
     - ExpoModulesCore
   - ExpoStatusBar (58.0.5):
     - ExpoModulesCore
-  - ExpoUI (58.0.30):
+  - ExpoUI (58.1.0):
     - ExpoModulesCore
     - ExpoModulesWorklets
     - React-RCTFabric
@@ -2417,7 +2417,7 @@ PODS:
     - ReactNativeDependencies
     - RNWorklets (>= 0.8.0)
     - Yoga
-  - RNReanimated (4.8.0):
+  - RNReanimated (4.8.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2440,37 +2440,12 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - RNReanimated/apple (= 4.8.0)
-    - RNReanimated/common (= 4.8.0)
-    - RNReanimated/view (= 4.8.0)
+    - RNReanimated/apple (= 4.8.1)
+    - RNReanimated/common (= 4.8.1)
+    - RNReanimated/view (= 4.8.1)
     - RNWorklets
     - Yoga
-  - RNReanimated/apple (4.8.0):
-    - hermes-engine
-    - RCTRequired
-    - RCTTypeSafety
-    - React-bridging
-    - React-Core
-    - React-Core-prebuilt
-    - React-cxxstableapi
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-hermes
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-renderercss
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/core
-    - ReactNativeDependencies
-    - RNWorklets
-    - Yoga
-  - RNReanimated/common (4.8.0):
+  - RNReanimated/apple (4.8.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2495,7 +2470,32 @@ PODS:
     - ReactNativeDependencies
     - RNWorklets
     - Yoga
-  - RNReanimated/view (4.8.0):
+  - RNReanimated/common (4.8.1):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-hermes
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - RNWorklets
+    - Yoga
+  - RNReanimated/view (4.8.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3181,7 +3181,7 @@ SPEC CHECKSUMS:
   EXConstants: aeda76f4be923fc719522ae162dd0b8c6483f9cc
   EXJSONUtils: d59bf6b18639752631a81818559b2675a46f99e2
   EXManifests: b0b83ad894166f7e080b18814c5e73aed46e366e
-  Expo: 58f7b09c8b550a1417b8bdeeba7dcdd4056d5338
+  Expo: ec2e40090f9e4075663665bd13f944d85e61f882
   expo-dev-client: d4efe3277e9ba7753e85ba0e8da02782097f68d8
   expo-dev-launcher: b2eaf685d66abfe2c9b703c6a045c9754975cdad
   expo-dev-menu: b86208e4963fbcd1be7360969e5398fc79db4f37
@@ -3190,7 +3190,7 @@ SPEC CHECKSUMS:
   ExpoAsset: eda9e4844b55b78d4e71a0e2de767a038f3a0806
   ExpoDocumentPicker: 3e8fdb323db3ad2f7c8bbd21fdad3b982f1cf178
   ExpoDomWebView: b2a6d681b9d34c23b1f584321386ca8da1d36afb
-  ExpoFileSystem: 9ac4a5737d52190423b9408a80d30ae27a3026c8
+  ExpoFileSystem: de2e3209736aae3ca55899e8aaf62f267b7d61b5
   ExpoFont: daea737a2e3742f9a946f2884518e70dd37011f3
   ExpoGlassEffect: 08d1ca0dd20c907c4248522627461872e6bdc0a9
   ExpoHaptics: d3a61f836a88c0061644473761a6ca499a14b19a
@@ -3199,15 +3199,15 @@ SPEC CHECKSUMS:
   ExpoLinearGradient: e81cbb3fa10d99d8fd855bbe78a464ab395a8f44
   ExpoLinking: 62836d27eef5815b20abaebfa7683b18a32bafd1
   ExpoLogBox: 9bfba7bb99c806b678703e6c62323f3c4785e706
-  ExpoModulesCore: 0c4323febe50bdbfe0dfb926906fcc52f5bc0867
+  ExpoModulesCore: ec74866b96cb06f528d4b8384cdb28ce5ff8355f
   ExpoModulesJSI: bb7cee52e0461934e852c23383c36a5d11168c00
-  ExpoModulesWorklets: 09e4b95feaa83a1539a5d3b7b7d468562e1fafbd
-  ExpoModulesWorkletsAdapter: fc5c582c653bf4a4bb127071579aeea14383ed2b
-  ExpoNotifications: 4592dff05e4ac191784186917c0e6beee3eec43c
-  ExpoRouter: 5c647d3dcd79d921709d8e3334de3a01a40ca6a3
+  ExpoModulesWorklets: 7dd0ec40ea4a63a77666827d91c360413892574d
+  ExpoModulesWorkletsAdapter: 022338923e1016e3ffcf7a8ae85659c8646b14e6
+  ExpoNotifications: e39fb39b0680894f604f03e485f42d16813be20d
+  ExpoRouter: 568da1f07a37743f94a575ceaec2ff6cbaf5d688
   ExpoSplashScreen: 8faa4bb34aa5deee97b024ac1060167cf2b25305
   ExpoStatusBar: 38eff05a54229c9a388cb56cef29117b8dc77eb1
-  ExpoUI: c99698900f1643a9c76967a8165218783667adb6
+  ExpoUI: d4c0412567db2624b0c658e81a2fa216874dc339
   ExpoWebBrowser: f70b404ac8e3a522e0757cb2b64b175e01cc47c5
   EXUpdatesInterface: 1c6a522d0eb0485f4de3fa55d0316288763b3f10
   fast_float: 9693371e9800f5a1f6226afda015031169e35b73
@@ -3316,7 +3316,7 @@ SPEC CHECKSUMS:
   ReactNativeVideo: 63257996f50f323cb819ce7a0ed89f838cce8308
   RNDns: da178486f0ba1af76463ac0cb606a165118373fb
   RNGestureHandler: ddbdf3f293a498368803f8181ff157271ac05c48
-  RNReanimated: 5d42ee756ab4daec79cfd56bc0079780e7cdfd8a
+  RNReanimated: c445724f71c1b2e0e9d41c665ce1a5b682276ce0
   RNScreens: e4c2c2aa9576604868c0b250096c295a487e1d9e
   RNSVG: c3f9498aa208ae99a217dd3d698251677b224890
   RNWorklets: 35c54908ca544ef8b1be8be528314b664b45894a

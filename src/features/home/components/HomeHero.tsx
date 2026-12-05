@@ -8,6 +8,7 @@ import { HUXStack } from '@/components/ui/ui-primitives';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { useHomeHeroStore } from '@/features/home/stores/useHomeHeroStore';
+import { CardChip } from '@/components/media/CardList';
 
 // The share of the screen the hero takes; the focused row fills the rest
 const HERO_HEIGHT = 0.5;
@@ -49,11 +50,17 @@ export const HomeHero = ({ mediaType }: { mediaType: MediaType }) => {
       )}
       {hero && (
         <View style={{ paddingLeft: ROW.padding * 2, maxWidth: '62%' }} className="gap-2">
-          <Text className="text-xs font-bold uppercase tracking-widest text-warning">{hero.kicker}</Text>
+          {hero.rank ? (
+            <View className="flex-row">
+              <CardChip tone="rank" label={`#${hero.rank} ${hero.kicker}`} />
+            </View>
+          ) : (
+            <Text className="text-xs font-bold uppercase tracking-widest text-warning">{hero.kicker}</Text>
+          )}
           <Text className="text-4xl font-extrabold text-foreground" numberOfLines={2}>
             {hero.title}
           </Text>
-          {hero.meta.length > 0 && (
+          {(hero.meta.length > 0 || !!hero.status) && (
             <HUXStack className="items-center gap-2.5">
               {hero.meta.map((part, index) => (
                 <Fragment key={part}>
@@ -61,6 +68,14 @@ export const HomeHero = ({ mediaType }: { mediaType: MediaType }) => {
                   <Text className="text-base text-foreground">{part}</Text>
                 </Fragment>
               ))}
+              {!!hero.status && (
+                <>
+                  {hero.meta.length > 0 && <Text className="text-base text-subtle">|</Text>}
+                  <Text className="text-base" style={{ color: theme.success }}>
+                    {hero.status}
+                  </Text>
+                </>
+              )}
             </HUXStack>
           )}
           {!!hero.description && (

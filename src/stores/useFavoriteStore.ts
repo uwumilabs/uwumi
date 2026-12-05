@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import type { MediaItem } from '@/utils/media';
 import { persist } from 'zustand/middleware';
+import type { MediaType } from '@/constants/types';
+import { haptics } from '@/lib/haptics';
 import { persistStorage } from '@/lib/MMKV';
 
 type TitleRef = { id: string | number; type?: unknown };
@@ -29,3 +31,27 @@ export const useFavoriteStore = create<FavoriteState>()(
     },
   ),
 );
+
+/** A title's place in favorites and the toggle for it; a new favorite keeps the title and picture its cards show */
+export const useFavoriteToggle = ({
+  id,
+  type,
+  mediaType,
+  title,
+  image,
+}: {
+  id: string;
+  type?: MediaItem['type'];
+  mediaType: MediaType;
+  title?: string;
+  image?: string;
+}) => {
+  const isFavorited = useFavoriteStore((state) => state.favorites.some((item) => isSameTitle(item, { id, type })));
+  const toggle = () => {
+    haptics.light();
+    const { addFavorite, removeFavorite } = useFavoriteStore.getState();
+    if (isFavorited) removeFavorite({ id, type });
+    else addFavorite({ id, image: image ?? '', type, mediaType, title: title ?? '' });
+  };
+  return { isFavorited, toggle };
+};

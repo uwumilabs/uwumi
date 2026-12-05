@@ -84,10 +84,6 @@ export const scoreLabel = (rating?: number) => {
   return score ? `★ ${score}` : undefined;
 };
 
-/** A card's second line: what it is and its score out of 10 ("TV · ★ 7.9") */
-export const cardMeta = (item: { type?: string; rating?: number }) =>
-  [formatLabel(item.type), scoreLabel(item.rating)].filter(Boolean).join(' · ');
-
 const count = (value: unknown, unit: string) =>
   typeof value === 'number' && value > 0 ? `${value.toLocaleString()} ${unit}` : undefined;
 
