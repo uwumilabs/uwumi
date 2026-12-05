@@ -76,3 +76,4 @@ export const tvFocusScrollProps = (padding: number) =>
     : undefined;
 
 export const TV_SNAP_CENTER = isTV ? ('center' as const) : undefined;
+export const TV_SNAP_START = isTV ? ('start' as const) : undefined;

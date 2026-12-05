@@ -54,7 +54,8 @@ const RailItem = ({ label, testID, icon, glyph, expanded, itemRef, isFocused: se
         alignItems: 'center',
         gap: 16,
         height: 56,
-        paddingHorizontal: 18,
+        // Collapsed, an item is the rail's 88 less its 12 each side: 2 of border and 16 of padding leave the 28 icon
+        paddingHorizontal: 16,
         borderRadius: 28,
         // The current tab keeps its indicator; focus adds the soft fill native lists use
         backgroundColor: selected ? theme.default : focused ? hexToRGB(theme.foreground, 0.14) : 'transparent',

@@ -33,7 +33,7 @@ import { queryError } from '@/utils/errors';
 import { chapterDetails, chapterTitle } from '@/utils/manga';
 import { formatLabel, infoTitle, type MediaItem } from '@/utils/media';
 import { infoHref, readerHref, useShowParams } from '@/utils/routes';
-import { isTV, tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
+import { isTV, tvFocusScrollProps, TV_SNAP_START } from '@/utils/tv';
 import { AboutTab } from './AboutTab';
 import { EpisodeFilterSheet } from './EpisodeFilterSheet';
 import { EpisodeScrubber } from './EpisodeScrubber';
@@ -49,6 +49,9 @@ type Row =
   | { kind: 'no-match' }
   | { kind: 'about' };
 
+const DIMMED = { opacity: 0.5 };
+// TV: room above the focused chapter for the one before it
+const CHAPTER_CONTEXT = 72;
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as unknown as typeof FlashList;
 // Lists this long get the fast-scroll thumb, and longer than this the search field
 const SCRUBBER_MIN = 50;
@@ -94,17 +97,19 @@ const ChapterRow = memo(
     const name = title !== label && !title.startsWith(label) ? title : undefined;
     const details = chapterDetails(chapter);
     const inProgress = current && !!page && page > 1;
+    // A read chapter dims its words, not the row, which draws the TV focus ring
+    const dim = read && !current ? DIMMED : undefined;
 
     return (
-      <View scrollSnapAlign={TV_SNAP_CENTER}>
+      <View scrollSnapAlign={TV_SNAP_START}>
         <TVFocusWrapper
           testID="chapter-row"
           focusScale={1}
           focusBorderRadius={14}
           onPress={() => onOpen(chapter, inProgress ? page : undefined)}
-          className={`flex-row items-center gap-3 ${current ? 'mx-2 my-0.5 min-h-16 rounded-[14px] bg-accent/10 p-2' : 'min-h-14 px-4 py-2'}`}
-          style={read && !current ? { opacity: 0.5 } : undefined}>
-          <HUYStack className={`min-w-0 flex-1 ${inProgress ? 'gap-1.5' : 'gap-0.5'}`}>
+          // TV: plain rows keep the focus ring's width from the screen's edges
+          className={`flex-row items-center gap-3 ${current ? 'mx-2 my-0.5 min-h-16 rounded-[14px] bg-accent/10 p-2' : isTV ? 'mx-1.5 min-h-14 px-2.5 py-2' : 'min-h-14 px-4 py-2'}`}>
+          <HUYStack className={`min-w-0 flex-1 ${inProgress ? 'gap-1.5' : 'gap-0.5'}`} style={dim}>
             <Text
               className={`text-[15px] ${current ? 'font-semibold text-accent' : 'font-medium text-foreground'}`}
               numberOfLines={1}>
@@ -127,7 +132,7 @@ const ChapterRow = memo(
               </Text>
             ) : null}
           </HUYStack>
-          {read && !current && <IoniconsIcon name="checkmark" size={20} color={theme.subtle} />}
+          {read && !current && <IoniconsIcon name="checkmark" size={20} color={theme.subtle} style={dim} />}
         </TVFocusWrapper>
       </View>
     );
@@ -418,7 +423,9 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
         keyboardShouldPersistTaps="handled"
         renderScrollComponent={GestureScrollView}
         removeClippedSubviews={isTV ? false : undefined}
-        {...tvFocusScrollProps(16 + headerHeight + strip.stripHeight)}
+        // TV: the focused chapter lands one row below the pinned bar and strip, so the one before it shows. Centring
+        // can't allow for an inset this tall: react-native-tvos centres on the padding's half
+        {...tvFocusScrollProps(headerHeight + strip.stripHeight + CHAPTER_CONTEXT)}
       />
       {strip.everPinned && (
         <Animated.View
