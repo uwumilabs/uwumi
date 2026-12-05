@@ -1,10 +1,9 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Button } from './heroui';
 import { Text, View } from 'react-native';
-import { useBackHandler } from '@/hooks/useBackHandler';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { IoniconsIcon } from './Icons';
-import { isTV, tvFocusRingStyle } from '@/utils/tv';
+import { focusOnMount, isTV, tvFocusRingStyle } from '@/utils/tv';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import { RippleButton } from './ui-primitives';
 
@@ -31,14 +30,6 @@ const SelectView = ({
   const selectedOption = useMemo(() => SelectItem.find((item) => item.value === value), [SelectItem, value]);
   const currentTheme = useCurrentTheme();
   const [isOpen, setIsOpen] = useState(false);
-
-  useBackHandler(
-    isTV && isOpen,
-    useCallback(() => {
-      setIsOpen(false);
-      return true;
-    }, []),
-  );
 
   const handleValueChange = useCallback(
     (option: SelectOption) => {
@@ -75,7 +66,7 @@ const SelectView = ({
                 key={item.value}
                 testID={testID && `${testID}-option`}
                 onPress={() => handleValueChange(item)}
-                hasTVPreferredFocus={isSelected}
+                ref={isSelected ? focusOnMount : undefined}
                 focusScale={1}>
                 <View className="flex-row items-center gap-3 flex-1 py-3 px-4">
                   <Text className="text-base text-foreground flex-1">{item.name}</Text>

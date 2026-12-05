@@ -3,6 +3,7 @@ import { DialogContent } from './DialogContent';
 import { Dialog } from './heroui';
 import { Button } from './Button';
 import { HUXStack, HUYStack } from './ui-primitives';
+import { focusOnMount } from '@/utils/tv';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -38,7 +39,7 @@ export const ConfirmDialog = ({
               testID={`${testID}-cancel`}
               onPress={() => onOpenChange(false)}
               // The safe choice gets the D-pad first
-              hasTVPreferredFocus
+              ref={focusOnMount}
               variant="ghost"
               isIconOnly={false}
               className="min-w-25">

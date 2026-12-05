@@ -3,6 +3,7 @@
 import React from 'react';
 import { Chip as HeroChip } from 'heroui-native/chip';
 import { isTV } from '@/utils/tv';
+export { Accordion } from 'heroui-native/accordion';
 export { Avatar } from 'heroui-native/avatar';
 export { Button } from 'heroui-native/button';
 export { Card } from 'heroui-native/card';

@@ -5,6 +5,7 @@ import { DialogContent } from '@/components/ui/DialogContent';
 import { Dialog } from '@/components/ui/heroui';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import type { MenuIcon } from './menuIcons';
+import { focusOnMount } from '@/utils/tv';
 
 export interface MenuAction {
   label: string;
@@ -20,7 +21,8 @@ export interface CardPressProps {
   onLongPress?: () => void;
   onFocus?: () => void;
   onBlur?: () => void;
-  hasTVPreferredFocus?: boolean;
+  /** TV: the card's view, which takes the focus back as its menu closes */
+  ref?: (view: unknown) => void;
 }
 
 export interface ContextMenuProps {
@@ -61,7 +63,7 @@ export const MenuDialog = ({
           <TVFocusWrapper
             key={action.label}
             testID={testID && `${testID}-action`}
-            hasTVPreferredFocus={index === 0}
+            ref={index === 0 ? focusOnMount : undefined}
             focusScale={1}
             focusBorderRadius={12}
             accessibilityRole="button"

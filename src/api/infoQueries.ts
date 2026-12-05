@@ -2,7 +2,7 @@ import { useInfoParams, useShowParams } from '@/utils/routes';
 import { infoTitle } from '@/utils/media';
 import { TMDB_API_KEY } from '@/constants/config';
 import { MediaType } from '@/constants/types';
-import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IAnimeInfo, IMovieInfo, MediaFormat, META, TvType, IMetaAnimeEpisode } from 'react-native-consumet';
 import { loadAnimeProvider, loadMovieProvider } from '@/stores/useExtensionStore';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
@@ -50,6 +50,31 @@ export function useShownTitle() {
   return { title: title || infoTitle(data, titleLanguage), image: image || data?.image };
 }
 
+/** An AniList anime's episodes on a provider */
+export const animeEpisodesQuery = (id: string, provider: string) =>
+  queryOptions<IMetaAnimeEpisode[]>({
+    queryKey: ['anime', 'episodes', id, provider],
+    queryFn: async () => new META.Anilist(await loadAnimeProvider(provider)).fetchEpisodesListById(id),
+  });
+
+/** The info page's TMDB info, with the provider's ids for its episodes */
+export const moviesEpisodesQuery = (
+  queryClient: QueryClient,
+  id: string,
+  type: MediaFormat | TvType,
+  provider: string,
+) =>
+  queryOptions<IMovieInfo>({
+    queryKey: ['tmdb', 'episodes', id, type, provider],
+    queryFn: async () => {
+      const [info, movieProvider] = await Promise.all([
+        queryClient.ensureQueryData(tmdbInfoQuery(id, type)),
+        loadMovieProvider(provider),
+      ]);
+      return new META.TMDB(TMDB_API_KEY, movieProvider).matchProviderEpisodes(info);
+    },
+  });
+
 export function useAnimeEpisodes({
   id,
   provider,
@@ -59,11 +84,7 @@ export function useAnimeEpisodes({
   provider: string;
   enabled?: boolean;
 }) {
-  return useQuery<IMetaAnimeEpisode[]>({
-    queryKey: ['anime', 'episodes', id, provider],
-    enabled: enabled && !!id,
-    queryFn: async () => new META.Anilist(await loadAnimeProvider(provider)).fetchEpisodesListById(id),
-  });
+  return useQuery({ ...animeEpisodesQuery(id, provider), enabled: enabled && !!id });
 }
 
 export function useMoviesEpisodes({
@@ -78,16 +99,5 @@ export function useMoviesEpisodes({
   enabled?: boolean;
 }) {
   const queryClient = useQueryClient();
-  return useQuery<IMovieInfo>({
-    queryKey: ['tmdb', 'episodes', id, type, provider],
-    // The info page's TMDB info, with the provider's ids for its episodes
-    queryFn: async () => {
-      const [info, movieProvider] = await Promise.all([
-        queryClient.ensureQueryData(tmdbInfoQuery(id, type)),
-        loadMovieProvider(provider),
-      ]);
-      return new META.TMDB(TMDB_API_KEY, movieProvider).matchProviderEpisodes(info);
-    },
-    enabled: enabled && !!id,
-  });
+  return useQuery({ ...moviesEpisodesQuery(queryClient, id, type, provider), enabled: enabled && !!id });
 }

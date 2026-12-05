@@ -3,6 +3,7 @@ import { DialogContent } from './DialogContent';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Checkbox, Dialog } from './heroui';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
+import { focusOnMount } from '@/utils/tv';
 
 export interface ChoiceOption<T> {
   label: string;
@@ -38,7 +39,8 @@ export const ChoiceDialog = <T,>({ open, onOpenChange, title, options, value, on
           className="w-full max-w-[480px] self-center rounded-3xl bg-background px-2 py-4"
           testID="choice-dialog">
           <Dialog.Title className="px-4 pb-2 text-lg font-semibold text-foreground">{title}</Dialog.Title>
-          <ScrollView style={{ maxHeight: height * 0.6 }}>
+          {/* Room for the focus ring, drawn outside its row, which the scroll view would clip; the rows stay in place */}
+          <ScrollView className="-mx-1.5" contentContainerClassName="p-1.5" style={{ maxHeight: height * 0.6 }}>
             {options.map((option) => {
               const selected = option.value === value;
               const pick = () => {
@@ -49,7 +51,7 @@ export const ChoiceDialog = <T,>({ open, onOpenChange, title, options, value, on
                 <TVFocusWrapper
                   key={String(option.value)}
                   testID="choice-option"
-                  hasTVPreferredFocus={selected}
+                  ref={selected ? focusOnMount : undefined}
                   focusScale={1}
                   focusBorderRadius={12}
                   accessibilityRole="radio"

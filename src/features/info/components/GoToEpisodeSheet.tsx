@@ -8,7 +8,6 @@ import { IoniconsIcon } from '@/components/ui/Icons';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { episodeNumber, type EpisodeItem } from '@/utils/episodes';
-import { isTV } from '@/utils/tv';
 import { useRangeWatchedCounts, type EpisodeRange } from '@/features/info/hooks/useEpisodeRanges';
 
 const FULL_HEIGHT = ['100%'];
@@ -69,7 +68,7 @@ export const GoToEpisodeSheet = ({ open, onOpenChange, episodes, ranges, upNext,
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      snapPoints={isTV ? undefined : FULL_HEIGHT}
+      snapPoints={FULL_HEIGHT}
       scrollable={false}
       testID="goto-sheet">
       <HUYStack className="gap-3 px-4 pb-4">

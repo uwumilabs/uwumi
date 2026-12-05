@@ -44,6 +44,7 @@ interface HistoryCardProps extends CardPressProps {
   title: string;
   caption?: string;
   accessibilityHint: string;
+  hasTVPreferredFocus?: boolean;
 }
 
 const HistoryCard = ({ width, aspectRatio, image, percent, title, caption, ...pressProps }: HistoryCardProps) => {
@@ -155,7 +156,7 @@ const ContinueWatchingCard = memo(({ entry, width, preferredFocus, onFocus }: Co
           title={showTitle}
           caption={caption}
           {...press}
-          hasTVPreferredFocus={press.hasTVPreferredFocus || preferredFocus}
+          hasTVPreferredFocus={preferredFocus}
           onFocus={() => {
             press.onFocus?.();
             onFocus?.(entry, { isCompleted, minutesLeft });

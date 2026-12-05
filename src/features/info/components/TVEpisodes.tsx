@@ -21,7 +21,7 @@ import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { descriptionText } from '@/utils/format';
 import { episodeImage, episodeNumber, type EpisodeContext, type EpisodeItem } from '@/utils/episodes';
 import { episodeWatchHref } from '@/utils/routes';
-import { tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
+import { type FocusableView, TV_SNAP_CENTER, tvFocusScrollProps } from '@/utils/tv';
 import EpisodeActionsSheet from './EpisodeActionsSheet';
 import { TVJumpPad } from './TVJumpPad';
 
@@ -29,8 +29,6 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 // A range's height in the side pane, with the gap after it
 const PANE_ITEM_HEIGHT = 54;
-// react-native-tvos adds requestTVFocus to views; its types don't list it
-type FocusableView = { requestTVFocus?: () => void };
 const DIGITS = new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
 
 // The episode with the D-pad focus, for the preview; in a store so moving focus doesn't re-render the list. While the
@@ -91,9 +89,12 @@ const TVEpisodeRow = memo(
           // Mounted again for a request the row's view can't take (it wasn't on screen): a preferred focus is only
           // asked for as a view mounts
           key={focusToken}
-          ref={(view) => registerRow(episodeKey(episode), view as FocusableView | null)}
+          ref={(view) => {
+            hold.ref(view);
+            return registerRow(episodeKey(episode), view as FocusableView | null);
+          }}
           testID="tv-episode-row"
-          hasTVPreferredFocus={focusToken > 0 || hold.hasTVPreferredFocus}
+          hasTVPreferredFocus={focusToken > 0}
           focusScale={1}
           focusBorderRadius={14}
           onFocus={() => {

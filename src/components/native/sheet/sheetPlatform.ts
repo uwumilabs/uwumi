@@ -5,7 +5,6 @@ import type { BottomSheet, RNHostView } from '@expo/ui';
 export interface SheetLayout {
   /** No snap points: the sheet is as tall as its content */
   fitsContent: boolean;
-  showHandle: boolean;
 }
 
 /** Compose's sheet keeps its content at the top and gives the handle a row of its own */

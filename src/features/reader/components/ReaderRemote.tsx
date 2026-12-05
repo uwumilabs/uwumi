@@ -15,13 +15,11 @@ import { READING_MODES, type ReadingMode } from '@/stores/useReaderSettingsStore
 import { adjacentChapters } from '@/utils/manga';
 import { chapterLabel, type ReaderItem } from '@/features/reader/pages';
 import { useReaderStore, useReaderStoreApi } from '@/features/reader/stores/useReaderStore';
+import { requestTVFocus } from '@/utils/tv';
 import { type ModeTab, modeTab, modeTabs } from './ReaderMenuBar';
 
 /** TV: the long strip's column, as wide as a typical page (width / height) that fits the screen's height */
 export const TV_COLUMN_RATIO = 0.7;
-
-// react-native-tvos adds requestTVFocus to views; its types don't list it
-type FocusableView = { requestTVFocus?: () => void };
 
 export interface ReaderRemoteHandle {
   /** A chapter card is all on screen: the remote moves onto its main button */
@@ -206,7 +204,7 @@ export const ReaderRemote = ({
           key={catcherKey}
           testID="reader-remote"
           ref={(view) => {
-            if (view && !menu) (view as FocusableView).requestTVFocus?.();
+            if (!menu) requestTVFocus(view);
           }}
           focusable={!menu}
           accessibilityLabel="Pages. Press OK for the menu"
@@ -233,7 +231,7 @@ export const ReaderRemote = ({
           <TVFocusWrapper
             testID="reader-page-slider"
             ref={(view) => {
-              if (view) (view as FocusableView).requestTVFocus?.();
+              requestTVFocus(view);
             }}
             focusScale={1}
             focusBorderRadius={12}

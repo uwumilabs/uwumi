@@ -95,7 +95,7 @@ const SettingsSheet = ({ open, readingMode, onModeChange }: ReaderSettingsSheetP
       open={open}
       onOpenChange={setSettingsOpen}
       // Compose's sheet opens half-expanded, which would leave the tap zones under the navigation bar
-      snapPoints={Platform.OS === 'android' && !isTV ? FULL_HEIGHT : undefined}
+      snapPoints={Platform.OS === 'android' ? FULL_HEIGHT : undefined}
       testID="reader-settings-sheet">
       <HUYStack className="px-4 pb-4">
         <Text className="pt-1 text-xl font-bold text-foreground">Reader settings</Text>

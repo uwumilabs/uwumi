@@ -7,14 +7,9 @@ import { HUYStack, ThemedView } from '@/components/ui/ui-primitives';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { SettingsPaneContext } from '@/features/settings/settingsPane';
+import { FocusGuide, type FocusableView, requestTVFocus } from '@/utils/tv';
 
-// react-native-tvos adds requestTVFocus to views; its types don't list it
-type FocusableView = { requestTVFocus?: () => void };
 type PressableElement = React.ComponentRef<typeof Pressable>;
-// Its types leave out the ref it passes on to its view
-const FocusGuide = TVFocusGuideView as React.ComponentType<
-  React.ComponentProps<typeof TVFocusGuideView> & { ref?: React.Ref<FocusableView> }
->;
 
 export interface SettingsPane {
   key: string;
@@ -122,7 +117,7 @@ export const SettingsTV = ({ panes }: { panes: SettingsPane[] }) => {
                   rowRefs.current.set(item.key, view as FocusableView);
                   if (index === 0 && !firstFocused.current) {
                     firstFocused.current = true;
-                    (view as FocusableView).requestTVFocus?.();
+                    requestTVFocus(view);
                   }
                 }}
                 onFocus={() => {

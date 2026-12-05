@@ -6,6 +6,7 @@ import { openBrowser } from '@/lib/share';
 import { Dialog } from '@/components/ui/heroui';
 import { Button } from '@/components/ui/Button';
 import { IoniconsIcon } from '@/components/ui/Icons';
+import { focusOnMount } from '@/utils/tv';
 
 /** Offers a newer release from GitHub once the check finds one; closing it keeps it closed for the session */
 export const UpdateDialog = () => {
@@ -46,7 +47,7 @@ export const UpdateDialog = () => {
             <View className="gap-3">
               <Button
                 testID="update-dialog-update"
-                hasTVPreferredFocus
+                ref={focusOnMount}
                 variant="primary"
                 onPress={() => openBrowser(EXTERNAL_LINKS.GITHUB_LATEST_RELEASE)}
                 className="w-full">

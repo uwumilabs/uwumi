@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { Progress } from '@/components/native/progress/Progress';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Button } from '@/components/ui/Button';
 import { TabRow } from '@/components/ui/HorizontalTabs';
@@ -53,9 +54,7 @@ const RangeChips = ({
             <Text className={`text-[13px] ${selected ? 'font-bold text-accent' : 'font-semibold text-subtle'}`}>
               {range.label}
             </Text>
-            <View className="h-0.5 overflow-hidden rounded-sm bg-border">
-              <View className="h-full bg-accent/70" style={{ width: `${share * 100}%` }} />
-            </View>
+            <Progress value={share * 100} />
           </TVFocusWrapper>
         );
       })}

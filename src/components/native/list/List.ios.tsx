@@ -71,6 +71,9 @@ const Item = ({
   const flat = React.useContext(FlatListContext);
   const pressable = !!onPress && !disabled && !toggle && !choice;
   const chosen = choice ? choice.options.findIndex((option) => option.value === choice.value) : -1;
+  // SwiftUI's picker keeps the option tapped and takes `selection` again only when it changes, so a pick the screen
+  // doesn't save (Custom… opening its form) would stay ticked; each pick mounts it afresh from the saved value
+  const [picks, setPicks] = useState(0);
   const pick = selected !== undefined;
   const opens = !!onPress && chevron && !flat && !pick;
   // A row with its own button keeps the chevron after the button, as UIKit's detail disclosure does
@@ -150,8 +153,12 @@ const Item = ({
     // The row itself is the trigger, with no button chrome or extra chevron around it
     <Menu label={content} modifiers={[menuStyle('button'), buttonStyle('plain'), menuIndicator('hidden'), ...id()]}>
       <Picker
+        key={picks}
         selection={chosen}
-        onSelectionChange={(index: number) => choice.onChange(choice.options[index]?.value)}
+        onSelectionChange={(index: number) => {
+          setPicks((count) => count + 1);
+          choice.onChange(choice.options[index]?.value);
+        }}
         modifiers={[pickerStyle('inline')]}>
         {choice.options.map((option, index) => (
           <Text key={index} modifiers={[tag(index)]}>

@@ -11,11 +11,12 @@ import { ChoiceDialog, type ChoiceOption } from '@/components/ui/ChoiceDialog';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { Image } from '@/components/ui/Image';
 import { LinearGradient } from '@/components/ui/LinearGradient';
+import { cn } from '@/components/ui/heroui';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import { continueLabel, useContinueTarget, useMinutesLeft } from '@/features/info/hooks/useContinueTarget';
 import { useInfoActions } from '@/features/info/hooks/useInfoActions';
-import { useExtensionStatuses } from '@/features/info/hooks/useExtensionStatus';
+import { type ExtensionStatus, useExtensionStatuses } from '@/features/info/hooks/useExtensionStatus';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useEpisodeList } from '@/hooks/useEpisodeList';
 import { openBrowser } from '@/lib/share';
@@ -26,6 +27,7 @@ import { descriptionText } from '@/utils/format';
 import { episodeImage, episodeNumber, type EpisodeItem } from '@/utils/episodes';
 import { formatLabel, isMovieType, mediaTypeLabel, nextAiringTime } from '@/utils/media';
 import { episodeWatchHref, useInfoParams } from '@/utils/routes';
+import { requestTVFocus } from '@/utils/tv';
 import { InfoRecommendations } from './InfoHeader';
 import { TVEpisodes } from './TVEpisodes';
 
@@ -38,11 +40,7 @@ const airingDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 
 const UP_NEXT_COUNT = 10;
 const CARD_WIDTH = 176;
 
-// react-native-tvos adds requestTVFocus to views; its types don't list it
-type FocusableView = { requestTVFocus?: () => void };
 type ButtonView = React.ComponentRef<typeof Button>;
-// Moves the focus to a view. As a ref, as the view mounts: module level, so once per mount rather than every render
-const focusOnMount = (view: unknown) => (view as FocusableView | null)?.requestTVFocus?.();
 
 /** An episode in the "Up next" row: its still with progress, then its number and title */
 const UpNextCard = ({ episode, onPress }: { episode: EpisodeItem; onPress: () => void }) => {
@@ -64,6 +62,13 @@ const UpNextCard = ({ episode, onPress }: { episode: EpisodeItem; onPress: () =>
       </Text>
     </View>
   );
+};
+
+// The source button's dot, as the extension picker colours its status
+const STATUS_DOT: Record<ExtensionStatus['tone'], string> = {
+  found: 'bg-success',
+  failed: 'bg-danger',
+  unknown: 'bg-muted',
 };
 
 /**
@@ -107,7 +112,7 @@ export const InfoTV = () => {
   const primaryMounted = useCallback(
     (view: unknown) => {
       primaryRef.current = view;
-      if (!backFromEpisodes) focusOnMount(view);
+      if (!backFromEpisodes) requestTVFocus(view);
     },
     [backFromEpisodes],
   );
@@ -117,7 +122,7 @@ export const InfoTV = () => {
   };
   const closeSources = () => {
     setSourcesOpen(false);
-    focusOnMount(sourcePicked.current && failure ? primaryRef.current : sourceRef.current);
+    requestTVFocus(sourcePicked.current && failure ? primaryRef.current : sourceRef.current);
   };
 
   const info = data as (typeof data & { studios?: string[]; season?: string; totalEpisodes?: number }) | undefined;
@@ -158,7 +163,7 @@ export const InfoTV = () => {
       className="h-12 gap-2 rounded-xl bg-surface px-4"
       accessibilityLabel={`Extension, ${providerName}`}
       onPress={openSources}>
-      <IoniconsIcon name="swap-horizontal" size={18} color={theme.foreground} />
+      <View className={cn('size-2 rounded-full', STATUS_DOT[statuses[context.provider]?.tone ?? 'unknown'])} />
       <Button.Label className="text-foreground">{providerName}</Button.Label>
     </Button>
   );
@@ -251,7 +256,7 @@ export const InfoTV = () => {
               {!isMovie && episodes.length > 0 && (
                 <Button
                   testID="info-episodes"
-                  ref={backFromEpisodes ? focusOnMount : undefined}
+                  ref={backFromEpisodes ? requestTVFocus : undefined}
                   variant="secondary"
                   className="h-12 gap-2 rounded-xl bg-surface px-4"
                   onPress={() => setEpisodesOpen(true)}>

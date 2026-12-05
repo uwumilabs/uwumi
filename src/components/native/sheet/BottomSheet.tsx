@@ -6,10 +6,9 @@ import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { isTV } from '@/utils/tv';
 import { SheetWidthLimit } from '@/modules/sheet-width/sheetWidth';
 import { sheetContentLayout, sheetPlatformProps } from './sheetPlatform';
+import { TVSheet } from './TVSheet';
 
 const SHEET_MAX_WIDTH = 640;
-// TVs can't drag a sheet, and the handle would be the first thing the D-pad focuses
-const showHandle = !isTV;
 
 export type BottomSheetProps = {
   open: boolean;
@@ -38,7 +37,9 @@ function toSnapPoint(point: string | number): SnapPoint {
 // The status bar and the drag handle above a full-height sheet's content
 const FULL_SHEET_CHROME = 96;
 
-export const BottomSheet = ({
+export const BottomSheet = (props: BottomSheetProps) => (isTV ? <TVSheet {...props} /> : <NativeSheet {...props} />);
+
+const NativeSheet = ({
   open,
   onOpenChange,
   snapPoints,
@@ -63,9 +64,9 @@ export const BottomSheet = ({
     <NativeBottomSheet
       isPresented={open}
       onDismiss={dismiss}
-      showDragIndicator={showHandle}
+      showDragIndicator
       snapPoints={fitsContent ? undefined : snapPoints.map(toSnapPoint)}
-      {...sheetPlatformProps({ fitsContent, showHandle })}
+      {...sheetPlatformProps({ fitsContent })}
       containerColor={theme.sheetBackground}
       contentColor={theme.foreground}>
       {/* matchContents lets content-sized sheets (no snapPoints) measure the RN content. */}
@@ -75,15 +76,9 @@ export const BottomSheet = ({
             <SheetWidthLimit maxWidth={SHEET_MAX_WIDTH} />
             {scrollable ? (
               <ScrollView
-                // TV: a content-sized sheet opens half-expanded and can't be dragged up, so content past half the
-                // screen would sit below the edge; kept within it, this scroll view brings the focused row into view.
                 // A full-height sheet has the screen, less its handle and the status bar
                 style={{
-                  maxHeight: !fitsContent
-                    ? windowHeight - FULL_SHEET_CHROME
-                    : isTV
-                      ? windowHeight / 2 - 24
-                      : Math.min(500, windowHeight * 0.75),
+                  maxHeight: fitsContent ? Math.min(500, windowHeight * 0.75) : windowHeight - FULL_SHEET_CHROME,
                 }}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: 16 }}

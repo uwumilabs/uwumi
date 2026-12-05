@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { ErrorState, ListEmptyState } from '@/components/ui/ListEmptyState';
 import { type ChapterSource, useChapterFallback } from '@/api/mangaQueries';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { isTV } from '@/utils/tv';
+import { isTV, requestTVFocus } from '@/utils/tv';
 
 interface ReaderErrorProps {
   id: string;
@@ -40,7 +40,7 @@ export const ReaderError = ({ id, provider, providerName, chapter, error, onRetr
         size="sm"
         // Found after the card showed: TV moves the focus to it rather than mounting it asking for the focus
         ref={(view) => {
-          if (isTV && view) (view as { requestTVFocus?: () => void }).requestTVFocus?.();
+          if (isTV) requestTVFocus(view);
         }}
         onPress={() => onUseSource(source)}>
         <Button.Label>{`Read on ${source.name}`}</Button.Label>

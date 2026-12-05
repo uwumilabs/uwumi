@@ -45,7 +45,7 @@ const Item = ({ id, focus, onRemoved }: { id: string; focus: boolean; onRemoved:
       <TVFocusWrapper
         testID="download-card"
         {...holdSelect}
-        hasTVPreferredFocus={focus || holdSelect.hasTVPreferredFocus}
+        hasTVPreferredFocus={focus}
         focusScale={1}
         focusBorderRadius={14}
         accessibilityRole="button"

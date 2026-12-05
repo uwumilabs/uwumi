@@ -9,6 +9,7 @@ import { Image } from '@/components/ui/Image';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { offerLine, versionLine } from '@/features/extensions/extensions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { focusOnMount } from '@/utils/tv';
 
 const SectionLabel = ({ children }: { children: string }) => (
   <Text className="pb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-subtle">{children}</Text>
@@ -46,7 +47,7 @@ const Action = ({
     <TVFocusWrapper
       testID={testID}
       onPress={loading ? undefined : onPress}
-      hasTVPreferredFocus={first}
+      ref={first ? focusOnMount : undefined}
       focusScale={1}
       focusBorderRadius={12}
       accessibilityRole="button"
@@ -150,7 +151,8 @@ export const ExtensionDetailSheet = ({
 
         {actions.length > 0 && (
           <>
-            <View className="mt-4 overflow-hidden rounded-2xl bg-surface">
+            {/* Not clipped: a TV focus ring is drawn outside its row */}
+            <View className="mt-4 rounded-2xl bg-surface">
               {actions.map(({ key, ...action }, index) => (
                 <Action
                   key={key}

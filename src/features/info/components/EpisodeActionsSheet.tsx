@@ -15,7 +15,7 @@ import {
   type EpisodeItem,
 } from '@/utils/episodes';
 import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
-import { isTV } from '@/utils/tv';
+import { focusOnMount, isTV } from '@/utils/tv';
 import { openVideoInOtherApp, shareMedia } from '@/lib/share';
 import { useProviderName, useProviderSelectionStore } from '@/stores/useProviderStore';
 import * as IntentLauncher from 'expo-intent-launcher';
@@ -47,20 +47,21 @@ interface SheetButtonProps {
   /** Leads on to another step of the sheet */
   chevron?: boolean;
   destructive?: boolean;
-  hasTVPreferredFocus?: boolean;
+  /** TV: takes the focus as the step opens */
+  focusOnOpen?: boolean;
   /** Not the group's last row: a divider under it */
   divided?: boolean;
 }
 
 /** A row of the sheet's grouped list: a muted icon, the label, and a chevron where it leads on */
 const StyledSheetButton: React.FC<SheetButtonProps> = memo(
-  ({ testID, onPress, icon, label, detail, chevron, destructive, hasTVPreferredFocus, divided }) => {
+  ({ testID, onPress, icon, label, detail, chevron, destructive, focusOnOpen, divided }) => {
     const theme = useCurrentTheme();
     return (
       <TVFocusWrapper
         testID={testID}
+        ref={focusOnOpen ? focusOnMount : undefined}
         onPress={onPress}
-        hasTVPreferredFocus={hasTVPreferredFocus}
         focusScale={1}
         focusBorderRadius={12}
         accessibilityRole="button"
@@ -84,9 +85,9 @@ const StyledSheetButton: React.FC<SheetButtonProps> = memo(
 
 StyledSheetButton.displayName = 'StyledSheetButton';
 
-/** Rows grouped in one rounded surface, as the app's lists are */
+/** Rows grouped in one rounded surface, as the app's lists are. Not clipped: a TV focus ring is drawn outside its row */
 const SheetGroup = ({ children }: { children: React.ReactNode }) => (
-  <View className="overflow-hidden rounded-2xl bg-surface">{children}</View>
+  <View className="rounded-2xl bg-surface">{children}</View>
 );
 
 const NO_SERVERS: IEpisodeServer[] = [];
@@ -358,7 +359,7 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
               <SheetGroup>
                 <StyledSheetButton
                   testID="episode-action-toggle-watched"
-                  hasTVPreferredFocus
+                  focusOnOpen
                   divided
                   onPress={handleMarkComplete}
                   icon={isCompleted ? 'close-circle-outline' : 'checkmark-circle-outline'}
@@ -420,7 +421,7 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
                       <StyledSheetButton
                         testID="episode-action-server"
                         key={option.name}
-                        hasTVPreferredFocus={index === 0}
+                        focusOnOpen={index === 0}
                         divided={index < servers.length - 1}
                         chevron
                         onPress={() => setSelectedServer(option)}
@@ -460,7 +461,7 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
                         <StyledSheetButton
                           testID="episode-action-quality"
                           key={`${index}-${url}`}
-                          hasTVPreferredFocus={index === 0}
+                          focusOnOpen={index === 0}
                           divided={index < videoSources.length - 1}
                           onPress={() =>
                             actionMode === 'download' ? handleDownloadWithQuality(url) : handleOpenWithQuality(url)

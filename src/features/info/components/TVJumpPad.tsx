@@ -8,6 +8,7 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { useMinutesLeft } from '@/features/info/hooks/useContinueTarget';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { episodeNumber, type EpisodeItem } from '@/utils/episodes';
+import { focusOnMount } from '@/utils/tv';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'delete', '0', 'go'] as const;
@@ -28,7 +29,7 @@ const PadKey = ({
   return (
     <TVFocusWrapper
       testID={`tv-pad-${value}`}
-      hasTVPreferredFocus={focus}
+      ref={focus ? focusOnMount : undefined}
       disabled={disabled}
       focusBorderRadius={12}
       accessibilityLabel={value === 'delete' ? 'Delete' : undefined}

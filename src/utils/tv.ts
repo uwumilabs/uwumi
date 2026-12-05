@@ -1,6 +1,29 @@
-import { Platform, type ColorValue, type ViewStyle } from 'react-native';
+import type React from 'react';
+import { Platform, TVFocusGuideView, type ColorValue, type ViewStyle } from 'react-native';
 
 export const isTV = Platform.isTV;
+
+// react-native-tvos adds requestTVFocus to views; its types don't list it
+export type FocusableView = { requestTVFocus?: () => void };
+
+/** `TVFocusGuideView`, with the ref its types leave out (it passes one on to its view) */
+export const FocusGuide = TVFocusGuideView as React.ComponentType<
+  React.ComponentProps<typeof TVFocusGuideView> & { ref?: React.Ref<FocusableView> | ((view: unknown) => void) }
+>;
+
+/**
+ * Moves the D-pad focus to a view. The app moves it this way, not with `hasTVPreferredFocus`: a view that mounts asking
+ * for the focus leaves the ring on the view it took it from (the ring's `:focus` style never hears it left)
+ */
+export const requestTVFocus = (view: unknown) => (view as FocusableView | null)?.requestTVFocus?.();
+
+/**
+ * A ref: the view takes the focus once it's on screen, as a sheet or dialog opens. Nothing off TV. Two frames on: the
+ * native view is mounted a frame after React's commit, and a request before that is lost
+ */
+export const focusOnMount = (view: unknown) => {
+  if (isTV && view) requestAnimationFrame(() => requestAnimationFrame(() => requestTVFocus(view)));
+};
 
 // The D-pad focus ring: an outline a few points outside the view, in the foreground colour (white in dark themes), so
 // it shows on any fill, an accent button's included. Toggled natively by Reanimated's `:focus` pseudo selector (no JS);

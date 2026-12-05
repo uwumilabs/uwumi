@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { Platform, ScrollView, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { create } from 'zustand';
 import { isCompatibleEntry, type ExtensionManifest } from 'react-native-consumet';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Button } from '@/components/ui/Button';
-import { DialogContent } from '@/components/ui/DialogContent';
-import { Dialog, useToast } from '@/components/ui/heroui';
+import { useToast } from '@/components/ui/heroui';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
@@ -15,7 +14,7 @@ import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { storage } from '@/lib/MMKV';
 import { useExtensionStore } from '@/stores/useExtensionStore';
 import { useProviders, useProviderStore } from '@/stores/useProviderStore';
-import { isTV } from '@/utils/tv';
+import { focusOnMount } from '@/utils/tv';
 
 // Asked once per device: set by Install or Later, so the sheet never comes back
 const HANDLED_KEY = 'sourcesPicked';
@@ -193,7 +192,7 @@ export const FirstRunSheet = () => {
         testID="first-run-install"
         size="lg"
         className="mt-4"
-        hasTVPreferredFocus={isTV}
+        ref={focusOnMount}
         isDisabled={installing}
         onPress={install}>
         <Button.Label>
@@ -207,20 +206,6 @@ export const FirstRunSheet = () => {
     </HUYStack>
   );
 
-  if (isTV) {
-    return (
-      <Dialog isOpen={open} onOpenChange={(isOpen) => !isOpen && close()}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="bg-black/60" />
-          <DialogContent
-            testID="first-run-sheet"
-            className="w-full max-w-[640px] self-center rounded-3xl bg-overlay py-4">
-            <ScrollView style={{ maxHeight: 640 }}>{content}</ScrollView>
-          </DialogContent>
-        </Dialog.Portal>
-      </Dialog>
-    );
-  }
   return (
     <BottomSheet
       open={open}
