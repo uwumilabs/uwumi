@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.0.0-rc.1](https://github.com/uwumilabs/uwumi/compare/v5.0.0-rc.0...v5.0.0-rc.1) (2026-12-05)
+
+### Features
+
+* **home:** titles, score and format on the card art; tv rows land with their title in view ([e91e1d8](https://github.com/uwumilabs/uwumi/commit/e91e1d83d524465571588048d334ab31304df19b))
+* **home:** trending spotlight on phone, rank in the tv hero; expo 58.1.1 update with patches ([c3a01c5](https://github.com/uwumilabs/uwumi/commit/c3a01c5f104b21d96d61caec1c3d6be36a93b07c))
+* **settings:** network screen with encrypted dns on android, ios and tv ([735e24e](https://github.com/uwumilabs/uwumi/commit/735e24eec75babfd8bf578856722b5174f6400c1))
+* **tv:** side panel sheets, dialog focus return; fix extension status retries and ios picker ([9586b67](https://github.com/uwumilabs/uwumi/commit/9586b67fda4ee3e7202cf96deb2f9d976e3bd35c))
+
+### Bug Fixes
+
+* **network:** ios static linking, system dns test, tv custom sheet and info failure card ([c13ed9f](https://github.com/uwumilabs/uwumi/commit/c13ed9fa36592bb5a8a81334cd20c1b59432ef97))
+* **network:** tv form as a dialog, ios fetch and image hooks, slow-load hint, e2e test ([7e2bf7a](https://github.com/uwumilabs/uwumi/commit/7e2bf7ad8df4ddbb9f9e82e671802f13101ec861))
+* **tv:** rail icons fit when collapsed, chapter focus stays in view with a full ring ([cd606c6](https://github.com/uwumilabs/uwumi/commit/cd606c6bb3ed1d91bc562618ac59c7e55196abe9))
+
 ## [5.0.0-rc.0](https://github.com/uwumilabs/uwumi/compare/v4.2.0...v5.0.0-rc.0) (2026-12-01)
 
 ### Features
