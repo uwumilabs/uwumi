@@ -1,7 +1,7 @@
-import React, { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { infoHref, SETTINGS_SCREENS, searchHref } from '@/utils/routes';
-import { ScrollView, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { MediaStatus } from 'react-native-consumet';
@@ -24,7 +24,7 @@ import { useFavoriteStore, useFavoriteToggle } from '@/stores/useFavoriteStore';
 import { isTV, tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
 import { CardChip, CardScrim, toCardItems } from '@/components/media/CardList';
 import { MediaCarousel } from '@/components/media/MediaCarousel';
-import { IoniconsIcon } from '@/components/ui/Icons';
+import { IoniconsIcon, MaterialIconsIcon } from '@/components/ui/Icons';
 import { Image } from '@/components/ui/Image';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import {
@@ -53,6 +53,8 @@ const TOP_TRENDING = 5;
 const SPOTLIGHT_GAP = 12;
 const SPOTLIGHT_INSET = 16;
 const SPOTLIGHT_ASPECT = 0.56;
+const SPOTLIGHT_INTERVAL_MS = 5000;
+const DOT_FILL = css.keyframes({ from: { width: '0%' }, to: { width: '100%' } });
 
 const SpotlightCard = ({
   item,
@@ -110,7 +112,12 @@ const SpotlightCard = ({
           accessibilityLabel={favorite.isFavorited ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
           onPress={favorite.toggle}
           className="size-10 items-center justify-center rounded-full border border-white/20 bg-black/45 p-0">
-          <IoniconsIcon name={favorite.isFavorited ? 'heart' : 'heart-outline'} size={20} color="#ffffff" />
+          {/* The info screen's heart: Material's glyph on Android, Ionicons' (iOS's own shape) on iOS */}
+          {Platform.OS === 'ios' ? (
+            <IoniconsIcon name={favorite.isFavorited ? 'heart' : 'heart-outline'} size={20} color="#ffffff" />
+          ) : (
+            <MaterialIconsIcon name={favorite.isFavorited ? 'favorite' : 'favorite-border'} size={22} color="#ffffff" />
+          )}
         </RippleButton>
       </View>
     </RippleButton>
@@ -118,15 +125,27 @@ const SpotlightCard = ({
 };
 
 /**
- * Phone: the top of the tab's Trending feed as wide cards to swipe through, above the rows. It reads the same query as
- * the Trending row, so it costs no request; if that feed fails, the row below says so and this shows nothing.
+ * Phone: the top of the tab's Trending feed as wide cards above the rows, which the Trending row then skips. They turn
+ * by themselves, the first again after the last, and can be swiped. It reads the same query as the Trending row, so it
+ * costs no request; if that feed fails, the row below says so and this shows nothing.
  */
 const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
   const { width: screenWidth } = useShownWindowDimensions();
   const width = screenWidth - SPOTLIGHT_INSET * 2;
+  const page = width + SPOTLIGHT_GAP;
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const feed = useMediaFeed<MediaItem>(mediaType, 'trending');
   const items = useMemo(() => toCardItems(feed.data?.pages[0]?.results).slice(0, TOP_TRENDING), [feed.data]);
+  const focused = useIsFocused();
+  // The card on screen's dot fills over its time and turns to the next card as it ends: none with reduced motion, and
+  // held while a finger is on the cards or another tab or screen is shown
+  const turns = !useReducedMotion() && items.length > 1;
+  const held = dragging || !focused;
+
+  // The dots follow the scroll, so turning is only a scroll
+  const turn = () => scrollRef.current?.scrollTo({ x: ((index + 1) % items.length) * page, animated: true });
 
   if (feed.isLoading && !feed.data) {
     return (
@@ -142,14 +161,19 @@ const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
   return (
     <View testID="home-spotlight" className="gap-2">
       <ScrollView
+        ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        snapToInterval={width + SPOTLIGHT_GAP}
+        snapToInterval={page}
         disableIntervalMomentum
         contentContainerStyle={{ paddingHorizontal: SPOTLIGHT_INSET, gap: SPOTLIGHT_GAP }}
-        onMomentumScrollEnd={({ nativeEvent }) =>
-          setIndex(Math.round(nativeEvent.contentOffset.x / (width + SPOTLIGHT_GAP)))
+        onScrollBeginDrag={() => setDragging(true)}
+        onScrollEndDrag={() => setDragging(false)}
+        // The card more than half in, so the dot moves during a swipe rather than once it has settled
+        scrollEventThrottle={16}
+        onScroll={({ nativeEvent }) =>
+          setIndex(Math.min(items.length - 1, Math.max(0, Math.round(nativeEvent.contentOffset.x / page))))
         }>
         {items.map((item, i) => (
           <SpotlightCard key={item.id} item={item} rank={i + 1} mediaType={mediaType} width={width} />
@@ -162,9 +186,23 @@ const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
         {items.map((item, i) => (
           <Animated.View
             key={item.id}
-            className={i === index ? 'h-1.5 rounded-full bg-foreground' : 'h-1.5 rounded-full bg-muted/50'}
-            style={{ width: i === index ? 16 : 6, transitionProperty: 'width', transitionDuration: 200 }}
-          />
+            className={`h-1.5 overflow-hidden rounded-full ${i === index && !turns ? 'bg-foreground' : 'bg-muted/50'}`}
+            style={{ width: i === index ? 16 : 6, transitionProperty: 'width', transitionDuration: 200 }}>
+            {i === index && turns && (
+              <Animated.View
+                className="h-full rounded-full bg-foreground"
+                style={{
+                  animationName: DOT_FILL,
+                  animationDuration: SPOTLIGHT_INTERVAL_MS,
+                  animationTimingFunction: 'linear',
+                  // Repeating, so a turn cut short by a finger, landing back on this card, turns again later
+                  animationIterationCount: 'infinite',
+                  animationPlayState: held ? 'paused' : 'running',
+                }}
+                onCSSAnimationIteration={turn}
+              />
+            )}
+          </Animated.View>
         ))}
       </View>
     </View>
@@ -302,6 +340,7 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
           mediaType={mediaType}
           isFirstRow={index === 0 && !hasContinueRow}
           onItemFocus={isTV ? heroFromCard(title, feed === 'trending') : undefined}
+          skip={!isTV && feed === 'trending' ? TOP_TRENDING : undefined}
         />
       ))}
     </ScrollView>

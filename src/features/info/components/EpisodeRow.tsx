@@ -45,27 +45,18 @@ const airedAt = (item: EpisodeItem) => {
   return Number.isNaN(time) ? undefined : time;
 };
 
-/** What's left of the row: watched, the next to play, downloaded, downloading, or a download button */
+/** What's left of the row: watched, downloaded, downloading, or a download button */
 const RowStatus = ({
   uniqueId,
   isCompleted,
-  isUpNext,
   onDownload,
 }: {
   uniqueId?: string;
   isCompleted: boolean;
-  isUpNext: boolean;
   onDownload?: () => void;
 }) => {
   const theme = useCurrentTheme();
   const status = useDownloadStore((state) => (uniqueId ? state.downloads[uniqueId]?.status : undefined));
-  if (isUpNext) {
-    return (
-      <View className="size-10 items-center justify-center rounded-full bg-accent">
-        <IoniconsIcon name="play" size={18} color={theme.accentForeground} />
-      </View>
-    );
-  }
   if (status === 'completed') return <IoniconsIcon name="checkmark-circle-outline" size={22} color={theme.success} />;
   if (isActive(status)) return <ActivityIndicator size="small" color={theme.accent} />;
   if (isCompleted) return <IoniconsIcon name="checkmark" size={20} color={theme.subtle} />;
@@ -159,7 +150,7 @@ export interface EpisodeRowProps {
   thumbnails: boolean;
   /** A film's one episode, with no number to show */
   isMovie: boolean;
-  /** Where "Continue" points: highlighted, with a play button */
+  /** Where "Continue" points: highlighted */
   isUpNext: boolean;
   /** Minutes, for episodes that don't give their own */
   duration?: number;
@@ -278,13 +269,11 @@ export const EpisodeRow = memo(
               {thumbnails && minutesLeft ? <Text className="text-xs text-muted">{minutesLeft} min left</Text> : null}
             </HUYStack>
           </HUXStack>
-          {/* The next episode's row with a still says "Up next" already, and plays on a tap */}
-          {!selecting && !(thumbnails && highlighted) && (
+          {!selecting && (
             <View className="w-10 items-center">
               <RowStatus
                 uniqueId={uniqueId}
                 isCompleted={isCompleted}
-                isUpNext={highlighted && !thumbnails}
                 onDownload={onDownload && (() => onDownload(item))}
               />
             </View>

@@ -35,10 +35,23 @@ interface MediaCarouselProps {
   onAll?: () => void;
   /** TV: a card took the D-pad focus */
   onItemFocus?: (item: MediaItem, index: number) => void;
+  /** Cards from the top of the feed that the screen already shows elsewhere */
+  skip?: number;
 }
 
 export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
-  ({ title, browseTitle, feed, items: staticItems, mediaType, isFirstRow = false, badges, onAll, onItemFocus }) => {
+  ({
+    title,
+    browseTitle,
+    feed,
+    items: staticItems,
+    mediaType,
+    isFirstRow = false,
+    badges,
+    onAll,
+    onItemFocus,
+    skip = 0,
+  }) => {
     const router = useRouter();
     const currentTheme = useCurrentTheme();
     const { width: screenWidth } = useShownWindowDimensions();
@@ -55,8 +68,9 @@ export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
     const isLoading = !isStatic && feedResult.isLoading && !feedResult.data;
     const error = isStatic ? null : feedResult.error;
     const items = useMemo(
-      () => (isStatic ? toCardItems(staticItems) : toCardItems(feedResult.data?.results).slice(0, ROW.maxItems)),
-      [isStatic, staticItems, feedResult.data],
+      () =>
+        isStatic ? toCardItems(staticItems) : toCardItems(feedResult.data?.results).slice(skip, skip + ROW.maxItems),
+      [isStatic, staticItems, feedResult.data, skip],
     );
 
     const openBrowse = useCallback(() => {

@@ -114,6 +114,7 @@ yarn dash                   # Next.js site in dash/ (own yarn install, excluded 
 - Import icon families directly (`@expo/vector-icons/Ionicons`): the package entry requires all 15 families, their glyph maps and fonts (about 450 KB of JS and 4 MB of TTFs).
 - heroui-native loads its optional peers with `try { require() }`, so an installed optional peer is bundled even when unused. `@gorhom/bottom-sheet` was removed on 2026-11-14 (152 KB of JS); uwumi's sheets are `@expo/ui`. Don't add it back for heroui.
 - RN 0.86+ removed `StyleSheet.absoluteFillObject`. A library that spreads it collapses to 0 size without a warning.
+- On RN 0.88 `ScrollView` is typed as a function component, so `useRef<ScrollView>` has no `scrollTo`: type the ref `useRef<ScrollViewInstance>(null)` (exported by `react-native`).
 
 **Android builds**
 - R8 is on. Classes reached through reflection or JNI need keep rules in `app.json` → expo-build-properties `extraProguardRules`; `proguard-rules.pro` gets regenerated. After changing dependencies, launch a release APK to check.
