@@ -56,10 +56,17 @@ const ComposeRadioDialog = <T,>({ open, onOpenChange, title, options, value, onC
                     selected={selected}
                     colors={{ selectedColor: theme.accent, unselectedColor: theme.muted }}
                   />
-                  {/* The id goes with the label: e2e tests pick an option by id and text together */}
-                  <Text color={theme.foreground} style={{ fontSize: 16 }} modifiers={[testTag('choice-option')]}>
-                    {option.label}
-                  </Text>
+                  <Column verticalArrangement={{ spacedBy: 2 }}>
+                    {/* The id goes with the label: e2e tests pick an option by id and text together */}
+                    <Text color={theme.foreground} style={{ fontSize: 16 }} modifiers={[testTag('choice-option')]}>
+                      {option.label}
+                    </Text>
+                    {!!option.description && (
+                      <Text color={theme.muted} style={{ fontSize: 13 }}>
+                        {option.description}
+                      </Text>
+                    )}
+                  </Column>
                 </Row>
               );
             })}

@@ -11076,6 +11076,11 @@ react-native-mmkv@^4.3.2:
   resolved "https://registry.yarnpkg.com/react-native-mmkv/-/react-native-mmkv-4.3.2.tgz#522978d2330932c538cce36093040826870ccb49"
   integrity sha512-49OAyfkg0/TMWiWELZN6VuVQPZPhizwL4DTmp8b7B1md3dB/s3LH3mGfC3T+lp9W0y/rqxZMEnotLFTIbOAenQ==
 
+react-native-nitro-dns@0.3.0:
+  version "0.3.0"
+  resolved "https://registry.yarnpkg.com/react-native-nitro-dns/-/react-native-nitro-dns-0.3.0.tgz#f623bc232ae51fbfcc4dc508cec490a8e9ff7ba6"
+  integrity sha512-9NzoUAIRn/cu4VyLmDon12HwQZyjhcjDNefDUgqJ0e2ae+Bqwj9JvvVXsPU+EYECsUCUe2s2ksIi+ctaJUgUDQ==
+
 react-native-nitro-modules@0.37.2:
   version "0.37.2"
   resolved "https://registry.yarnpkg.com/react-native-nitro-modules/-/react-native-nitro-modules-0.37.2.tgz#fa224c44b2e63c6de2ac5db53361c0bed5b4e596"

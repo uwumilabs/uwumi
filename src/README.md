@@ -14,7 +14,8 @@ src/
 │   ├── history/     watch and reading history, Continue watching
 │   ├── updates/     app and OTA update checks and their dialogs
 │   ├── data/        Settings → Data and storage: backups, cache
-│   └── favorites/   new-episode alerts for favorites
+│   ├── favorites/   new-episode alerts for favorites
+│   └── network/     Settings → Network: encrypted DNS
 ├── api/           server data: every TanStack Query hook and fetcher
 ├── stores/        saved state (what a backup saves) and state several features share
 ├── components/    shared UI

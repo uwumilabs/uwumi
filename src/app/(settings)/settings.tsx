@@ -9,6 +9,9 @@ import { ThemedView } from '@/components/ui/ui-primitives';
 import { setEpisodeAlerts } from '@/features/favorites/episodeAlerts';
 import { useExtensionCounts } from '@/stores/useExtensionStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { useNetworkStore } from '@/stores/useNetworkStore';
+import { dnsAvailable } from '@/lib/dns';
+import { networkSummary } from '@/features/network/servers';
 import {
   isDarkTheme,
   themeLabel,
@@ -24,6 +27,7 @@ import Player from './player';
 import Reader from './reader';
 import Extensions from './extensions';
 import DataAndStorage from './data';
+import Network from './network';
 import About from './about';
 import Example from './example';
 
@@ -38,6 +42,7 @@ const TV_PANES: TVPane[] = [
   { screen: 'reader', icon: 'book-outline', description: 'Reading mode, background, page number', Content: Reader },
   { screen: 'extensions', icon: 'extension-puzzle-outline', Content: Extensions },
   { screen: 'data', icon: 'server-outline', description: 'Backup, cache, storage', Content: DataAndStorage },
+  ...(dnsAvailable ? [{ screen: 'network', icon: 'globe-outline', Content: Network } as const] : []),
   { screen: 'about', icon: 'information-circle-outline', description: 'Version, updates, community', Content: About },
   ...(__DEV__ ? [{ screen: 'example', icon: 'flask-outline', Content: Example } as const] : []),
 ];
@@ -70,6 +75,9 @@ const Settings = () => {
   const setPureBlack = usePureBlackBackground((state) => state.setPureBlackBackground);
   const episodeNotifications = usePreferencesStore((state) => state.episodeNotifications);
   const sources = useExtensionCounts();
+  const dns = useNetworkStore((state) => state.dns);
+  const customDns = useNetworkStore((state) => state.custom);
+  const network = networkSummary({ dns, custom: customDns });
   const family = themeLabel(themeName);
   const modeLabel = THEME_MODES.find(({ value }) => value === mode)?.label ?? '';
   const icon = <T,>(name: T) => (IOS ? undefined : name);
@@ -82,6 +90,7 @@ const Settings = () => {
     const descriptions: Partial<Record<SettingsScreen, string>> = {
       appearance: `${modeLabel} · ${family} theme`,
       extensions,
+      network,
     };
     return (
       <SettingsTV
@@ -168,6 +177,16 @@ const Settings = () => {
               description={summary('Backup, cache, storage')}
               onPress={go('data')}
             />
+            {dnsAvailable && (
+              <NativeList.Item
+                testID="settings-row-network"
+                icon={icon('globe-outline' as const)}
+                title={SETTINGS_SCREENS.network.title}
+                trailing={IOS ? network : undefined}
+                description={summary(network)}
+                onPress={go('network')}
+              />
+            )}
             <NativeList.Item
               testID="settings-row-about"
               icon={icon('information-circle-outline' as const)}

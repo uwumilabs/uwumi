@@ -8,6 +8,7 @@ import { useFavoriteStore } from '@/stores/useFavoriteStore';
 import { useLastServerStore } from '@/stores/useLastServerStore';
 import { useMangaProgressStore } from '@/stores/useMangaProgressStore';
 import { usePlayerSettingsStore, type PlayerSettings } from '@/stores/usePlayerSettingsStore';
+import { useNetworkStore, type NetworkSettings } from '@/stores/useNetworkStore';
 import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
 import { useReaderSettingsStore, type ReaderSettings } from '@/stores/useReaderSettingsStore';
 import { useRecentSearchesStore } from '@/stores/useRecentSearchesStore';
@@ -138,6 +139,14 @@ const SETTINGS = {
   chapterFilters: field(
     () => listFilters(useChapterFilterStore),
     (filters) => useChapterFilterStore.setState(filters),
+    isObject,
+  ),
+  network: field<Partial<NetworkSettings>>(
+    () => {
+      const { dns, scope, custom } = useNetworkStore.getState();
+      return { dns, scope, custom };
+    },
+    (settings) => useNetworkStore.getState().update(settings),
     isObject,
   ),
   providers: field<Partial<Record<MediaType, string>>>(

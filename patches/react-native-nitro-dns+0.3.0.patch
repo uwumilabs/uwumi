@@ -1,0 +1,16 @@
+diff --git a/node_modules/react-native-nitro-dns/android/src/main/java/com/nitrodns/NitroDnsProvider.java b/node_modules/react-native-nitro-dns/android/src/main/java/com/nitrodns/NitroDnsProvider.java
+index 29dcf57..82cf56b 100644
+--- a/node_modules/react-native-nitro-dns/android/src/main/java/com/nitrodns/NitroDnsProvider.java
++++ b/node_modules/react-native-nitro-dns/android/src/main/java/com/nitrodns/NitroDnsProvider.java
+@@ -24,11 +24,9 @@ public class NitroDnsProvider implements Dns {
+     @NonNull
+     @Override
+     public List<InetAddress> lookup(@NonNull String hostname) throws UnknownHostException {
+-        Log.d(TAG, "NitroDnsProvider.lookup: " + hostname + " (enabled: " + isEnabled + ")");
+         if (isEnabled) {
+             try {
+                 String json = NitroDns.resolve(hostname);
+-                Log.d(TAG, "NitroDnsProvider.lookup: resolved JSON for " + hostname + ": " + json);
+                 if (json != null && !json.equals("[]")) {
+                     org.json.JSONArray array = new org.json.JSONArray(json);
+                     List<InetAddress> addresses = new ArrayList<>();
