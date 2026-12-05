@@ -116,15 +116,33 @@ interface ErrorStateProps extends Pick<ListEmptyStateProps, 'variant'> {
   other?: 'extension' | 'source';
 }
 
+/** Whether encrypted DNS could help: this build has it, and the network's own DNS is in use */
+export const useCanOfferEncryptedDns = () => {
+  const dns = useNetworkStore((state) => state.dns);
+  return dnsAvailable && dns === 'system';
+};
+
+/** Opens Settings → Network, for a site the network may be blocking */
+export const TryEncryptedDnsButton = () => {
+  const router = useRouter();
+  return (
+    <Button
+      testID="try-encrypted-dns"
+      size="sm"
+      variant="outline"
+      onPress={() => router.push(SETTINGS_SCREENS.network.href)}>
+      <Button.Label>Try encrypted DNS</Button.Label>
+    </Button>
+  );
+};
+
 /**
  * ListEmptyState for a failed request, worded by describeError; the raw error goes behind "Details". A site that
  * doesn't answer while the device is online may be blocked by the network, so it also offers encrypted DNS.
  */
 export const ErrorState = ({ error, source, what, other, variant, children }: ErrorStateProps) => {
-  const router = useRouter();
-  const dns = useNetworkStore((state) => state.dns);
+  const canOfferDns = useCanOfferEncryptedDns();
   const { kind, title, message, detail } = describeError(error, { source, what, other });
-  const offerDns = kind === 'network' && dnsAvailable && dns === 'system';
   return (
     <ListEmptyState
       testID="error-state"
@@ -134,15 +152,7 @@ export const ErrorState = ({ error, source, what, other, variant, children }: Er
       description={message}
       detail={detail}>
       {children}
-      {offerDns && (
-        <Button
-          testID="error-state-dns"
-          size="sm"
-          variant="outline"
-          onPress={() => router.push(SETTINGS_SCREENS.network.href)}>
-          <Button.Label>Try encrypted DNS</Button.Label>
-        </Button>
-      )}
+      {kind === 'network' && canOfferDns && <TryEncryptedDnsButton />}
     </ListEmptyState>
   );
 };

@@ -14,3 +14,85 @@ index 29dcf57..82cf56b 100644
                  if (json != null && !json.equals("[]")) {
                      org.json.JSONArray array = new org.json.JSONArray(json);
                      List<InetAddress> addresses = new ArrayList<>();
+diff --git a/node_modules/react-native-nitro-dns/ios/NitroDns/NitroDnsInterceptionManager.swift b/node_modules/react-native-nitro-dns/ios/NitroDns/NitroDnsInterceptionManager.swift
+index 86eea74..99ac7c5 100644
+--- a/node_modules/react-native-nitro-dns/ios/NitroDns/NitroDnsInterceptionManager.swift
++++ b/node_modules/react-native-nitro-dns/ios/NitroDns/NitroDnsInterceptionManager.swift
+@@ -6,6 +6,22 @@ public class NitroDnsInterceptionManager: NSObject {
+     public static let shared = NitroDnsInterceptionManager()
+ 
+     private var isEnabled = false
++    private let hostsLock = NSLock()
++    private var allowedHosts: [String]?
++
++    /// The hosts to intercept, with their subdomains; nil for every host
++    @objc
++    public var hosts: [String]? {
++        get { hostsLock.lock(); defer { hostsLock.unlock() }; return allowedHosts }
++        set { hostsLock.lock(); allowedHosts = newValue?.map { $0.lowercased() }; hostsLock.unlock() }
++    }
++
++    @objc
++    public func intercepts(_ host: String) -> Bool {
++        guard let hosts = hosts else { return true }
++        let name = host.lowercased()
++        return hosts.contains { name == $0 || name.hasSuffix("." + $0) }
++    }
+ 
+     @objc
+     public func setEnabled(_ enabled: Bool) {
+diff --git a/node_modules/react-native-nitro-dns/ios/NitroDns/NitroDnsURLProtocol.swift b/node_modules/react-native-nitro-dns/ios/NitroDns/NitroDnsURLProtocol.swift
+index 652f4d5..514d06d 100644
+--- a/node_modules/react-native-nitro-dns/ios/NitroDns/NitroDnsURLProtocol.swift
++++ b/node_modules/react-native-nitro-dns/ios/NitroDns/NitroDnsURLProtocol.swift
+@@ -40,7 +40,9 @@ public class NitroDnsURLProtocol: URLProtocol, StreamDelegate {
+             }
+         }
+         
+-        NSLog("[NitroDns] canInit for: %@", url.absoluteString)
++        if let host = url.host, !NitroDnsInterceptionManager.shared.intercepts(host) {
++            return false
++        }
+         return true
+     }
+ 
+@@ -63,11 +65,8 @@ public class NitroDnsURLProtocol: URLProtocol, StreamDelegate {
+         originalURL = url
+         requestWithDomain = mutableRequest as URLRequest
+         
+-        NSLog("[NitroDns] startLoading for: %@ (host: %@)", url.absoluteString, host)
+-        
+         // Resolve DNS using Rust FFI
+         if let resolvedIP = resolveDNS(host: host) {
+-            NSLog("[NitroDns] DNS resolved: %@ -> %@", host, resolvedIP)
+             
+             // Set Host header
+             mutableRequest.setValue(host, forHTTPHeaderField: "Host")
+@@ -135,7 +134,6 @@ public class NitroDnsURLProtocol: URLProtocol, StreamDelegate {
+                 kCFStreamSSLPeerName as String: host
+             ]
+             inputStream?.setProperty(sslSettings, forKey: Stream.PropertyKey(kCFStreamPropertySSLSettings as String))
+-            NSLog("[NitroDns] TLS SNI set to: %@", host)
+         }
+         
+         inputStream?.delegate = self
+@@ -213,11 +211,8 @@ public class NitroDnsURLProtocol: URLProtocol, StreamDelegate {
+                 let httpVersion = CFHTTPMessageCopyVersion(httpMessage).takeRetainedValue() as String
+                 let statusCode = CFHTTPMessageGetResponseStatusCode(httpMessage)
+                 
+-                NSLog("[NitroDns] Response: %d, headers: %@", statusCode, headersDict)
+-                
+                 // --- Handle Redirect (3xx) ---
+                 if statusCode >= 300 && statusCode < 400, let location = headersDict["Location"] ?? headersDict["location"] {
+-                    NSLog("[NitroDns] Detected redirect to: %@", location)
+                     if let redirectURL = URL(string: location, relativeTo: originalURL) {
+                         // Create a redirect request
+                         var redirectRequest = URLRequest(url: redirectURL)
+@@ -276,7 +271,6 @@ public class NitroDnsURLProtocol: URLProtocol, StreamDelegate {
+     }
+     
+     private func handleEndEncountered(_ aStream: Stream) {
+-        NSLog("[NitroDns] Request completed successfully")
+         
+         // Handle cookies from response
+         if let readStream = aStream as? InputStream,

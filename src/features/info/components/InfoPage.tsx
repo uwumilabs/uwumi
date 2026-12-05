@@ -8,7 +8,14 @@ import { useMediaInfo } from '@/api/infoQueries';
 import { MenuChip } from '@/components/native/menu/MenuChip';
 import { Button } from '@/components/ui/Button';
 import { IoniconsIcon } from '@/components/ui/Icons';
-import { ErrorState, ListEmptyState, ProviderEmptyState } from '@/components/ui/ListEmptyState';
+import {
+  ErrorState,
+  ListEmptyState,
+  ProviderEmptyState,
+  TryEncryptedDnsButton,
+  useCanOfferEncryptedDns,
+} from '@/components/ui/ListEmptyState';
+import { useTakingLong } from '@/hooks/useTakingLong';
 import { queryError } from '@/utils/errors';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
@@ -49,6 +56,8 @@ type Row =
   | { kind: 'no-match' }
   | { kind: 'about' };
 
+// How long the info may load before the page suggests encrypted DNS
+const INFO_SLOW_MS = 8000;
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as unknown as typeof FlashList;
 
 const NO_RANGES: EpisodeRange[] = [];
@@ -107,6 +116,9 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const { data } = info;
   // Without its info the page has only the card's title to show
   const infoError = data ? null : queryError(info);
+  // A network that blocks TMDB makes the info wait for timeouts (a minute with the retry) before it fails
+  const infoSlow = useTakingLong(!data && !infoError && info.isFetching, INFO_SLOW_MS);
+  const canOfferDns = useCanOfferEncryptedDns();
   const { episodes, context: nav, movieSeasons, activeSeason, setSeason, isLoading, error, refetch } = useEpisodeList();
   const providers = useProviders();
   const setProvider = useProviderStore((state) => state.setProvider);
@@ -430,6 +442,16 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
                     <Button.Label>Try again</Button.Label>
                   </Button>
                 </ErrorState>
+              </View>
+            ) : infoSlow && canOfferDns ? (
+              <View className="px-4 pt-3">
+                <ListEmptyState
+                  variant="card"
+                  icon="hourglass-outline"
+                  title="Still loading"
+                  description={`${isMovie ? 'Movie' : 'Show'} info is taking longer than usual. Your network may be blocking it.`}>
+                  <TryEncryptedDnsButton />
+                </ListEmptyState>
               </View>
             ) : (
               <AboutTab />

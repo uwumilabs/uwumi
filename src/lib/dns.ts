@@ -1,4 +1,5 @@
 import { NitroModules } from 'react-native-nitro-modules';
+import { dnsSessionsModule } from '@/modules/dns-sessions/dnsSessions';
 
 type NitroDns = typeof import('react-native-nitro-dns');
 
@@ -17,14 +18,22 @@ const LOOKUP_TIMEOUT_MS = 5000;
 /**
  * Sends the app's own requests' lookups through `servers` (react-native-nitro-dns's format: a server, or
  * `/domain/server` routes and `system`), or back to the network's DNS when null. Android's hook covers every OkHttp
- * client React Native hands out (fetch, images, the player); iOS's only React Native's own requests.
+ * client React Native hands out (fetch, images, the player); iOS's covers React Native's requests, expo's fetch and
+ * expo-image (DnsSessionsModule), for the routed hosts only.
  */
 export const setDnsServers = (servers: string[] | null) => {
   if (!nitroDns) return;
   if (servers) nitroDns.setServers(servers);
   nitroDns.setNativeInterceptionEnabled(!!servers);
   nitroDns.clearCache();
+  void dnsSessionsModule?.route(JSON.stringify(servers && routedHosts(servers)));
 };
+
+// The domains `/domain/server` routes send elsewhere, when the rest stay on `system`; null when everything is routed
+const routedHosts = (servers: string[]) =>
+  servers.every((server) => server.startsWith('/') || server === 'system')
+    ? servers.filter((server) => server.startsWith('/')).map((server) => server.split('/')[1])
+    : null;
 
 /**
  * How long `server` took to find `host`'s address, in ms; rejects when it couldn't. The library's own resolver can't

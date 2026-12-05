@@ -1,0 +1,47 @@
+# More → Settings → Network (DNS server on System) → the DNS server dialog → Cloudflare (Use for shows) → the dialog
+# again → System (Use for goes) → back to Settings. Test isn't run: its result depends on the network the device is on.
+# Needs: DNS server on System at the start. Touches: the DNS setting, which ends on System.
+steps:
+  - run: ../_shared/start-android.yaml
+  - tap: { id: tab-more }
+  - await: { visible: { id: more-row-settings } }
+  - await: { idle: true }
+  - tap: { id: more-row-settings }
+  - await: { visible: { id: settings-screen } }
+  - await: { visible: { id: settings-row-network } }
+  - await: { idle: true }
+
+  - echo: Settings → Network, on System
+  - tap: { id: settings-row-network }
+  - await: { visible: { id: network-row-dns } }
+  - await: { text: { in: { id: network-row-dns }, contains: "System · your network's own DNS" } }
+  - await: { idle: true }
+
+  - echo: Pick Cloudflare in the DNS server dialog; Use for shows
+  - tap: { id: network-row-dns }
+  - await: { visible: { id: choice-dialog } }
+  - await: { visible: { id: choice-option, text: Quad9 } }
+  - await: { idle: true }
+  - tap: { id: choice-option, text: Cloudflare }
+  - await: { hidden: { id: choice-dialog } }
+  - await: { text: { in: { id: network-row-dns }, contains: 'Cloudflare · 1.1.1.1 · encrypted' } }
+  - await: { visible: { id: network-row-scope } }
+  - await: { idle: true }
+
+  - echo: Back to System; Use for goes
+  - tap: { id: network-row-dns }
+  - await: { visible: { id: choice-dialog } }
+  - await: { idle: true }
+  - tap: { id: choice-option, text: System }
+  - await: { hidden: { id: choice-dialog } }
+  - await: { text: { in: { id: network-row-dns }, contains: "System · your network's own DNS" } }
+  - await: { hidden: { id: network-row-scope } }
+  - await: { idle: true }
+
+  - echo: Back to Settings
+  - tool: button
+    args:
+      button: back
+  - await: { hidden: { id: network-row-dns } }
+  - await: { visible: { id: settings-row-network } }
+  - await: { idle: true }
