@@ -26,13 +26,28 @@ export const setDnsServers = (servers: string[] | null) => {
   nitroDns.clearCache();
 };
 
-/** How long `server` took to find `host`'s address, in ms; rejects when it couldn't */
-export const timeLookup = async (server: string, host: string) => {
+/**
+ * How long `server` took to find `host`'s address, in ms; rejects when it couldn't. The library's own resolver can't
+ * read Android's DNS settings ("Invalid argument" for `system`), so the network's DNS is timed with a request to
+ * `probeUrl` on that host, which looks it up as the app's requests do.
+ */
+export const timeLookup = async (server: string, host: string, probeUrl: string) => {
+  const start = Date.now();
+  if (server === 'system') {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
+    try {
+      // Any answer, even an error status, means the address was found
+      await fetch(probeUrl, { method: 'HEAD', signal: controller.signal });
+    } finally {
+      clearTimeout(timeout);
+    }
+    return Date.now() - start;
+  }
   if (!nitroDns) throw new Error('This build has no DNS lookups');
   const resolver = new nitroDns.ResolverPromises(
     new nitroDns.Resolver({ servers: [server], timeout: LOOKUP_TIMEOUT_MS, tries: 1 }),
   );
-  const start = Date.now();
   const addresses = (await resolver.resolve4(host)) as string[];
   if (!addresses.length) throw new Error(`No address for ${host}`);
   return Date.now() - start;

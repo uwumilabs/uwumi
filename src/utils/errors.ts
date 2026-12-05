@@ -68,7 +68,11 @@ export function describeError(
       return {
         kind: 'network',
         title: `${name} didn't answer`,
-        message: `It may be down for a moment. Try again, or use another ${other}.`,
+        // Another extension can't stand in for a metadata site such as TMDB
+        message:
+          meta && meta.source !== 'provider'
+            ? 'It may be down for a moment, or your network may be blocking it. Try again.'
+            : `It may be down for a moment. Try again, or use another ${other}.`,
         detail,
       };
     case 'blocked':

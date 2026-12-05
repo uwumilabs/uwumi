@@ -2389,6 +2389,9 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - RNDns (0.3.0):
+    - NitroModules
+    - React-Core
   - RNGestureHandler (3.3.0):
     - hermes-engine
     - RCTRequired
@@ -2861,6 +2864,7 @@ DEPENDENCIES:
   - ReactCommon/turbomodule/core (from `../node_modules/react-native/ReactCommon`)
   - ReactNativeDependencies (from `../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
   - ReactNativeVideo (from `../node_modules/react-native-video`)
+  - RNDns (from `../node_modules/react-native-nitro-dns`)
   - RNGestureHandler (from `../node_modules/react-native-gesture-handler`)
   - RNReanimated (from `../node_modules/react-native-reanimated`)
   - RNScreens (from `../node_modules/react-native-screens`)
@@ -3151,6 +3155,8 @@ EXTERNAL SOURCES:
     :podspec: "../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec"
   ReactNativeVideo:
     :path: "../node_modules/react-native-video"
+  RNDns:
+    :path: "../node_modules/react-native-nitro-dns"
   RNGestureHandler:
     :path: "../node_modules/react-native-gesture-handler"
   RNReanimated:
@@ -3308,6 +3314,7 @@ SPEC CHECKSUMS:
   ReactCommon: efda80eac0debffe5aac8252e878d5c0272b372e
   ReactNativeDependencies: 9550cc9708aa1166349208e518e5dae732dd324d
   ReactNativeVideo: 63257996f50f323cb819ce7a0ed89f838cce8308
+  RNDns: da178486f0ba1af76463ac0cb606a165118373fb
   RNGestureHandler: ddbdf3f293a498368803f8181ff157271ac05c48
   RNReanimated: 5d42ee756ab4daec79cfd56bc0079780e7cdfd8a
   RNScreens: e4c2c2aa9576604868c0b250096c295a487e1d9e

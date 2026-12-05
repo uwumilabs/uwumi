@@ -21,8 +21,8 @@ import {
 import { useDnsTest } from '@/features/network/hooks/useDnsTest';
 import { DnsTestStatus } from './DnsTestStatus';
 
-// Full height on phones, so the keyboard never covers the fields; Compose's sheet only skips its half-open state for a
-// full-height snap point
+// Full height, so the keyboard never covers the fields (and TV shows the whole form); Compose's sheet only skips its
+// half-open state for a full-height snap point
 const FULL_HEIGHT = ['100%'];
 const EMPTY: CustomDns = { protocol: 'https', server: '', bootstrapIp: '' };
 
@@ -115,11 +115,7 @@ export const CustomDnsSheet = ({ open, onOpenChange }: { open: boolean; onOpenCh
   };
 
   return (
-    <BottomSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      snapPoints={isTV ? undefined : FULL_HEIGHT}
-      testID="custom-dns-sheet">
+    <BottomSheet open={open} onOpenChange={onOpenChange} snapPoints={FULL_HEIGHT} testID="custom-dns-sheet">
       <HUYStack className="gap-4 px-4 pb-6">
         <HUXStack className="h-9 items-center justify-between">
           <Text className="text-[17px] font-semibold text-foreground">Custom DNS server</Text>

@@ -125,6 +125,7 @@
           },
           "ios": {
             "useFrameworks": "static",
+            "forceStaticLinking": ["RNDns"],
             "deploymentTarget": "16.4",
             "usePrecompiledModules": false
           }

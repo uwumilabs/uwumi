@@ -75,15 +75,15 @@ export const BottomSheet = ({
             <SheetWidthLimit maxWidth={SHEET_MAX_WIDTH} />
             {scrollable ? (
               <ScrollView
-                // TV: the sheet opens half-expanded and can't be dragged up, so content past half the screen
-                // would sit below the edge; kept within it, this scroll view brings the focused row into view. A
-                // full-height sheet has the screen, less its handle and the status bar
+                // TV: a content-sized sheet opens half-expanded and can't be dragged up, so content past half the
+                // screen would sit below the edge; kept within it, this scroll view brings the focused row into view.
+                // A full-height sheet has the screen, less its handle and the status bar
                 style={{
-                  maxHeight: isTV
-                    ? windowHeight / 2 - 24
-                    : fitsContent
-                      ? Math.min(500, windowHeight * 0.75)
-                      : windowHeight - FULL_SHEET_CHROME,
+                  maxHeight: !fitsContent
+                    ? windowHeight - FULL_SHEET_CHROME
+                    : isTV
+                      ? windowHeight / 2 - 24
+                      : Math.min(500, windowHeight * 0.75),
                 }}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: 16 }}

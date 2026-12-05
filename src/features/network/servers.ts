@@ -23,6 +23,8 @@ export const NETWORK_NOTE =
 
 /** The host the Test row looks up: movie and show info */
 export const TEST_HOST = 'api.themoviedb.org';
+/** A quick answer from it (401 without a key) for timing the network's own DNS; its root redirects to the website */
+export const TEST_URL = `https://${TEST_HOST}/3/`;
 
 export const PROTOCOLS: { key: DnsProtocol; label: string; name: string; placeholder: string; hint: string }[] = [
   {

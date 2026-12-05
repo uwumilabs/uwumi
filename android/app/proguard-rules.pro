@@ -20,4 +20,6 @@
 -keep class com.margelo.nitro.** { *; }
 # ffmpeg-kit's native code finds FFmpegKitConfig/AbiDetect and their callbacks by name
 -keep class com.arthenica.ffmpegkit.** { *; }
+# react-native-nitro-dns calls its Rust resolver through JNI by these classes' names
+-keep class com.nitrodns.** { *; }
 # @generated end expo-build-properties

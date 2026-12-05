@@ -8,7 +8,8 @@ import { useMediaInfo } from '@/api/infoQueries';
 import { MenuChip } from '@/components/native/menu/MenuChip';
 import { Button } from '@/components/ui/Button';
 import { IoniconsIcon } from '@/components/ui/Icons';
-import { ListEmptyState, ProviderEmptyState } from '@/components/ui/ListEmptyState';
+import { ErrorState, ListEmptyState, ProviderEmptyState } from '@/components/ui/ListEmptyState';
+import { queryError } from '@/utils/errors';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
@@ -102,7 +103,10 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const { mediaType, type } = useInfoParams();
   const isMovie = isMovieType(type);
   const theme = useCurrentTheme();
-  const { data } = useMediaInfo();
+  const info = useMediaInfo();
+  const { data } = info;
+  // Without its info the page has only the card's title to show
+  const infoError = data ? null : queryError(info);
   const { episodes, context: nav, movieSeasons, activeSeason, setSeason, isLoading, error, refetch } = useEpisodeList();
   const providers = useProviders();
   const setProvider = useProviderStore((state) => state.setProvider);
@@ -419,7 +423,17 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
       case 'about':
         return (
           <View onLayout={strip.pinNow}>
-            <AboutTab />
+            {infoError ? (
+              <View className="px-4 pt-3">
+                <ErrorState variant="card" error={infoError} what={isMovie ? 'this movie' : 'this show'}>
+                  <Button testID="info-retry" size="sm" hasTVPreferredFocus onPress={() => void info.refetch()}>
+                    <Button.Label>Try again</Button.Label>
+                  </Button>
+                </ErrorState>
+              </View>
+            ) : (
+              <AboutTab />
+            )}
           </View>
         );
     }
