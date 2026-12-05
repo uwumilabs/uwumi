@@ -24,14 +24,13 @@ import { ContinueWatchingEntry, useContinueWatchingStore } from '@/stores/useCon
 import { resumePage, useMangaProgressStore } from '@/stores/useMangaProgressStore';
 import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { Image } from '@/components/ui/Image';
+import { CardScrim } from '@/components/media/CardList';
 import { Progress } from '@/components/native/progress/Progress';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
-import { HUYStack } from '@/components/ui/ui-primitives';
 import { ContextMenu, type CardPressProps, type MenuAction } from '@/components/native/context-menu/ContextMenu';
 
 const CARDS_PER_SCREEN = isTV ? 3.5 : 1.6;
 const THUMBNAIL_ASPECT = 9 / 16;
-const CAPTION_HEIGHT = 46;
 
 interface HistoryCardProps extends CardPressProps {
   testID: string;
@@ -47,43 +46,35 @@ interface HistoryCardProps extends CardPressProps {
   hasTVPreferredFocus?: boolean;
 }
 
-const HistoryCard = ({ width, aspectRatio, image, percent, title, caption, ...pressProps }: HistoryCardProps) => {
-  // Fills the wrapper rather than `width`, so on TV it sits inside the focus ring's border instead of covering it
-  const picture = (
+const HistoryCard = ({ width, aspectRatio, image, percent, title, caption, ...pressProps }: HistoryCardProps) => (
+  // iOS's menu Link marks the card a link; it's a button like the other cards. TV reads the title as the focus label
+  <TVFocusWrapper
+    {...pressProps}
+    role="button"
+    focusBorderRadius={12}
+    accessibilityLabel={isTV ? title : undefined}
+    style={{ width }}>
     <View className="overflow-hidden rounded-xl bg-default" style={{ width: '100%', aspectRatio }}>
       <Image source={image} style={{ width: '100%', height: '100%' }} />
+      <CardScrim />
+      <View className={isTV ? 'absolute inset-x-3 bottom-3.5 gap-0.5' : 'absolute inset-x-2.5 bottom-3 gap-px'}>
+        <Text
+          className={`font-bold text-white ${isTV ? 'text-[16px] leading-5' : 'text-[14px] leading-[18px]'}`}
+          numberOfLines={2}>
+          {title}
+        </Text>
+        {!!caption && (
+          <Text
+            className={`text-white/80 ${isTV ? 'text-[13px] leading-4' : 'text-[11px] leading-[14px]'}`}
+            numberOfLines={1}>
+            {caption}
+          </Text>
+        )}
+      </View>
       {percent !== undefined && <Progress className="absolute inset-x-0 bottom-0" value={percent} overImage />}
     </View>
-  );
-  const details = (
-    <HUYStack className="pt-1.5">
-      <Text className="text-[15px] font-semibold text-foreground" numberOfLines={1}>
-        {title}
-      </Text>
-      {!!caption && (
-        <Text className="text-[13px] text-muted" numberOfLines={1}>
-          {caption}
-        </Text>
-      )}
-    </HUYStack>
-  );
-
-  // TV: only the picture takes focus, so the ring and scale wrap it and the text stays below
-  // iOS's menu Link marks the card a link; it's a button like the other cards
-  return isTV ? (
-    <View style={{ width }}>
-      <TVFocusWrapper {...pressProps} focusBorderRadius={12} accessibilityLabel={title}>
-        {picture}
-      </TVFocusWrapper>
-      {details}
-    </View>
-  ) : (
-    <TVFocusWrapper {...pressProps} role="button" style={{ width }}>
-      {picture}
-      {details}
-    </TVFocusWrapper>
-  );
-};
+  </TVFocusWrapper>
+);
 
 interface ContinueWatchingCardProps {
   entry: ContinueWatchingEntry;
@@ -205,7 +196,7 @@ export const ContinueWatchingRow = memo(
       <CardRow<ContinueWatchingEntry>
         testID="continue-watching-row"
         title="Continue watching"
-        cardHeight={cardWidth * THUMBNAIL_ASPECT + CAPTION_HEIGHT}
+        cardHeight={cardWidth * THUMBNAIL_ASPECT}
         items={items}
         keyExtractor={(entry) => entry.key}
         onLoad={isTV ? () => setDrawn(true) : undefined}
@@ -283,7 +274,7 @@ export const ContinueReadingRow = memo(() => {
     <CardRow<MangaHistoryEntry>
       testID="continue-reading-row"
       title="Continue reading"
-      cardHeight={cardWidth * COVER_ASPECT + CAPTION_HEIGHT}
+      cardHeight={cardWidth * COVER_ASPECT}
       items={items}
       keyExtractor={(entry) => entry.key}
       renderItem={(entry) => <ContinueReadingCard entry={entry} width={cardWidth} />}

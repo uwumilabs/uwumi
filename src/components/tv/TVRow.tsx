@@ -15,6 +15,8 @@ export const ROW = {
 };
 
 /** A row card's width, `perScreen` of them across: a fraction leaves part of the next one showing, so it scrolls */
+const ROW_SNAP_OFFSET = 4;
+
 export const rowCardWidth = (screenWidth: number, perScreen: number) =>
   (screenWidth - ROW.padding - ROW.gap * Math.floor(perScreen)) / perScreen;
 
@@ -68,7 +70,9 @@ export const CardRow = <T,>({
   placeholder,
   onLoad,
 }: CardRowProps<T>) => (
-  <View testID={testID} className="gap-2" scrollSnapAlign={TV_SNAP_CENTER}>
+  // TV: a row lands with its title at the top of the scroll area; centred, a row as tall as the area below the home
+  // hero would cut its title off
+  <View testID={testID} className="gap-2" scrollSnapOffset={isTV ? ROW_SNAP_OFFSET : undefined}>
     <HUXStack className="items-center justify-between" style={{ paddingLeft: ROW.padding + 4 }}>
       <Text className="text-xl font-bold text-foreground">{title}</Text>
       {action}

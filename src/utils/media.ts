@@ -1,4 +1,4 @@
-import { MediaFormat, TvType, type IAnimeResult, type IMovieResult } from 'react-native-consumet';
+import { MediaFormat, MediaStatus, TvType, type IAnimeResult, type IMovieResult } from 'react-native-consumet';
 import { MediaType, type MetaProvider } from '@/constants/types';
 
 /** Where each media type's catalogue (search, feeds, info) comes from */
@@ -75,13 +75,35 @@ const FORMAT_LABELS: Record<string, string> = {
 /** What a title is, as the catalogue's format reads on a card ("TV", "Movie", "One shot") */
 export const formatLabel = (type?: string) => (type ? (FORMAT_LABELS[type] ?? type) : undefined);
 
-/** "★ 7.9": AniList scores out of 100, TMDB out of 10 */
-export const scoreLabel = (rating?: number) =>
-  rating ? `★ ${(rating > 10 ? rating / 10 : rating).toFixed(1)}` : undefined;
+/** "7.9": AniList scores out of 100, TMDB out of 10 */
+export const scoreValue = (rating?: number) => (rating ? (rating > 10 ? rating / 10 : rating).toFixed(1) : undefined);
+
+/** "★ 7.9" */
+export const scoreLabel = (rating?: number) => {
+  const score = scoreValue(rating);
+  return score ? `★ ${score}` : undefined;
+};
 
 /** A card's second line: what it is and its score out of 10 ("TV · ★ 7.9") */
 export const cardMeta = (item: { type?: string; rating?: number }) =>
   [formatLabel(item.type), scoreLabel(item.rating)].filter(Boolean).join(' · ');
+
+const count = (value: unknown, unit: string) =>
+  typeof value === 'number' && value > 0 ? `${value.toLocaleString()} ${unit}` : undefined;
+
+/** "1999 · 1,180 eps", "1997 · 1,217 ch", a movie's year alone, or "Not yet released" before it starts */
+export const mediaDetails = (item: MediaItem, mediaType: MediaType) => {
+  if (item.status === MediaStatus.NOT_YET_AIRED) return 'Not yet released';
+  const year = item.releaseDate ? String(item.releaseDate).slice(0, 4) : undefined;
+  // A movie's one episode says nothing
+  const length =
+    mediaType === MediaType.MANGA
+      ? count(item.totalChapters, 'ch')
+      : isMovieType(item.type)
+        ? undefined
+        : count(item.totalEpisodes, 'eps');
+  return [year, length].filter(Boolean).join(' · ');
+};
 
 const COUNTRIES: Partial<Record<string, string>> = { JP: 'Japan', KR: 'Korea', CN: 'China', TW: 'Taiwan' };
 /** AniList's country of origin, by name where it's one of the usual ones ("JP" is "Japan") */

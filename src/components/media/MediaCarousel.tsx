@@ -12,15 +12,7 @@ import { MediaFeedType, MediaType } from '@/constants/types';
 import { isTV } from '@/utils/tv';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useMediaFeed } from '@/api/mediaQueries';
-import {
-  CARD_ASPECT,
-  CARD_ASPECT_CLASS,
-  CARD_CAPTION_HEIGHT,
-  CARD_RADIUS,
-  MediaCard,
-  cardKey,
-  toCardItems,
-} from './CardList';
+import { CARD_ASPECT, CARD_ASPECT_CLASS, CARD_RADIUS, MediaCard, cardKey, toCardItems } from './CardList';
 import type { MediaItem } from '@/utils/media';
 import { HUXStack } from '@/components/ui/ui-primitives';
 import { IoniconsIcon } from '@/components/ui/Icons';
@@ -106,10 +98,10 @@ export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
           )
         }
         placeholder={placeholder}
-        cardHeight={cardWidth * CARD_ASPECT + CARD_CAPTION_HEIGHT}
+        cardHeight={cardWidth * CARD_ASPECT}
         items={items}
         keyExtractor={(item, index) => (item.id != null ? cardKey(item) : `fallback-${index}`)}
-        itemStyle={{ width: cardWidth, height: cardWidth * CARD_ASPECT + CARD_CAPTION_HEIGHT }}
+        itemStyle={{ width: cardWidth, height: cardWidth * CARD_ASPECT }}
         renderItem={(item, index) => (
           <MediaCard
             item={item}

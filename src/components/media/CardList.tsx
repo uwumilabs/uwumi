@@ -2,8 +2,8 @@ import React, { memo, useCallback, useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { AnimatedImage } from '@/components/ui/Image';
 import { MediaFeedType, MediaType } from '@/constants/types';
-import { ISearch } from 'react-native-consumet';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ISearch, MediaStatus } from 'react-native-consumet';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { isTV } from '@/utils/tv';
 import { InfiniteData } from '@tanstack/react-query';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -14,20 +14,68 @@ import { Button } from '@/components/ui/Button';
 import { useMediaFeed, useSearch } from '@/api/mediaQueries';
 import { useCardGridDimensions } from '@/hooks/useCardGridDimensions';
 import { infoHref, sharedTransitionTags } from '@/utils/routes';
-import { cardMeta, infoTitle, type MediaItem } from '@/utils/media';
+import { formatLabel, infoTitle, mediaDetails, scoreValue, type MediaItem } from '@/utils/media';
 import { List } from '@/components/ui/List';
-import { Card, SkeletonGroup } from '@/components/ui/heroui';
+import { Card, cn, SkeletonGroup } from '@/components/ui/heroui';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { IoniconsIcon } from '@/components/ui/Icons';
+import { LinearGradient } from '@/components/ui/LinearGradient';
 
 /** A poster card's height to its width; TV cards are taller */
 export const CARD_ASPECT = isTV ? 3.2 / 2 : 3 / 2;
 export const CARD_ASPECT_CLASS = isTV ? 'aspect-[2/3.2]' : 'aspect-2/3';
 export const CARD_RADIUS = 10;
-/** The title and meta line under a poster */
-export const CARD_CAPTION_HEIGHT = 46;
+
+// Clear over the top of the art, then dark enough at the foot that white text reads on any picture
+const SCRIM = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.92)'] as const;
+const SCRIM_STOPS = [0.42, 0.7, 1] as const;
+// The chips are always dark, so the star keeps the dark theme's amber in either theme
+const STAR = '#efb000';
+
+/** The fade behind a card's title, over its picture */
+export const CardScrim = () => (
+  <LinearGradient pointerEvents="none" colors={SCRIM} locations={SCRIM_STOPS} style={StyleSheet.absoluteFill} />
+);
+
+const CHIP_TONES = {
+  glass: 'bg-black/65',
+  new: 'bg-success',
+  soon: 'bg-accent',
+};
+const CHIP_TEXT = {
+  glass: 'text-white',
+  new: 'text-success-foreground',
+  soon: 'text-accent-foreground',
+};
+
+/** A small label on a card's picture: its score (with a star), its format, "2 new" or "Soon" */
+export const CardChip = ({
+  label,
+  tone = 'glass',
+  star,
+  shrink,
+}: {
+  label: string;
+  tone?: keyof typeof CHIP_TONES;
+  star?: boolean;
+  /** Gives way to the chip beside it on a narrow card */
+  shrink?: boolean;
+}) => (
+  <View
+    className={cn('flex-row items-center gap-0.5 rounded-md', isTV ? 'h-6 px-2' : 'h-5 px-1.5', CHIP_TONES[tone])}
+    style={shrink ? { flexShrink: 1 } : { flexShrink: 0 }}>
+    {star && <IoniconsIcon name="star" size={isTV ? 12 : 10} color={STAR} />}
+    <Text
+      className={cn(isTV ? 'text-[12px]' : 'text-[10px]', 'font-extrabold uppercase', CHIP_TEXT[tone])}
+      style={{ letterSpacing: 0.4 }}
+      numberOfLines={1}>
+      {label}
+    </Text>
+  </View>
+);
 
 export interface CardListProps {
   staticData?: MediaItem[] | undefined;
@@ -111,7 +159,22 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
     const router = useRouter();
     const title = infoTitle(item, useTitleLanguage());
     const transitionTags = isSearch ? undefined : sharedTransitionTags(item.id, sharedTag);
-    const meta = cardMeta(item);
+    const score = scoreValue(item.rating as number | undefined);
+    const details = mediaDetails(item, mediaType);
+    const format = formatLabel(item.type);
+    const soon = item.status === MediaStatus.NOT_YET_AIRED;
+    // The chips sit above the title on the picture; read the title first
+    const label = [title, format, badge && `${badge} new`, soon ? 'coming soon' : score && `rated ${score}`, details]
+      .filter(Boolean)
+      .join(', ');
+    // "N new" and "Soon" take the score's corner; a new-episodes card keeps its score in the line under the title
+    const corner = badge ? (
+      <CardChip tone="new" label={`${badge} new`} />
+    ) : soon ? (
+      <CardChip tone="soon" label="Soon" />
+    ) : score ? (
+      <CardChip star label={score} />
+    ) : null;
     // AniList results carry the cover's main colour; consumet's result type leaves it out
     const tint = 'color' in item && typeof item.color === 'string' ? item.color : undefined;
 
@@ -123,6 +186,7 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
     return (
       <TVFocusWrapper
         testID="media-card"
+        accessibilityLabel={label}
         className={isTV ? 'p-0' : 'p-0 rounded-none'}
         hasTVPreferredFocus={isTV && (preferredFocus ?? index === 0) ? true : undefined}
         onFocus={onFocus && (() => onFocus(item))}
@@ -142,27 +206,31 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
               sharedTransitionTag={transitionTags?.image}
               className="absolute inset-0"
             />
-            {!!badge && (
-              <Text className="absolute left-2 top-2 z-20 rounded-md bg-success px-2 py-0.5 text-[11px] font-black text-success-foreground">
-                {`${badge} new`}
-              </Text>
-            )}
+            <CardScrim />
+            <View className="absolute inset-x-1.5 top-1.5 flex-row justify-between gap-1">
+              {corner ?? <View />}
+              {!!format && <CardChip label={format} shrink />}
+            </View>
+            <View className={cn('absolute gap-0.5', isTV ? 'inset-x-2.5 bottom-2.5' : 'inset-x-2 bottom-2')}>
+              <AnimatedStyledCardTitle
+                className={cn(
+                  'm-0 p-0 font-bold text-white',
+                  isTV ? 'text-[15px] leading-[19px]' : 'text-[13px] leading-4',
+                )}
+                numberOfLines={2}
+                sharedTransitionTag={transitionTags?.title}>
+                {title}
+              </AnimatedStyledCardTitle>
+              {!!(details || (badge && score)) && (
+                <Text
+                  className={cn('text-white/75', isTV ? 'text-[12px] leading-4' : 'text-[11px] leading-[14px]')}
+                  numberOfLines={1}>
+                  {[badge && score && `★ ${score}`, details].filter(Boolean).join(' · ')}
+                </Text>
+              )}
+            </View>
           </Card.Body>
         </AnimatedStyledCard>
-        <View className="gap-0.5 pt-1.5" style={{ height: CARD_CAPTION_HEIGHT }}>
-          <AnimatedStyledCardTitle
-            className="m-0 p-0 text-[15px] font-semibold text-foreground"
-            numberOfLines={1}
-            sharedTransitionTag={transitionTags?.title}
-            ellipsizeMode="tail">
-            {title}
-          </AnimatedStyledCardTitle>
-          {!!meta && (
-            <Text className="text-[13px] text-muted" numberOfLines={1}>
-              {meta}
-            </Text>
-          )}
-        </View>
       </TVFocusWrapper>
     );
   },

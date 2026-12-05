@@ -6,7 +6,7 @@ import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Image } from '@/components/ui/Image';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
-import { formatLabel, infoTitle, isMovieType, scoreLabel, type MediaItem } from '@/utils/media';
+import { formatLabel, infoTitle, mediaDetails, scoreLabel, type MediaItem } from '@/utils/media';
 import { infoHref } from '@/utils/routes';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 
@@ -18,23 +18,11 @@ export const RESULT_ROW_HEIGHT = POSTER_HEIGHT + ROW_PADDING * 2;
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 
-const count = (value: unknown, unit: string) =>
-  typeof value === 'number' && value > 0 ? `${value.toLocaleString()} ${unit}` : undefined;
-
 /** "TV · 1999 · 1,180 eps · ★ 8.7", or "ONA · Not yet released" before it starts */
-const resultMeta = (item: MediaItem, mediaType: MediaType) => {
-  const format = formatLabel(item.type);
-  if (item.status === MediaStatus.NOT_YET_AIRED) return [format, 'Not yet released'].filter(Boolean).join(' · ');
-  const year = item.releaseDate ? String(item.releaseDate).slice(0, 4) : undefined;
-  // A movie's one episode says nothing
-  const length =
-    mediaType === MediaType.MANGA
-      ? count(item.totalChapters, 'ch')
-      : isMovieType(item.type)
-        ? undefined
-        : count(item.totalEpisodes, 'eps');
-  return [format, year, length, scoreLabel(item.rating as number | undefined)].filter(Boolean).join(' · ');
-};
+const resultMeta = (item: MediaItem, mediaType: MediaType) =>
+  [formatLabel(item.type), mediaDetails(item, mediaType), scoreLabel(item.rating as number | undefined)]
+    .filter(Boolean)
+    .join(' · ');
 
 /** "Releasing · E1181 Sun" while it airs, with the next episode when it's scheduled */
 const airingLine = (item: MediaItem) => {
