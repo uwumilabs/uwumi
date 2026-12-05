@@ -28,7 +28,7 @@ export const ProgressLine = ({ value, indeterminate, overImage }: ProgressLinePr
 };
 
 export const Progress: React.FC<ProgressProps> = ({ className, value, overImage }) => (
-  <View className={cn('self-stretch', className)}>
+  <View className={cn('self-stretch justify-center', className)}>
     <Host matchContents={{ vertical: true }} ignoreSafeArea="container" style={{ width: '100%' }}>
       <ProgressLine value={value} overImage={overImage} />
     </Host>
