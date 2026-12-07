@@ -32,6 +32,13 @@ print_step() {
   echo ""
 }
 
+# Gradle doesn't count EXPO_PUBLIC_DISTRIBUTION as an input of createBundleReleaseJsAndAssets, so both builds rerun
+# it (`--rerun`): a Play build right after a GitHub one (yarn release runs both) otherwise ships the GitHub JS.
+# `|| true`: with pipefail, grep -q stopping at the first match fails unzip with SIGPIPE, which read as no match.
+bundle_names_official_repository() {
+  { unzip -p "$2" "$1" || true; } | grep -aq "uwumilabs/react-native-consumet/refs/heads/main"
+}
+
 print_step "STEP 1: BUNDLING JAVASCRIPT CODE"
 npx react-native bundle --platform android --dev false --entry-file ./src/app/_layout.tsx --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
 
@@ -48,7 +55,7 @@ if $PLAY; then
   fi
   mkdir -p android/build
   echo "Full log: android/build/gradle-play.log"
-  if ! (cd android && ./gradlew --no-daemon :app:bundleRelease >build/gradle-play.log 2>&1); then
+  if ! (cd android && ./gradlew --no-daemon :app:createBundleReleaseJsAndAssets --rerun :app:bundleRelease >build/gradle-play.log 2>&1); then
     tail -n 40 android/build/gradle-play.log
     exit 1
   fi
@@ -56,7 +63,8 @@ if $PLAY; then
   AAB="android/app/build/outputs/bundle/release/uwumi-v${VERSION}.aab"
   mv android/app/build/outputs/bundle/release/app-release.aab "$AAB"
   # What ships must not name uwumi's own extension repository (src/constants/config.ts drops it from Play builds)
-  if unzip -p "$AAB" base/assets/index.android.bundle | grep -aq "uwumilabs/react-native-consumet/refs/heads/main"; then
+  if bundle_names_official_repository base/assets/index.android.bundle "$AAB"; then
+    rm "$AAB"
     echo -e "${RED}The Play bundle still contains the official repository URL${NC}" >&2
     exit 1
   fi
@@ -71,12 +79,19 @@ print_step "STEP 5: BUILDING RELEASE APK"
 # Full output goes to a log: release-it runs this hook through exec(), which kills it past ~1MB of output
 mkdir -p build
 echo "Full log: android/build/gradle-release.log"
-if ! ./gradlew :app:assembleRelease >build/gradle-release.log 2>&1; then
+if ! ./gradlew :app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease >build/gradle-release.log 2>&1; then
   tail -n 40 build/gradle-release.log
   exit 1
 fi
 
 cd ..
+
+for APK in android/app/build/outputs/apk/release/*.apk; do
+  if ! bundle_names_official_repository assets/index.android.bundle "$APK"; then
+    echo -e "${RED}$(basename "$APK") was built with the Play build's JS (no official repository)${NC}" >&2
+    exit 1
+  fi
+done
 
 # Releases used to be signed with React Native's public debug key, so the APKs move to uwumi's own key with a
 # rotation proof (signing/android-key-rotation.lineage): Android 9+ updates to the new key and refuses APKs signed
