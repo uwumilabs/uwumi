@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.0.0-rc.3](https://github.com/uwumilabs/uwumi/compare/v5.0.0-rc.2...v5.0.0-rc.3) (2026-12-07)
+
+### Bug Fixes
+
+* **build:** rebuild the js bundle for each android build so the play bundle never ships github code ([54c6152](https://github.com/uwumilabs/uwumi/commit/54c6152acda770facc735dcec2d85e81b4110b75))
+
 ## [5.0.0-rc.2](https://github.com/uwumilabs/uwumi/compare/v5.0.0-rc.1...v5.0.0-rc.2) (2026-12-07)
 
 ### Features
