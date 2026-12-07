@@ -20,13 +20,23 @@ const LOOKUP_TIMEOUT_MS = 5000;
  * `/domain/server` routes and `system`), or back to the network's DNS when null. Android's hook covers every OkHttp
  * client React Native hands out (fetch, images, the player); iOS's covers React Native's requests, expo's fetch and
  * expo-image (DnsSessionsModule), for the routed hosts only.
+ *
+ * False when the servers couldn't be set up, which leaves lookups on the network's DNS: a server given by name, with
+ * no bootstrap IP, is looked up first, and that throws offline.
  */
-export const setDnsServers = (servers: string[] | null) => {
-  if (!nitroDns) return;
-  if (servers) nitroDns.setServers(servers);
-  nitroDns.setNativeInterceptionEnabled(!!servers);
+export const setDnsServers = (servers: string[] | null): boolean => {
+  if (!nitroDns) return true;
+  let routed = servers;
+  try {
+    if (routed) nitroDns.setServers(routed);
+  } catch (error) {
+    console.warn('DNS servers not set, using the network DNS:', error);
+    routed = null;
+  }
+  nitroDns.setNativeInterceptionEnabled(!!routed);
   nitroDns.clearCache();
-  void dnsSessionsModule?.route(JSON.stringify(servers && routedHosts(servers)));
+  void dnsSessionsModule?.route(JSON.stringify(routed && routedHosts(routed)));
+  return routed === servers;
 };
 
 // The domains `/domain/server` routes send elsewhere, when the rest stay on `system`; null when everything is routed
