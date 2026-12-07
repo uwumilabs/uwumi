@@ -1,4 +1,4 @@
-import type { IMangaChapter } from 'react-native-consumet';
+import type { IMangaChapter } from 'react-native-consumet/core';
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 

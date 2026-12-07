@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
-import { MediaStatus } from 'react-native-consumet';
+import { MediaStatus } from 'react-native-consumet/core';
 import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
 import { MediaCarousel } from '@/components/media/MediaCarousel';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';

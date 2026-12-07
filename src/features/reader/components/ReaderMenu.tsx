@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SystemBars } from 'react-native-edge-to-edge';
-import type { IMangaChapter } from 'react-native-consumet';
+import type { IMangaChapter } from 'react-native-consumet/core';
 import { NativeSlider } from '@/components/native/slider/NativeSlider';
 import { Button } from '@/components/ui/Button';
 import { TabRow } from '@/components/ui/HorizontalTabs';

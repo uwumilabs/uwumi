@@ -1,66 +1,138 @@
-# Manga info (searched "sousou no frieren", which MangaHere lists with ~150 chapters): chapter list, order toggle newest first
-# and back, back to search, then the recent search that opening a result adds is removed again
-# Needs: a manga provider with the title and more than one chapter (MangaHere labels rows Ch.001, MangaPill Chapter 1); "sousou no frieren" isn't already a
-# recent manga search
-# Touches: network (AniList search, info, provider chapters). Chapter order is screen state; recent searches end as they started.
+# Manga info (searched "sousou no frieren"; the first result, Frieren: Beyond Journey's End, has ~150 chapters):
+# Chapter 1 heads the list (oldest first) → the filter sheet's Order → Newest first (Chapter 1 leaves the top) → the
+# sheet again → Oldest first (Chapter 1 first again, the filter button reads plain "Filters") → back to search, then
+# the recent search that opening the result added is removed again
+# Needs: a manga source with the title and more than 30 chapters, so the list has its search and filter row (this
+# simulator's source is MangaPill, installed from uwumi's repository; rows read "Chapter 1"); the title's chapter order
+# Oldest first; "sousou no frieren" isn't a recent manga search
+# Touches: network (AniList search, info, the source's chapters). The chapter order (saved per title) and recent
+# searches end as they started.
+# iOS: recent searches are a NativeList (SwiftUI), outside the runner's tree: checked with raw await-ui-element and
+# removed at the newest row's describe frame. The source picker beside the chapter search is SwiftUI too (raw check).
+# Taps are often dropped on this simulator (iOS 27.2), so each tap whose effect the runner can read is sent once more
+# under a `when:` if, once the screen is still, nothing changed. The check after it still has to pass.
 steps:
   - run: ../_shared/start-ios.yaml
 
   - echo: Manga tab. Search a manga with many chapters
   - tap: { id: tab-manga }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: manga-screen } }
+    steps:
+      - tap: { id: tab-manga }
   - await: { visible: { id: manga-screen } }
-  - await: { idle: true }
+  - await: { visible: { id: home-search } }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: home-search }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: search-input } }
+    steps:
+      - tap: { id: home-search }
   - await: { visible: { id: search-screen } }
   - await: { visible: { id: search-input } }
-  - await: { idle: true }
+  - await: { idle: true, stableFor: 800 }
+  - tool: await-ui-element
+    args: { condition: hidden, selector: { text: Remove sousou no frieren from recent searches }, timeoutMs: 2000 }
   - type: { into: { id: search-input }, text: sousou no frieren, submit: false }
-  - await: { visible: { id: search-list }, timeout: 15000 }
-  - await: { visible: { id: media-card, next: { id: search-input } }, timeout: 20000 }
-  - await: { idle: true }
-  - echo: Open the first result
-  - tap: { id: media-card, next: { id: search-input } }
-  - await: { visible: { id: info-screen } }
-  - await: { visible: { id: chapter-list }, timeout: 30000 }
+  - await: { visible: { id: search-result }, timeout: 20000 }
   - await: { idle: true, stableFor: 800 }
 
-  - echo: Chapter list. Scroll to chapter 1 (just under the order toggle, so both are on screen and clear of the header)
-  - scroll-to: { target: { id: chapter-row, text: { matches: '^(Ch\.0*|Chapter )1(?![\d.])' } } }
-  - await: { idle: true }
-  - assert: { visible: { id: chapter-order-toggle } }
-  - assert: { text: { in: { id: chapter-order-toggle }, equals: Show newest chapter first } }
-  - echo: Newest first
-  - tap: { id: chapter-order-toggle }
-  - await: { text: { in: { id: chapter-order-toggle }, equals: Show first chapter first } }
-  - await: { idle: true }
-  - echo: First chapter first again
-  - tap: { id: chapter-order-toggle }
-  - await: { text: { in: { id: chapter-order-toggle }, equals: Show newest chapter first } }
+  - echo: Open the first result
+  - tap: { id: search-result, next: { id: search-input } }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: info-screen } }
+    steps:
+      - tap: { id: search-result, next: { id: search-input } }
+  - await: { visible: { id: info-screen }, timeout: 15000 }
+  - await: { visible: { id: info-cover }, timeout: 30000 }
+  - await: { visible: { id: manga-continue }, timeout: 30000 }
+  - await: { visible: { id: episode-filter }, timeout: 30000 }
+  - await: { idle: true, stableFor: 800 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: chapter-provider-select }, timeoutMs: 5000 }
+
+  - echo: Chapters, oldest first. Scroll Chapter 1 into view; it heads the list
+  - scroll-to: { target: { id: chapter-row, text: { matches: '^Chapter 1(?![\d.])' } } }
+  - await: { idle: true, stableFor: 800 }
+  - await: { text: { in: { id: chapter-row }, matches: '^Chapter 1(?![\d.])' } }
+
+  - echo: Open the filter sheet; its Order offers Oldest first and Newest first
+  - tap: { id: episode-filter }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: episode-filter-order-option } }
+    steps:
+      - tap: { id: episode-filter }
+  - await: { visible: { id: episode-filter-order-option, text: Newest first } }
+  - assert: { visible: { id: episode-filter-order-option, text: Oldest first } }
+  - await: { idle: true, stableFor: 800 }
+  - echo: Order. Newest first
+  - tap: { id: episode-filter-order-option, text: Newest first }
+  - await: { idle: true, stableFor: 500 }
+  # Read from the page's rows behind the sheet: Chapter 1 still on top means the pick was dropped
+  - when: { visible: { id: chapter-row, text: { matches: '^Chapter 1(?![\d.])' } } }
+    steps:
+      - tap: { id: episode-filter-order-option, text: Newest first }
+  - echo: Close the sheet; the list now starts at the newest chapter
+  - tap: { id: episode-filter-close }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: episode-filter-order-option } }
+    steps:
+      - tap: { id: episode-filter-close }
+  - await: { hidden: { id: episode-filter-order-option, text: Newest first } }
+  - await: { text: { in: { id: chapter-row }, matches: '^Chapter (?!1(?![\d.]))\d' } }
+  - assert: { hidden: { id: chapter-row, text: { matches: '^Chapter 1(?![\d.])' } } }
+  - await: { idle: true, stableFor: 800 }
+
+  - echo: Back to Oldest first from the sheet
+  - tap: { id: episode-filter }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: episode-filter-order-option } }
+    steps:
+      - tap: { id: episode-filter }
+  - await: { visible: { id: episode-filter-order-option, text: Oldest first } }
+  - await: { idle: true, stableFor: 800 }
+  - tap: { id: episode-filter-order-option, text: Oldest first }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: chapter-row, text: { matches: '^Chapter 1(?![\d.])' } } }
+    steps:
+      - tap: { id: episode-filter-order-option, text: Oldest first }
+  - echo: Close the sheet; Chapter 1 is first again and no filter is on
+  - tap: { id: episode-filter-close }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: episode-filter-order-option } }
+    steps:
+      - tap: { id: episode-filter-close }
+  - await: { hidden: { id: episode-filter-order-option, text: Oldest first } }
+  - await: { text: { in: { id: chapter-row }, matches: '^Chapter 1(?![\d.])' } }
+  - await: { text: { in: { id: episode-filter }, equals: Filters } }
   - await: { idle: true, stableFor: 800 }
 
   - echo: Native back to search
   - tap: { id: BackButton }
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: info-screen } }
+    steps:
+      - tap: { id: BackButton }
   - await: { hidden: { id: info-screen } }
-  - await: { visible: { id: search-screen } }
-  - await: { idle: true }
+  - await: { hidden: { id: manga-continue } }
+  - await: { visible: { id: search-result } }
+  - await: { idle: true, stableFor: 800 }
+
+  - echo: Clear the search; expect the recent search that opening the result added, then remove it
   - tap: { id: search-clear }
-  - await: { hidden: { id: search-list } }
-  - await: { idle: true }
-  # Recent searches are a NativeList (SwiftUI on iOS): the runner can't see the rows, so the check reads the
-  # accessibility tree and the remove button is tapped by its describe frame (the newest entry is the top row)
-  - echo: Remove the recent search that opening the result added
+  - await: { idle: true, stableFor: 500 }
+  - when: { visible: { id: search-result } }
+    steps:
+      - tap: { id: search-clear }
+  - await: { hidden: { id: search-result } }
   - tool: await-ui-element
-    args:
-      condition: visible
-      selector: { text: Remove sousou no frieren from recent searches }
-      timeoutMs: 5000
+    args: { condition: visible, selector: { text: Remove sousou no frieren from recent searches }, timeoutMs: 5000 }
+  # The newest entry is the top row: its remove button's describe frame is (0.885, 0.223, 0.046, 0.021)
   - tool: gesture-tap
-    args: { x: 0.908, y: 0.239 }
+    args: { x: 0.908, y: 0.2335 }
   - tool: await-ui-element
-    args:
-      condition: hidden
-      selector: { text: Remove sousou no frieren from recent searches }
-      timeoutMs: 5000
+    args: { condition: hidden, selector: { text: Remove sousou no frieren from recent searches }, timeoutMs: 5000 }
+
   - echo: Edge swipe back to the Manga tab (search has no header on iOS)
   - tool: gesture-swipe
     args:
@@ -69,8 +141,14 @@ steps:
       toX: 0.8
       toY: 0.4
       durationMs: 400
+  - await: { hidden: { id: search-input } }
   - await: { hidden: { id: search-screen } }
   - await: { visible: { id: manga-screen } }
-  - await: { idle: true }
+  - await: { visible: { id: home-search } }
+  - await: { idle: true, stableFor: 800 }
   - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
   - await: { visible: { id: anime-screen } }

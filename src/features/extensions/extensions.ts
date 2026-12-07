@@ -1,16 +1,16 @@
-import type { ExtensionManifest } from 'react-native-consumet';
+import type { ExtensionManifest } from 'react-native-consumet/core';
 import { MediaType } from '@/constants/types';
 
-// Until the published registry carries `recommended` (consumet's src/extension-registry.json has it unreleased)
-const RECOMMENDED_FALLBACK = new Set(['animepahe', 'anikoto', 'vegamovies']);
-
-/** The sources the first-run sheet ticks: the registry's own pick, else the ones that work best today */
-export const isRecommended = (extension: ExtensionManifest) =>
-  extension.recommended ?? RECOMMENDED_FALLBACK.has(extension.id);
+/** The sources the first-run sheet ticks: the ones their repository recommends */
+export const isRecommended = (extension: ExtensionManifest) => !!extension.recommended;
 
 /** The provider store's key for an extension's category */
 export const mediaTypeOf = (extension: Pick<ExtensionManifest, 'category'>) =>
-  extension.category === 'movies' ? MediaType.MOVIE : MediaType.ANIME;
+  extension.category === 'movies'
+    ? MediaType.MOVIE
+    : extension.category === 'manga'
+      ? MediaType.MANGA
+      : MediaType.ANIME;
 
 /** "1.3.2 · updated Nov 30" */
 export const versionLine = (extension: ExtensionManifest) => {

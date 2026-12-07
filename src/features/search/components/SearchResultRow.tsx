@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MediaStatus } from 'react-native-consumet';
+import { MediaStatus } from 'react-native-consumet/core';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Image } from '@/components/ui/Image';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';

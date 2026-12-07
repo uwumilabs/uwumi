@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import type { QueryClient } from '@tanstack/react-query';
-import type { IMangaChapter, IMangaChapterPage } from 'react-native-consumet';
+import type { IMangaChapter, IMangaChapterPage } from 'react-native-consumet/core';
 import { chapterPagesQuery } from '@/api/mangaQueries';
 
 /** One chapter's pages in the reader's list, between the chapter's start and its end card */

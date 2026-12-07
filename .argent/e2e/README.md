@@ -48,7 +48,7 @@ Not covered anywhere yet: a download running to completion, movie playback, next
 | **Metro running from this repo on 8081** (`yarn start`) | Tests load the dev bundle from `127.0.0.1:8081`. | `lsof -iTCP:8081 -sTCP:LISTEN` |
 | **Android: `adb reverse tcp:8081 tcp:8081`** on each emulator | The dev client otherwise tries the LAN IP, which doesn't load (see the project memory note on Metro). | `adb -s <serial> reverse --list` |
 | **A debug build of the current native code** on each device | `yarn android --device Pixel_10 --no-bundler`, `yarn ios --device "iPhone 18 Pro" --no-bundler`. The TV takes the same APK (`adb -s <tv> install -r android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk`). | About shows the version |
-| **At least one anime and one movie extension installed** | Info, watch and download tests need a provider. | Settings › Extensions: each type's INSTALLED section |
+| **uwumi's own repository, and an anime, manga and movie extension installed** | Extensions come from repositories (GitHub builds add uwumi's own on first run); info, watch, reader and download tests need a provider of each type. | Settings › Extensions › Repositories, then each type's INSTALLED section |
 | **Network** | Feeds, info, sources and AniSkip are live. Provider failures (a 404 chapter, a dead server) fail the playback tests without an app bug. | Retry, or try another provider |
 
 Devices used while authoring: Android emulator **Pixel_10** (API 37, `emulator-5556`), iOS simulator **iPhone 18 Pro, iOS 27.2** (`AF03D990-064D-429B-9141-D6E4BD8DA73C`), Android TV **Android_TV_14** (API 34, `emulator-5554`). `argent run list-devices` shows what's running.
@@ -111,6 +111,10 @@ The recorder (`e2e-start-recording`, `e2e-add-step`, `e2e-finish-recording`) wor
 - **The runner reads the UIView tree, which has no SwiftUI content.** Every `NativeList` row (More, Settings, all settings sub-screens) is SwiftUI on iOS, so its id and text can't be selected in YAML. `describe` and `await-ui-element` read the accessibility tree and do see them.
 - **No hardware Back.** The native header's back button is `{ id: BackButton }`.
 - **Taps and swipes are often dropped on the iOS 27.2 simulator**, most while recording (2026-11-30: about one recorded tap in three; replays dropped far fewer). The iOS info, watch, more and settings tests follow each gesture whose effect the runner can read with a `when:` that repeats it once if nothing changed; the check after it is still required. Raw taps on More's and Settings' SwiftUI rows aren't repeated: a retry sent while a slow push is still under way lands on the screen it opened (History's rows, say). Extensions' row taps are, since the sheet they open is RN and gets an 800 ms idle first. A tap that closes a UIKit menu, which the runner can't see, is sent twice on a spot that's empty once the menu has gone (`settings/README.md`).
+
+- **SwiftUI controls get their accessibility ids in the runner's tree only once the accessibility tree has been read** (the reader's page slider): check them with a raw `await-ui-element`.
+- **The cold-start bundle block can hit even after deleting `ReactNativeDevBundle.js`**, when the launch reopens the last bundle and the start fragment's open-url loads it again: stop the app before deleting it, and rerun if it still happens.
+- **The home spotlight never stops moving**, so `await: { idle: true }` on home warns that a small part was still changing; the next step must wait on an element.
 
 ### Android
 - **argent taps in portrait coordinates even when the screen is landscape** (argent 0.32), so selector taps in the landscape player miss. `watch/anime-watch-android` turns the app's Rotate to landscape setting off for the run.

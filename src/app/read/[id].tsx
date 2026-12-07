@@ -7,7 +7,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
-import type { IMangaChapter } from 'react-native-consumet';
+import type { IMangaChapter } from 'react-native-consumet/core';
 import { HUYStack } from '@/components/ui/ui-primitives';
 import { ChapterNav } from '@/features/reader/components/ChapterNav';
 import { PagePill } from '@/features/reader/components/PagePill';

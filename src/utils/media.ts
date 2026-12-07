@@ -1,4 +1,4 @@
-import { MediaFormat, MediaStatus, TvType, type IAnimeResult, type IMovieResult } from 'react-native-consumet';
+import { MediaFormat, MediaStatus, TvType, type IAnimeResult, type IMovieResult } from 'react-native-consumet/core';
 import { MediaType, type MetaProvider } from '@/constants/types';
 
 /** Where each media type's catalogue (search, feeds, info) comes from */

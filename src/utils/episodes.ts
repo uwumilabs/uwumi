@@ -1,4 +1,4 @@
-import type { IAnimeEpisode, IMovieEpisode, MediaFormat, TvType } from 'react-native-consumet';
+import type { IAnimeEpisode, IMovieEpisode, MediaFormat, TvType } from 'react-native-consumet/core';
 import { MediaType } from '@/constants/types';
 
 export type EpisodeItem = IAnimeEpisode | IMovieEpisode;

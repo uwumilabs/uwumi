@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { create } from 'zustand';
-import { isCompatibleEntry, type ExtensionManifest } from 'react-native-consumet';
+import { isCompatibleEntry, type ExtensionManifest } from 'react-native-consumet/core';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Button } from '@/components/ui/Button';
@@ -13,18 +13,12 @@ import { isRecommended, offerLine } from '@/features/extensions/extensions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { storage } from '@/lib/MMKV';
 import { useExtensionStore } from '@/stores/useExtensionStore';
-import { useProviders, useProviderStore } from '@/stores/useProviderStore';
+import { useProviderStore } from '@/stores/useProviderStore';
 import { focusOnMount } from '@/utils/tv';
 
 // Asked once per device: set by Install or Later, so the sheet never comes back
 const HANDLED_KEY = 'sourcesPicked';
 const FULL_HEIGHT = ['100%'];
-const DEFAULT_MANGA = 'mangapill';
-// The sheet offers a short list, so Install stays on screen; the rest are in Settings › Extensions
-const MANGA_CHOICES: Record<string, string> = {
-  mangapill: 'Most popular series',
-  mangadex: 'Official uploads; some series missing',
-};
 
 /** Whether the sheet is up; opened by itself on a first run, and in development with `useFirstRunStore.setState` */
 export const useFirstRunStore = create<{ open: boolean }>(() => ({ open: false }));
@@ -34,14 +28,12 @@ const Pick = ({
   title,
   detail,
   on,
-  radio,
   onPress,
 }: {
   testID: string;
   title: string;
   detail?: string;
   on: boolean;
-  radio?: boolean;
   onPress: () => void;
 }) => {
   const theme = useCurrentTheme();
@@ -51,7 +43,7 @@ const Pick = ({
       onPress={onPress}
       focusScale={1}
       focusBorderRadius={12}
-      accessibilityRole={radio ? 'radio' : 'checkbox'}
+      accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
       accessibilityLabel={title}
       className="min-h-[52px] flex-row items-center gap-3 rounded-xl px-1 py-1.5">
@@ -77,19 +69,17 @@ const SectionLabel = ({ children }: { children: string }) => (
 );
 
 /**
- * First launch: one sheet to install the recommended extensions (ticked) and pick the built-in manga source, instead
- * of finding out a play needs one. Shown once, when none are installed; Later leaves Settings › Extensions for it.
+ * First launch: one sheet to install the recommended extensions (ticked), instead of finding out a play needs one.
+ * Shown once, when a repository lists some and none are installed; Later leaves Settings › Extensions for it.
  */
 export const FirstRunSheet = () => {
   const { toast } = useToast();
   const registry = useExtensionStore((state) => state.registry);
   const noneInstalled = useExtensionStore((state) => Object.keys(state.installed).length === 0);
-  const mangaSources = useProviders()[MediaType.MANGA];
   const setProvider = useProviderStore((state) => state.setProvider);
   const open = useFirstRunStore((state) => state.open);
   const [handled, setHandled] = useState(() => storage.getBoolean(HANDLED_KEY) ?? false);
   const [ticked, setTicked] = useState<Record<string, boolean> | null>(null);
-  const [manga, setManga] = useState(DEFAULT_MANGA);
   const [installing, setInstalling] = useState(false);
 
   const extensions = registry.extensions.filter(isCompatibleEntry);
@@ -116,10 +106,11 @@ export const FirstRunSheet = () => {
     const first = (category: ExtensionManifest['category']) =>
       results.find(([extension, done]) => done && extension.category === category)?.[0];
     const anime = first('anime');
+    const manga = first('manga');
     const movie = first('movies');
     if (anime) setProvider(MediaType.ANIME, anime.id);
+    if (manga) setProvider(MediaType.MANGA, manga.id);
     if (movie) setProvider(MediaType.MOVIE, movie.id);
-    setProvider(MediaType.MANGA, manga);
     setInstalling(false);
     close();
     const failed = results.filter(([, done]) => !done).map(([extension]) => extension.name);
@@ -167,26 +158,11 @@ export const FirstRunSheet = () => {
         </Button>
       </HUXStack>
       <Text className="text-sm leading-5 text-muted">
-        uwumi plays episodes and films from extensions. These work best right now; change them any time in Settings ›
-        Extensions.
+        uwumi plays episodes, chapters and films from extensions. Your repository recommends these; change them any time
+        in Settings › Extensions.
       </Text>
       {group('Anime', 'anime')}
-      <View>
-        <SectionLabel>Manga</SectionLabel>
-        {mangaSources
-          .filter(({ value }) => value in MANGA_CHOICES)
-          .map(({ name, value }) => (
-            <Pick
-              key={value}
-              testID="first-run-manga"
-              title={name}
-              detail={MANGA_CHOICES[value]}
-              on={manga === value}
-              radio
-              onPress={() => setManga(value)}
-            />
-          ))}
-      </View>
+      {group('Manga', 'manga')}
       {group('Movies and TV', 'movies')}
       <Button
         testID="first-run-install"

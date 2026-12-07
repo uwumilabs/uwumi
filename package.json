@@ -19,6 +19,7 @@
     "release": "release-it",
     "sync-versions": "node ./scripts/sync-versions.js",
     "build-android": "bash scripts/build-android.sh",
+    "build-android:play": "bash scripts/build-android.sh --play",
     "build-ios": "bash scripts/build-ios.sh",
     "build-ios:tv": "bash scripts/build-ios.sh tvos",
     "ota": "bash scripts/publish-ota.sh",
@@ -45,6 +46,7 @@
       "after:bump": [
         "npm run sync-versions",
         "npm run build-android",
+        "npm run build-android:play",
         "npm run build-ios"
       ],
       "after:release": "echo Successfully released v${version}"
@@ -105,7 +107,7 @@
     "react-dom": "19.3.0",
     "react-native": "npm:react-native-tvos@0.88-stable",
     "react-native-background-actions": "^4.0.1",
-    "react-native-consumet": "^5.2.0",
+    "react-native-consumet": "^5.3.0",
     "react-native-edge-to-edge": "^1.7.0",
     "react-native-ffmpeg-kit": "7.0.0-beta.7",
     "react-native-gesture-handler": "~3.3.0",

@@ -2,7 +2,7 @@ import React, { useEffect, useEffectEvent, useImperativeHandle, useRef, useState
 import { Pressable, StyleSheet, Text, TVEventHandler, View } from 'react-native';
 import { Stack } from 'expo-router';
 import type { FlashListRef } from '@shopify/flash-list';
-import type { IMangaChapter } from 'react-native-consumet';
+import type { IMangaChapter } from 'react-native-consumet/core';
 import { Progress } from '@/components/native/progress/Progress';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Button } from '@/components/ui/Button';

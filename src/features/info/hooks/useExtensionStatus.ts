@@ -1,5 +1,5 @@
 import { type QueryClient, type QueryObserverResult, useQueries, useQueryClient } from '@tanstack/react-query';
-import type { IMovieInfo, MediaFormat, TvType } from 'react-native-consumet';
+import type { IMovieInfo, MediaFormat, TvType } from 'react-native-consumet/core';
 import { animeEpisodesQuery, moviesEpisodesQuery } from '@/api/infoQueries';
 import { mangaChaptersQuery } from '@/api/mangaQueries';
 import { MediaType } from '@/constants/types';

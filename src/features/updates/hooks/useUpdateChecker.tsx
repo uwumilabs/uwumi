@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import * as Application from 'expo-application';
-import { EXTERNAL_LINKS } from '@/constants/config';
+import { EXTERNAL_LINKS, IS_PLAY_BUILD } from '@/constants/config';
 import { fetchJson } from '@/lib/http';
 // eslint-disable-next-line no-restricted-imports -- package.json is outside src, where `@/` can't reach
 import pkg from '../../../../package.json';
@@ -45,6 +45,8 @@ export function useUpdateChecker() {
     queryFn: () => fetchJson<{ tag_name: string }>(EXTERNAL_LINKS.GITHUB_LATEST_RELEASE_API),
     staleTime: 1000 * 60 * 15,
     retry: 2,
+    // Play builds update only through Google Play
+    enabled: !IS_PLAY_BUILD,
   });
   const newVersion = data?.tag_name.replace('v', '') ?? '';
   const kind = newVersion ? updateKind(APP_VERSION, newVersion) : null;

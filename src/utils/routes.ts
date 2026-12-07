@@ -1,5 +1,5 @@
 import { useLocalSearchParams, type Href } from 'expo-router';
-import type { MediaFormat, TvType } from 'react-native-consumet';
+import type { MediaFormat, TvType } from 'react-native-consumet/core';
 import type { MediaFeedType, MediaType } from '@/constants/types';
 import { EXTERNAL_LINKS } from '@/constants/config';
 import { episodeImage, episodeNumber, episodeSeason, type EpisodeContext, type EpisodeItem } from './episodes';
@@ -151,6 +151,7 @@ export const SETTINGS_SCREENS = {
   favorites: { title: 'Favorites', href: '/(settings)/favorites' },
   downloads: { title: 'Downloads', href: '/(settings)/downloads' },
   extensions: { title: 'Extensions', href: '/(settings)/extensions' },
+  repositories: { title: 'Repositories', href: '/(settings)/repositories' },
   history: { title: 'History', href: '/(settings)/history' },
   statistics: { title: 'Statistics', href: '/(settings)/statistics' },
   data: { title: 'Data and storage', href: '/(settings)/data' },
@@ -159,6 +160,21 @@ export const SETTINGS_SCREENS = {
 } as const satisfies Record<string, { title: string; href: Href }>;
 
 export type SettingsScreen = keyof typeof SETTINGS_SCREENS;
+
+type RepositoriesParams = {
+  /** Open the add sheet */
+  add?: string;
+  /** The address to fill in, from a `uwumi://add-repo?url=` link */
+  url?: string;
+};
+
+export const useRepositoriesParams = () => useLocalSearchParams<RepositoriesParams>();
+
+/** The Repositories screen with its add sheet open, the address filled in when there is one */
+export const addRepositoryHref = (url?: string): Href => ({
+  pathname: '/(settings)/repositories',
+  params: routeParams({ add: '1', url }) as RepositoriesParams,
+});
 
 /** The Downloads screen as a deep link, for the download notification */
 export const DOWNLOADS_LINK = `uwumi:/${SETTINGS_SCREENS.downloads.href}`;

@@ -1,11 +1,12 @@
-# More → Settings → Extensions: the type pill's Anime tab (an INSTALLED section) → Manga (the built-in sources, a
-# pick-one list with the default ticked) → Movies (INSTALLED and AVAILABLE) → an available extension's sheet offers Install
-# (Back closes it) → Anime → an installed extension's sheet → Uninstall asks first → Cancel → its sheet still offers
-# Uninstall → back to Settings. Each tab is also checked with a cropped snapshot of the pill (the selected segment)
-# Needs: the registry loaded once (it's cached), at least one installed anime extension and one movie extension that
-# isn't installed (NetflixMirror, PrimeMirror and DisneyMirror here)
-# Touches: nothing. Never taps Install, an Install action, Use by default or a Manga row (a tap there makes that source
-# the default), and the Uninstall confirm is cancelled
+# More → Settings → Extensions: the Repositories row first (its summary a repository count) → the type pill's Anime tab
+# (an INSTALLED section) → Manga (manga sources are extensions now: INSTALLED and AVAILABLE, with Install actions) →
+# Movies (INSTALLED and AVAILABLE) → an available extension's sheet offers Install (Back closes it) → Anime → an installed
+# extension's sheet → Uninstall asks first → Cancel → its sheet still offers Uninstall → back to Settings. The tabs all
+# have the same sections now, so which one is showing is checked by a cropped snapshot of the pill (the selected segment)
+# Needs: a repository added and loaded once (it's cached); an installed anime, manga and movie extension (AniKoto,
+# MangaPill, VegaMovies here), and a manga and a movie extension that aren't installed (MangaDex…, NetflixMirror…)
+# Touches: nothing. Never taps Install, an Install action, Use by default or the Repositories row, and the Uninstall
+# confirm is cancelled
 steps:
   - run: ../_shared/start-android.yaml
   - tap: { id: tab-more }
@@ -20,15 +21,20 @@ steps:
   - tap: { id: settings-row-extensions }
   - await: { visible: { id: extensions-screen } }
   - await: { visible: { id: extensions-list }, timeout: 20000 }
+  - echo: Extensions opens with the Repositories row first, its summary a repository count
+  - await: { visible: { id: extensions-repositories } }
+  # Any count: it is the device's own
+  - await: { text: { in: { id: extensions-repositories }, matches: '\d+ repositor(y|ies)' } }
   - await: { visible: { id: extensions-type-option, text: Anime } }
   - await: { visible: { text: { matches: '^(Installed|INSTALLED)$' } } }
   - await: { idle: true }
   - snapshot: { name: type-anime, cropOn: { id: extensions-type } }
 
-  - echo: Manga tab. The built-in sources, a pick-one list (the default ticked); no INSTALLED section
+  - echo: 'Manga tab. Manga sources are extensions now: INSTALLED and AVAILABLE sections, the available rows with an Install action'
   - tap: { id: extensions-type-option, text: Manga }
-  - await: { visible: { text: { matches: '^(Built in|BUILT IN)$' } } }
-  - await: { hidden: { text: { matches: '^(Installed|INSTALLED)$' } } }
+  - await: { visible: { text: { matches: '^(Installed|INSTALLED)$' } } }
+  - await: { visible: { text: { matches: '^(Available|AVAILABLE)$' } } }
+  - await: { visible: { id: extension-row-action } }
   - assert: { visible: { id: extension-row } }
   - await: { idle: true }
   - snapshot: { name: type-manga, cropOn: { id: extensions-type } }
@@ -36,7 +42,6 @@ steps:
   - echo: Movies tab. INSTALLED and AVAILABLE, the available rows with an Install action
   - tap: { id: extensions-type-option, text: Movies }
   - await: { visible: { text: { matches: '^(Available|AVAILABLE)$' } } }
-  - await: { hidden: { text: { matches: '^(Built in|BUILT IN)$' } } }
   - assert: { visible: { text: { matches: '^(Installed|INSTALLED)$' } } }
   - assert: { visible: { id: extension-row-action } }
   - await: { idle: true }

@@ -1,0 +1,248 @@
+import React, { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { List as NativeList } from '@/components/native/list/List';
+import { BottomSheet } from '@/components/native/sheet/BottomSheet';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { useToast } from '@/components/ui/heroui';
+import { IoniconsIcon } from '@/components/ui/Icons';
+import { ListEmptyState } from '@/components/ui/ListEmptyState';
+import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
+import { HUXStack, HUYStack, ThemedView } from '@/components/ui/ui-primitives';
+import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { checkExtensionUpdates } from '@/features/extensions/autoUpdate';
+import {
+  isOfficialRepository,
+  listedExtensionCount,
+  useExtensionStore,
+  type Repository,
+  type RepositoryPreview,
+} from '@/stores/useExtensionStore';
+import { useRepositoriesParams } from '@/utils/routes';
+import { focusOnMount, isTV } from '@/utils/tv';
+
+const FULL_HEIGHT = ['100%'];
+
+/** A key as people compare it: its first 16 hex digits in fours ("b9ad 0544 0131 46b7") */
+const fingerprint = (key: string) => key.slice(0, 16).match(/.{4}/g)?.join(' ') ?? key;
+
+const extensionCount = (count: number) => `${count} ${count === 1 ? 'extension' : 'extensions'}`;
+
+const TRUST_NOTE = 'Extensions run code from their repository. Add only repositories you trust.';
+const UNTRUSTED = 'Untrusted';
+
+/**
+ * Asks for a repository's address, fetches it, and shows who publishes it and the key that signs it before trusting
+ * it. The key is pinned from then on: a later version signed with another key isn't taken.
+ */
+const AddRepositorySheet = ({
+  open,
+  onOpenChange,
+  initialUrl,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initialUrl: string;
+}) => {
+  const theme = useCurrentTheme();
+  const { toast } = useToast();
+  const [url, setUrl] = useState(initialUrl);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<RepositoryPreview | null>(null);
+
+  const close = () => {
+    onOpenChange(false);
+    setPreview(null);
+    setError(null);
+  };
+  const check = async () => {
+    setChecking(true);
+    setError(null);
+    try {
+      setPreview(await useExtensionStore.getState().previewRepository(url));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setChecking(false);
+    }
+  };
+  const add = () => {
+    if (!preview) return;
+    useExtensionStore.getState().addRepository(preview);
+    toast.show({ label: `Added ${preview.repo.name}` });
+    setUrl('');
+    close();
+  };
+
+  return (
+    // Full height, the address field at the top above the keyboard
+    <BottomSheet
+      open={open}
+      onOpenChange={(isOpen) => (isOpen ? onOpenChange(true) : close())}
+      snapPoints={FULL_HEIGHT}
+      scrollable={false}
+      testID="repository-add-sheet">
+      <HUYStack className="gap-3 px-4 pb-4">
+        <HUXStack className="h-9 items-center justify-between">
+          <Text className="text-[17px] font-semibold text-foreground">Add a repository</Text>
+          <Pressable
+            testID="repository-add-close"
+            accessibilityLabel="Close"
+            className="size-11 items-center justify-center"
+            style={{ marginRight: -10 }}
+            onPress={close}>
+            <IoniconsIcon name="close" size={22} color={theme.muted} />
+          </Pressable>
+        </HUXStack>
+
+        {preview ? (
+          <HUYStack testID="repository-preview" className="gap-3">
+            <View className="gap-1 rounded-2xl bg-surface p-4">
+              <Text className="text-[17px] font-semibold text-foreground">{preview.repo.name}</Text>
+              <Text
+                testID="repository-preview-trust"
+                className={`text-[13px] font-semibold ${isOfficialRepository(preview) ? 'text-success' : 'text-danger'}`}>
+                {isOfficialRepository(preview) ? "uwumi's own repository" : `${UNTRUSTED}: not from uwumi`}
+              </Text>
+              <Text className="text-[13px] text-muted">
+                {[`by ${preview.repo.author.name}`, extensionCount(preview.registry.extensions.length)].join(' · ')}
+              </Text>
+              {/* The address it came from: its name and website are whatever its publisher wrote */}
+              <Text className="pt-2 text-xs text-subtle">Address</Text>
+              <Text className="text-[13px] text-foreground" numberOfLines={2}>
+                {preview.url.replace(/^https?:\/\//, '')}
+              </Text>
+              <Text className="pt-2 text-xs text-subtle">Signing key</Text>
+              <Text className="text-[15px] font-semibold text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+                {fingerprint(preview.signedBy)}
+              </Text>
+            </View>
+            <Text className="text-[13px] leading-[18px] text-muted">{TRUST_NOTE}</Text>
+            <HUXStack className="justify-end gap-3">
+              <Button testID="repository-add-back" variant="ghost" onPress={() => setPreview(null)}>
+                <Button.Label>Back</Button.Label>
+              </Button>
+              <Button testID="repository-add-confirm" ref={isTV ? focusOnMount : undefined} onPress={add}>
+                <Button.Label>Add</Button.Label>
+              </Button>
+            </HUXStack>
+          </HUYStack>
+        ) : (
+          <HUYStack className="gap-2">
+            <Text className="text-xs text-subtle">Repository address</Text>
+            <TextInput
+              testID="repository-add-input"
+              ref={isTV ? focusOnMount : undefined}
+              value={url}
+              onChangeText={setUrl}
+              onSubmitEditing={check}
+              autoFocus={!isTV}
+              returnKeyType="go"
+              keyboardType="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="https://example.com/index.json"
+              placeholderTextColor={theme.subtle}
+              selectionColor={theme.accent}
+              cursorColor={theme.accent}
+              className="h-[52px] rounded-xl border-2 border-accent bg-segment px-3.5 text-[15px] text-foreground"
+            />
+            <Text testID="repository-add-error" className="min-h-[36px] text-[13px] leading-[18px] text-danger">
+              {error ?? ''}
+            </Text>
+            <Button testID="repository-add-check" isDisabled={!url.trim() || checking} onPress={check}>
+              {checking ? <ActivityIndicator color={theme.accentForeground} /> : <Button.Label>Continue</Button.Label>}
+            </Button>
+          </HUYStack>
+        )}
+      </HUYStack>
+    </BottomSheet>
+  );
+};
+
+/**
+ * Settings › Extensions › Repositories: where extensions come from. Each repository is a signed list of extensions
+ * the user added by address; uwumi ships with none in its Play build.
+ */
+export const RepositoriesScreen = () => {
+  const { add, url } = useRepositoriesParams();
+  const repositories = useExtensionStore((state) => state.repositories);
+  const registry = useExtensionStore((state) => state.registry);
+  const isLoading = useExtensionStore((state) => state.isLoading);
+  const [adding, setAdding] = useState(!!add);
+  const [removing, setRemoving] = useState<Repository | null>(null);
+  const removingCount = removing ? listedExtensionCount(removing, registry) : 0;
+
+  const addButton = (
+    <Button testID="repositories-add" variant="outline" ref={focusOnMount} onPress={() => setAdding(true)}>
+      <Button.Label>Add a repository</Button.Label>
+    </Button>
+  );
+
+  return (
+    <ThemedView testID="repositories-screen">
+      {repositories.length === 0 ? (
+        <ListEmptyState
+          testID="repositories-empty"
+          icon="git-network-outline"
+          title="No repositories"
+          description="Extensions come from repositories you add. Add one with the address its publisher gives you.">
+          {addButton}
+        </ListEmptyState>
+      ) : (
+        <ScrollView
+          testID="repositories-list"
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={{ paddingBottom: 32 }}
+          refreshControl={
+            isTV ? undefined : (
+              <ThemedRefreshControl refreshing={isLoading} onRefresh={() => checkExtensionUpdates({ force: true })} />
+            )
+          }>
+          <View className="px-4 pt-3">
+            <NativeList>
+              {repositories.map((repository) => (
+                <NativeList.Item
+                  key={repository.url}
+                  testID="repository-row"
+                  title={repository.repo.name}
+                  badge={isOfficialRepository(repository) ? undefined : UNTRUSTED}
+                  description={
+                    repository.error ??
+                    [
+                      `by ${repository.repo.author.name}`,
+                      extensionCount(listedExtensionCount(repository, registry)),
+                      `key ${fingerprint(repository.keys[0] ?? '')}`,
+                    ].join(' · ')
+                  }
+                  action={{
+                    icon: 'trash-outline',
+                    label: `Remove ${repository.repo.name}`,
+                    onPress: () => setRemoving(repository),
+                  }}
+                />
+              ))}
+            </NativeList>
+          </View>
+          <View className="items-start px-4 pt-4">{addButton}</View>
+          <Text className="px-8 pt-3 text-[13px] text-subtle">{TRUST_NOTE}</Text>
+        </ScrollView>
+      )}
+
+      <AddRepositorySheet open={adding} onOpenChange={setAdding} initialUrl={typeof url === 'string' ? url : ''} />
+      <ConfirmDialog
+        testID="repository-remove-dialog"
+        open={!!removing}
+        onOpenChange={(isOpen) => !isOpen && setRemoving(null)}
+        title={`Remove ${removing?.repo.name ?? ''}?`}
+        description={`Its ${extensionCount(removingCount)} are uninstalled. Your history and downloads stay.`}
+        confirmText="Remove"
+        onConfirm={() => {
+          if (removing) useExtensionStore.getState().removeRepository(removing.url);
+          setRemoving(null);
+        }}
+      />
+    </ThemedView>
+  );
+};

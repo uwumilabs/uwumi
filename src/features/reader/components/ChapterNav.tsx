@@ -1,5 +1,5 @@
 import React from 'react';
-import type { IMangaChapter } from 'react-native-consumet';
+import type { IMangaChapter } from 'react-native-consumet/core';
 import { Button } from '@/components/ui/Button';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { HUXStack } from '@/components/ui/ui-primitives';

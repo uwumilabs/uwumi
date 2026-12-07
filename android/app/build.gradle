@@ -120,6 +120,14 @@ android {
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
     signingConfigs {
+        upload {
+            if (System.getenv('UWUMI_UPLOAD_KEYSTORE_PATH')) {
+                storeFile file(System.getenv('UWUMI_UPLOAD_KEYSTORE_PATH'))
+                storePassword System.getenv('UWUMI_UPLOAD_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('UWUMI_UPLOAD_KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('UWUMI_UPLOAD_KEYSTORE_PASSWORD')
+            }
+        }
         debug {
             storeFile file('debug.keystore')
             storePassword 'android'
@@ -139,7 +147,9 @@ android {
         release {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig System.getenv('UWUMI_UPLOAD_KEYSTORE_PATH') ? signingConfigs.upload : signingConfigs.debug
+            // Symbol tables for Play Console's native crash reports
+            ndk { debugSymbolLevel 'SYMBOL_TABLE' }
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds

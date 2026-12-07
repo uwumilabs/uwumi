@@ -4,6 +4,18 @@ set -euo pipefail
 
 export NODE_ENV=production
 
+# --play: an Android App Bundle for Google Play, with no extension repository built in and no GitHub updates
+# (EXPO_PUBLIC_DISTRIBUTION=play), signed with the upload key. Without it: the GitHub release APKs.
+PLAY=false
+[[ "${1:-}" == "--play" ]] && PLAY=true
+if $PLAY; then
+  export EXPO_PUBLIC_DISTRIBUTION=play
+  # A Metro cache of its own: one shared with a GitHub build would reuse code built without the flag, and the user's
+  # running Metro resets the shared one (CLAUDE.md, "Android builds")
+  export TMPDIR="$PWD/android/build/play-tmp"
+  rm -rf "$TMPDIR" && mkdir -p "$TMPDIR"
+fi
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
@@ -22,6 +34,35 @@ print_step() {
 
 print_step "STEP 1: BUNDLING JAVASCRIPT CODE"
 npx react-native bundle --platform android --dev false --entry-file ./src/app/_layout.tsx --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
+
+if $PLAY; then
+  print_step "STEP 2: BUILDING THE PLAY BUNDLE"
+  UPLOAD_KEYSTORE="${UWUMI_UPLOAD_KEYSTORE_PATH:-$HOME/.uwumi-keys/uwumi-upload.keystore}"
+  if [[ -z "${UWUMI_UPLOAD_KEYSTORE_PASSWORD:-}" && -f .env ]]; then
+    UWUMI_UPLOAD_KEYSTORE_PASSWORD="$(sed -n 's/^UWUMI_UPLOAD_KEYSTORE_PASSWORD=//p' .env | sed -E "s/^[\"'](.*)[\"']$/\1/")"
+  fi
+  if [[ -f "$UPLOAD_KEYSTORE" && -n "$UWUMI_UPLOAD_KEYSTORE_PASSWORD" ]]; then
+    export UWUMI_UPLOAD_KEYSTORE_PATH="$UPLOAD_KEYSTORE" UWUMI_UPLOAD_KEYSTORE_PASSWORD
+  else
+    echo -e "${YELLOW}No upload key ($UPLOAD_KEYSTORE, UWUMI_UPLOAD_KEYSTORE_PASSWORD): signing with the debug key, so Play won't take this bundle${NC}"
+  fi
+  mkdir -p android/build
+  echo "Full log: android/build/gradle-play.log"
+  if ! (cd android && ./gradlew --no-daemon :app:bundleRelease >build/gradle-play.log 2>&1); then
+    tail -n 40 android/build/gradle-play.log
+    exit 1
+  fi
+  VERSION="$(node -p "require('./app.json').expo.version")"
+  AAB="android/app/build/outputs/bundle/release/uwumi-v${VERSION}.aab"
+  mv android/app/build/outputs/bundle/release/app-release.aab "$AAB"
+  # What ships must not name uwumi's own extension repository (src/constants/config.ts drops it from Play builds)
+  if unzip -p "$AAB" base/assets/index.android.bundle | grep -aq "uwumilabs/react-native-consumet/refs/heads/main"; then
+    echo -e "${RED}The Play bundle still contains the official repository URL${NC}" >&2
+    exit 1
+  fi
+  echo -e "${GREEN}✅ $AAB${NC}"
+  exit 0
+fi
 
 print_step "STEP 2: CHANGING DIRECTORY TO ANDROID"
 cd android

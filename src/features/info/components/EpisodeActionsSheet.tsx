@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, ScrollView, Text, View } from 'react-native';
-import { serverDisplayName, type IEpisodeServer } from 'react-native-consumet';
+import { serverDisplayName, type IEpisodeServer } from 'react-native-consumet/core';
 import { resumeAt, useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { episodeTarget, useEpisodeServers, useEpisodeSources } from '@/api/watchQueries';
 import { useLastServerStore, lastServerKey } from '@/stores/useLastServerStore';

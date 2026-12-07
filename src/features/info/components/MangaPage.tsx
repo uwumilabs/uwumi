@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
-import { MediaStatus, type IMangaChapter } from 'react-native-consumet';
+import { MediaStatus, type IMangaChapter } from 'react-native-consumet/core';
 import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
 import { useMangaChapters } from '@/api/mangaQueries';
 import { MenuChip } from '@/components/native/menu/MenuChip';

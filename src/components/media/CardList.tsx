@@ -2,7 +2,7 @@ import React, { memo, useCallback, useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { AnimatedImage } from '@/components/ui/Image';
 import { MediaFeedType, MediaType } from '@/constants/types';
-import { ISearch, MediaStatus } from 'react-native-consumet';
+import { ISearch, MediaStatus } from 'react-native-consumet/core';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { isTV } from '@/utils/tv';
 import { InfiniteData } from '@tanstack/react-query';

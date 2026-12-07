@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { MediaType, SubtitleTrack } from '@/constants/types';
-import { IAnimeInfo, serverDisplayName } from 'react-native-consumet';
+import { IAnimeInfo, serverDisplayName } from 'react-native-consumet/core';
 import { queryError, WAITING_FOR_CONNECTION } from '@/utils/errors';
 import { useIsOnline } from '@/lib/network';
 import { HUXStack, ThemedView } from '@/components/ui/ui-primitives';

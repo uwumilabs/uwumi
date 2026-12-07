@@ -1,5 +1,14 @@
 export const TMDB_API_KEY = process.env.EXPO_PUBLIC_TMDB_API_KEY;
 
+// Each checks the variable itself, so the bundler folds it and drops what the other build doesn't use
+/** A Google Play build (`EXPO_PUBLIC_DISTRIBUTION=play`): no extension repository built in, no updates from GitHub */
+export const IS_PLAY_BUILD = process.env.EXPO_PUBLIC_DISTRIBUTION === 'play';
+/** The extension repository GitHub builds start with; Play builds have none */
+export const OFFICIAL_REPOSITORY_URL =
+  process.env.EXPO_PUBLIC_DISTRIBUTION === 'play'
+    ? undefined
+    : 'https://raw.githubusercontent.com/uwumilabs/react-native-consumet/refs/heads/main/src/extension-registry.json';
+
 const GITHUB_REPO = 'uwumilabs/uwumi';
 const GITHUB_REPOSITORY = `https://github.com/${GITHUB_REPO}`;
 // The dash; app.json's Android intent filter repeats its host
@@ -13,6 +22,8 @@ export const EXTERNAL_LINKS = {
   GITHUB_NEW_ISSUE: `${GITHUB_REPOSITORY}/issues/new`,
   DISCORD_SERVER: 'https://discord.gg/n7xVPxbG4R',
   PROJECT_WEBSITE: DASH_URL,
+  PRIVACY_POLICY: `${DASH_URL}/privacy`,
+  PLAY_LISTING: 'https://play.google.com/store/apps/details?id=com.x2004durgesh.uwumi',
   // Shared links open here: in the app where Android verified it (dash/public/.well-known), else on the dash's page
   SHARE_LINK_BASE: DASH_URL,
 } as const;

@@ -4,7 +4,7 @@ import { Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { MediaStatus } from 'react-native-consumet';
+import { MediaStatus } from 'react-native-consumet/core';
 import { SearchField, SkeletonGroup } from '@/components/ui/heroui';
 import { MediaType } from '@/constants/types';
 import { mediaFeedKey, mediaFeeds, useMediaFeed } from '@/api/mediaQueries';

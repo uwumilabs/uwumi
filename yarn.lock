@@ -11309,10 +11309,10 @@ react-native-background-actions@^4.0.1:
   dependencies:
     eventemitter3 "^4.0.7"
 
-react-native-consumet@^5.2.0:
-  version "5.2.0"
-  resolved "https://registry.yarnpkg.com/react-native-consumet/-/react-native-consumet-5.2.0.tgz#023a4a65df2b2619dde94b76e8ab6016d2fc99bf"
-  integrity sha512-u/c5oJ4rYOcqOwk7l2yak6aSBWsuJKEf8uc7omYNJ71hcUdS7Em0pswUe5LoZSawlma82RGmYwgdeyqjxN88Tg==
+react-native-consumet@^5.3.0:
+  version "5.3.0"
+  resolved "https://registry.yarnpkg.com/react-native-consumet/-/react-native-consumet-5.3.0.tgz#6e79418267afa2fe0e13785aafd8660ecb2873bf"
+  integrity sha512-QpEcIzPY4euwRQrZ+lVMVxKr0v0Suq4kYkoePx2nqq7qXy+33O4/6O6m8IbQujNC2YMopK2CyqxBLhLqXPduSw==
   dependencies:
     "@noble/curves" "^1.9.7"
     ascii-url-encoder "^1.2.0"

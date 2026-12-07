@@ -31,13 +31,21 @@ steps:
   - await: { visible: { text: { matches: '^Incognito mode$' } } }
   - await: { idle: true }
 
-  - echo: Manga tab. Open the Popular row's See more (the second feed row)
+  # Since the trending spotlight (2026-12-05) the Popular row starts below the fold, under Continue reading
+  - echo: Manga tab. Scroll to the Popular row (the second feed row) and open its See more
   - tap: { id: tab-manga }
   - await: { visible: { id: manga-screen } }
-  - await: { visible: { id: feed-see-more, within: { id: feed-row, after: { id: feed-row } } }, timeout: 20000 }
+  - scroll-to: { target: { id: feed-see-more, within: { id: feed-row, after: { id: feed-row } } } }
+  - await: { visible: { text: Popular } }
+  - await: { visible: { id: feed-see-more, within: { id: feed-row, after: { id: feed-row } } } }
   - await: { idle: true }
   - tap: { id: feed-see-more, within: { id: feed-row, after: { id: feed-row } } }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: browse-screen } }
+    steps:
+      - tap: { id: feed-see-more, within: { id: feed-row, after: { id: feed-row } } }
   - await: { visible: { id: browse-screen } }
+  - await: { visible: { text: Popular Manga } }
   - await: { visible: { id: media-card, within: { id: browse-list } }, timeout: 20000 }
   - await: { idle: true }
 
@@ -60,7 +68,10 @@ steps:
   - tool: gesture-tap
     args: { x: 0.5, y: 0.5 }
   - await: { visible: { id: reader-menu } }
-  - await: { visible: { id: reader-page-slider } }
+  # The page slider is SwiftUI's: its id reaches the runner's tree only once the accessibility tree has been read, so
+  # it's checked there
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: reader-page-slider }, timeoutMs: 5000 }
   - await: { visible: { id: reader-mode-option, text: Left to right } }
   - await: { visible: { id: reader-settings } }
 

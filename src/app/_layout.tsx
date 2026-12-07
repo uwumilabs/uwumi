@@ -2,6 +2,7 @@
 import '../../global.css';
 import '@/bootstrap';
 import { SETTINGS_SCREENS } from '@/utils/routes';
+import { IS_PLAY_BUILD } from '@/constants/config';
 import { useFinishLaunchAnimation } from '@/modules/launch-animation/launchAnimation';
 import { useHomeFeedSettled } from '@/api/mediaQueries';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
@@ -192,7 +193,7 @@ const AppContent = () => {
       {/* Player sheets (the episodes panel) render here, inside HeroUI's provider so its components work */}
       <VideoPortalHost name={VIDEO_PORTAL_HOST} />
       <OtaUpdateToast />
-      <UpdateDialog />
+      {!IS_PLAY_BUILD && <UpdateDialog />}
       <FirstRunSheet />
     </HeroUINativeProvider>
   );

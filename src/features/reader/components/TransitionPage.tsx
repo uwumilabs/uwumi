@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
-import type { IMangaChapter } from 'react-native-consumet';
+import type { IMangaChapter } from 'react-native-consumet/core';
 import { Button } from '@/components/ui/Button';
 import { HUYStack } from '@/components/ui/ui-primitives';
 import { chapterPagesQuery } from '@/api/mangaQueries';

@@ -151,3 +151,13 @@
   .counter__row .btn, .counter__row   .counter__row .btn { padding-inline: var(--space-lg); }
   .foot__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Legal pages (privacy): one readable column */
+.legal { display: grid; gap: var(--space-md); max-width: 68ch; padding-block: var(--space-2xl); }
+.legal h1 { font-size: var(--text-display-s); line-height: 1.05; }
+.legal h2 { margin-top: var(--space-lg); font-size: var(--text-xl); }
+.legal ul { display: grid; gap: var(--space-sm); padding-left: 1.25rem; list-style: disc; }
+.legal p, .legal li { color: var(--color-ink-2); }
+.legal strong { color: var(--color-ink); }
+.legal a { text-decoration: underline; }
+.legal__updated { color: var(--color-ink-2); font-size: var(--text-sm, 0.875rem); }

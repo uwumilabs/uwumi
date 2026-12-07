@@ -1,0 +1,120 @@
+# Settings → Extensions → Repositories: uwumi's own repository (uwumilabs) is listed → Add a repository → the official
+# address typed → Continue → the preview says "uwumi's own repository" and offers Add → Back to the address field →
+# the sheet closed with its X → back out to the Anime tab
+# Touches: nothing. Never taps Add (repository-add-confirm) or a row's Remove (repository-row-action): the official
+# repository is only previewed again, and the sheet is closed without adding.
+# Needs: uwumi's own repository already added (a GitHub build starts with it); network (Continue fetches the
+# repository's signed index from raw.githubusercontent.com); a dark theme (Settings' Pure black row sets where the
+# Extensions row sits).
+# iOS: Settings' Extensions row, the Repositories row and the repository rows are SwiftUI (NativeList), outside the
+# runner's tree: they're read with raw await-ui-element and the two opening rows tapped at their describe frame. The
+# Repositories screen's Add button and the whole add sheet (field, Continue, the preview, Back, Add, close) are RN, so
+# the runner sees them; `repository-preview-trust` carries its text in the runner's tree (the accessibility tree has
+# the text without the id). A tap whose effect didn't show is sent once more (taps are often dropped on the iOS 27.2
+# simulator, most while recording); a repeat that lands after a slow change hits nothing that acts (the repository
+# row's text, a disabled Continue, the header's empty right side).
+version: 2
+steps:
+  - run: ../_shared/start-ios.yaml
+  - run: ../_shared/open-settings-ios.yaml
+
+  - echo: Extensions (row frame y 0.496–0.555); its first row is Repositories (frame y 0.146–0.226)
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.5255 }
+  - await: { visible: { id: extensions-screen } }
+  - await: { visible: { id: extensions-type-option, text: Anime }, timeout: 10000 }
+  - await: { idle: true, stableFor: 800 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: extensions-repositories }, timeoutMs: 5000 }
+
+  - echo: Repositories. uwumi's own repository (uwumilabs) is listed
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.186 }
+  - await: { idle: true, stableFor: 800 }
+  - when: { hidden: { id: repositories-add } }
+    steps:
+      - tool: gesture-tap
+        args: { x: 0.5, y: 0.186 }
+  - await: { visible: { id: repositories-add }, timeout: 10000 }
+  - await: { idle: true, stableFor: 800 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: repository-row, text: uwumilabs }, timeoutMs: 5000 }
+
+  - echo: 'Add a repository: the sheet opens on the address field'
+  - tap: { id: repositories-add }
+  - await: { idle: true, stableFor: 800 }
+  - when: { hidden: { id: repository-add-input } }
+    steps:
+      - tap: { id: repositories-add }
+  - await: { visible: { id: repository-add-input }, timeout: 10000 }
+  - await: { visible: { id: repository-add-close } }
+  - await: { idle: true, stableFor: 800 }
+
+  - echo: "Type the official repository's address, then Continue: the preview says it's uwumi's own and offers Add"
+  - type:
+      into: { id: repository-add-input }
+      text: https://raw.githubusercontent.com/uwumilabs/react-native-consumet/refs/heads/main/src/extension-registry.json
+      submit: false
+  - await:
+      text:
+        in: { id: repository-add-input }
+        equals: https://raw.githubusercontent.com/uwumilabs/react-native-consumet/refs/heads/main/src/extension-registry.json
+  - tap: { id: repository-add-check }
+  - await: { idle: true, stableFor: 800 }
+  # Continue stays (disabled, with a spinner) while the index loads, so a repeat then does nothing
+  - when: { visible: { id: repository-add-check } }
+    steps:
+      - tap: { id: repository-add-check }
+  - await: { visible: { id: repository-preview-trust }, timeout: 20000 }
+  - await: { text: { in: { id: repository-preview-trust }, equals: "uwumi's own repository" } }
+  - assert: { visible: { id: repository-add-back } }
+  - assert: { visible: { id: repository-add-confirm } }
+  - await: { idle: true, stableFor: 800 }
+
+  - echo: Back to the address field without adding (never Add)
+  - tap: { id: repository-add-back }
+  - await: { idle: true, stableFor: 800 }
+  - when: { visible: { id: repository-add-back } }
+    steps:
+      - tap: { id: repository-add-back }
+  - await: { hidden: { id: repository-preview-trust } }
+  - await: { visible: { id: repository-add-input } }
+  - assert: { visible: { id: repository-add-check } }
+  - await: { idle: true, stableFor: 800 }
+
+  - echo: 'Close the sheet with its X: back on Repositories, nothing added'
+  - tap: { id: repository-add-close }
+  - await: { idle: true, stableFor: 800 }
+  - when: { visible: { id: repository-add-close } }
+    steps:
+      - tap: { id: repository-add-close }
+  - await: { hidden: { id: repository-add-close } }
+  - await: { visible: { id: repositories-add } }
+  - await: { idle: true, stableFor: 800 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: repository-row, text: uwumilabs }, timeoutMs: 5000 }
+
+  - echo: Back to Extensions, then Settings, then More, then Anime
+  - tap: { id: BackButton }
+  - await: { hidden: { id: repositories-add } }
+  - await: { visible: { id: extensions-type-option, text: Anime } }
+  - await: { idle: true, stableFor: 800 }
+  - tap: { id: BackButton }
+  - await: { hidden: { id: extensions-type-option, text: Anime } }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: settings-row-extensions }, timeoutMs: 5000 }
+  - await: { idle: true, stableFor: 800 }
+  - tap: { id: BackButton }
+  - tool: await-ui-element
+    args: { condition: hidden, selector: { identifier: settings-row-extensions }, timeoutMs: 5000 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: more-row-settings }, timeoutMs: 5000 }
+  - await: { idle: true, stableFor: 800 }
+  - tap: { id: tab-anime }
+  - await: { idle: true, stableFor: 500 }
+  - when: { hidden: { id: anime-screen } }
+    steps:
+      - tap: { id: tab-anime }
+  - tool: await-ui-element
+    args: { condition: hidden, selector: { identifier: more-row-settings }, timeoutMs: 5000 }
+  - await: { visible: { id: anime-screen } }

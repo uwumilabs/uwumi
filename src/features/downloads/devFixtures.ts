@@ -1,6 +1,6 @@
 // Development only: fake downloads in every state, for working on the Downloads screen without downloading anything.
 // Only ever required behind __DEV__, so release bundles leave this file out.
-import { MediaFormat, TvType } from 'react-native-consumet';
+import { MediaFormat, TvType } from 'react-native-consumet/core';
 import { MediaType } from '@/constants/types';
 import type { EpisodeDownload } from './model';
 import { useDownloadRunStore, useDownloadStore } from '@/features/downloads/stores/useDownloadStore';

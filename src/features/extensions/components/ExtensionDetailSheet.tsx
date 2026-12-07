@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import type { ExtensionManifest } from 'react-native-consumet';
+import type { ExtensionManifest } from 'react-native-consumet/core';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Avatar } from '@/components/ui/heroui';
@@ -66,6 +66,10 @@ export interface ExtensionDetailSheetProps {
   extension: ExtensionManifest | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The name of the repository it comes from */
+  repository?: string;
+  /** From a repository that isn't uwumi's own */
+  untrusted: boolean;
   installed: boolean;
   isDefault: boolean;
   hasUpdate: boolean;
@@ -85,6 +89,8 @@ export const ExtensionDetailSheet = ({
   extension,
   open,
   onOpenChange,
+  repository,
+  untrusted,
   installed,
   isDefault,
   hasUpdate,
@@ -171,6 +177,7 @@ export const ExtensionDetailSheet = ({
         <Fact label="Status" value={status} />
         <Fact label="Languages" value={extension.languages?.join(', ')} />
         <Fact label="Author" value={extension.author?.name} />
+        <Fact label="Repository" value={repository && (untrusted ? `${repository} · Untrusted` : repository)} />
       </HUYStack>
     </BottomSheet>
   );

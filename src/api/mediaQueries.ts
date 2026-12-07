@@ -1,6 +1,6 @@
 import { MediaFeedType, MediaType } from '@/constants/types';
 import { useInfiniteQuery, useIsFetching, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { ISearch, META } from 'react-native-consumet';
+import { ISearch, META } from 'react-native-consumet/core';
 import { TMDB_API_KEY } from '@/constants/config';
 import { PERSIST_MAX_AGE } from '@/lib/queryClient';
 

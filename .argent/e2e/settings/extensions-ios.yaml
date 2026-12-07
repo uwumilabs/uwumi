@@ -1,18 +1,19 @@
-# Settings → Extensions: the type pill's Anime tab (an INSTALLED section) → Manga (the built-in sources, a pick-one list:
-# one row ticked, no chevrons) → Movies (INSTALLED) → Anime → the first installed extension's sheet offers Uninstall,
-# not Install → Uninstall asks first → Cancel → its sheet still offers Uninstall → closed with a tap above it → back
-# Touches: nothing. Never taps Install, an Update action, Use by default or a Manga row (a tap there picks that source
-# as the default), and the Uninstall confirm is cancelled.
-# Needs: the registry loaded once (it's cached) and an installed anime extension; a dark theme (Settings' Pure black
-# row sets where the Extensions row sits). The first INSTALLED row is tapped at its frame, which moves down if the
-# "Couldn't check for new versions" line shows (a failed registry refresh).
-# Not on iOS: an available extension's sheet (Install). On this simulator every anime and movie extension in the
-# registry is installed, so there's no AVAILABLE section; extensions-android covers it.
+# Settings → Extensions: the Repositories row → the type pill's Anime tab (an INSTALLED section) → Manga (its sources
+# are extensions too: INSTALLED rows that open their sheet) → Movies (INSTALLED) → Anime → the first installed
+# extension's sheet offers Uninstall, not Install → Uninstall asks first → Cancel → its sheet still offers Uninstall →
+# closed with a tap above it → back
+# Touches: nothing. Never taps Install, an Update action, Use by default or Repositories, and the Uninstall confirm is
+# cancelled.
+# Needs: uwumi's own repository (a GitHub build starts with it) refreshed once, with an installed anime extension and
+# an installed manga source (MangaDex or MangaPill: the Manga tab's first row is checked for "Manga"); a dark theme
+# (Settings' Pure black row sets where the Extensions row sits). The first INSTALLED row is tapped at its frame, which
+# moves down if the "Couldn't check every repository" line shows (a failed refresh).
+# Not on iOS: an available extension's sheet (Install). extensions-android covers it.
 # iOS: the pill, the section labels, the extension sheet's contents and the confirm are RN, so the runner sees them. The
-# extension rows are SwiftUI (NativeList), outside the runner's tree: they're read with raw await-ui-element (the
-# Manga tab's tick is the SF Symbol `checkmark`, an opening row's chevron is `chevron.right`) and tapped at their
-# describe frame. A row tap whose sheet didn't open, and a tap above the sheet that didn't close it, are sent once more
-# (taps are sometimes dropped on the iOS 27.2 simulator).
+# Repositories row and the extension rows are SwiftUI (NativeList), outside the runner's tree: they're read with raw
+# await-ui-element (an opening row's chevron is `chevron.right`) and tapped at their describe frame. A row tap whose
+# sheet didn't open, and a tap above the sheet that didn't close it, are sent once more (taps are sometimes dropped on
+# the iOS 27.2 simulator).
 steps:
   - run: ../_shared/start-ios.yaml
   - run: ../_shared/open-settings-ios.yaml
@@ -30,38 +31,36 @@ steps:
     args: { condition: visible, selector: { identifier: extension-row }, timeoutMs: 5000 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: chevron.right }, timeoutMs: 5000 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: extensions-repositories }, timeoutMs: 5000 }
 
-  - echo: Manga tab. The built-in sources, one ticked, no chevrons; no INSTALLED section
+  - echo: Manga tab. Its sources are extensions from a repository; INSTALLED rows open their sheet
   - tap: { id: extensions-type-option, text: Manga }
-  - await: { visible: { text: { matches: '^(Built in|BUILT IN)$' } } }
-  - await: { hidden: { text: { matches: '^(Installed|INSTALLED)$' } } }
+  - tool: await-ui-element
+    args: { condition: text, selector: { identifier: extension-row }, expectedText: Manga, timeoutMs: 5000 }
+  - await: { visible: { text: { matches: '^(Installed|INSTALLED)$' } } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
-    args: { condition: visible, selector: { identifier: checkmark }, timeoutMs: 5000 }
-  - tool: await-ui-element
-    args: { condition: hidden, selector: { identifier: chevron.right }, timeoutMs: 5000 }
+    args: { condition: visible, selector: { identifier: chevron.right }, timeoutMs: 5000 }
 
-  - echo: Movies tab. INSTALLED again, no tick
+  - echo: Movies tab. INSTALLED again
   - tap: { id: extensions-type-option, text: Movies }
   - await: { visible: { text: { matches: '^(Installed|INSTALLED)$' } } }
-  - await: { hidden: { text: { matches: '^(Built in|BUILT IN)$' } } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element
     args: { condition: visible, selector: { identifier: extension-row }, timeoutMs: 5000 }
-  - tool: await-ui-element
-    args: { condition: hidden, selector: { identifier: checkmark }, timeoutMs: 5000 }
 
-  - echo: Anime tab. The first installed extension's sheet (row frame y 0.244–0.324) offers Uninstall, not Install
+  - echo: Anime tab. The first installed extension's sheet (row frame y 0.338–0.418) offers Uninstall, not Install
   - tap: { id: extensions-type-option, text: Anime }
   - await: { visible: { text: { matches: '^(Installed|INSTALLED)$' } } }
   - await: { idle: true, stableFor: 800 }
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.284 }
+    args: { x: 0.5, y: 0.378 }
   - await: { idle: true, stableFor: 800 }
   - when: { hidden: { id: extension-detail-sheet } }
     steps:
       - tool: gesture-tap
-        args: { x: 0.5, y: 0.284 }
+        args: { x: 0.5, y: 0.378 }
   - await: { visible: { id: extension-detail-sheet } }
   - await: { visible: { id: extension-detail-uninstall } }
   - assert: { hidden: { id: extension-detail-install } }
@@ -80,23 +79,23 @@ steps:
 
   - echo: The same row's sheet still offers Uninstall, so it's still installed. A tap above the sheet closes it
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.284 }
+    args: { x: 0.5, y: 0.378 }
   - await: { idle: true, stableFor: 800 }
   - when: { hidden: { id: extension-detail-sheet } }
     steps:
       - tool: gesture-tap
-        args: { x: 0.5, y: 0.284 }
+        args: { x: 0.5, y: 0.378 }
   - await: { visible: { id: extension-detail-sheet } }
   - await: { visible: { id: extension-detail-uninstall } }
   - await: { idle: true, stableFor: 800 }
-  # Above the sheet, between the header and the pill: empty space should the sheet have closed already
+  # Above the sheet, on the header's empty right side: empty space should the sheet have closed already
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.135 }
+    args: { x: 0.85, y: 0.095 }
   - await: { idle: true, stableFor: 800 }
   - when: { visible: { id: extension-detail-sheet } }
     steps:
       - tool: gesture-tap
-        args: { x: 0.5, y: 0.135 }
+        args: { x: 0.85, y: 0.095 }
   - await: { hidden: { id: extension-detail-sheet } }
   - assert: { visible: { id: extensions-screen } }
   - await: { idle: true, stableFor: 800 }

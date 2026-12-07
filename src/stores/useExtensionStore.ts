@@ -1,251 +1,326 @@
 import { useShallow } from 'zustand/react/shallow';
 import { create } from 'zustand';
-import { storage } from '@/lib/MMKV';
-import { File as FsFile } from 'expo-file-system';
 import {
-  ExtensionManifest,
-  ExtensionRegistry,
-  ExtensionRegistryData,
   ExtractorManager,
-  IntegrityError,
+  META,
   ProviderManager,
+  REGISTRY_SIGNING_KEYS,
   RegistryError,
   RegistrySignatureError,
   isCompatibleEntry,
-  parseSignedRegistry,
+  parseRepository,
   validateRegistry,
-  verifyExtensionCode,
+  type ExtensionManifest,
+  type ExtensionRegistryData,
   type IAnimeProvider,
   type IMovieProvider,
   type IVideoExtractor,
-} from 'react-native-consumet';
-import { UWUMI_DIR, ensureDirectory, fsFile } from '@/lib/files';
+  type RegistryRepository,
+} from 'react-native-consumet/core';
+import { IS_PLAY_BUILD, OFFICIAL_REPOSITORY_URL } from '@/constants/config';
+import { UWUMI_DIR, fsFile } from '@/lib/files';
 import { fetchText } from '@/lib/http';
+import {
+  extractorScope,
+  forgetLegacyExtractors,
+  installCode,
+  loadInstalled,
+  loadJSON,
+  runCachedCode,
+  saveJSON,
+  uninstallCode,
+  uninstallExtractors,
+} from './extensionCode';
 
-const REGISTRY_URL =
-  'https://raw.githubusercontent.com/uwumilabs/react-native-consumet/refs/heads/main/src/extension-registry.json';
+const REPOSITORIES_KEY = 'extension_repositories';
+// The single registry before repositories; GitHub builds read it once, to add it as their repository
+const LEGACY_REGISTRY_KEY = 'extension_registry_v2';
 
-const EXTENSIONS_CACHE_DIR = `${UWUMI_DIR}/extensions`;
-const EXTRACTORS_CACHE_DIR = `${UWUMI_DIR}/extractors`;
-
-const REGISTRY_METADATA_KEY = 'extension_registry_v2';
-const EXTENSION_PREFIX = 'ext_';
-const EXTRACTOR_PREFIX = 'extr_';
-
-// No absolute path is stored: iOS moves the app container on reinstall, so paths are rebuilt with getFilePath.
-interface CachedItem {
-  version: string;
-}
-
-/** The whole signed registry (kept whole so its `schemaVersion` survives), or the one bundled with the library. */
-interface RegistryMetadata extends ExtensionRegistryData {
-  /** When it was downloaded; unset for the bundled registry */
+/** A registry the user added by URL, as last verified with the keys pinned when it was added */
+export interface Repository {
+  url: string;
+  /** The keys trusted to sign it: pinned when it was added, rotated only by a file signed with one of them */
+  keys: string[];
+  /** The key that verified the version it has, which says whether it's uwumi's own (isOfficialRepository) */
+  signedBy?: string;
+  repo: RegistryRepository;
+  registry: ExtensionRegistryData;
+  /** When it was last verified; unset until the first refresh */
   updatedAt?: string;
+  /** Why the last refresh failed, worded for the screen; the registry above is kept */
+  error?: string;
 }
 
-type CodeType = 'extension' | 'extractor';
-type CodeEntry = { version: string; main: string; sha256?: string };
+/** A repository fetched and verified against the keys it names, for the user to trust or not */
+export type RepositoryPreview = Pick<Repository, 'url' | 'keys' | 'repo' | 'registry'> & { signedBy: string };
+
+/**
+ * Whether a repository is uwumi's own: its file was signed with a key this library bundles. The name, website and
+ * listed keys don't count, as any repository can copy those; only a signature by the key itself does.
+ */
+export const isOfficialRepository = (repository: Pick<Repository, 'signedBy'> | undefined) =>
+  !!repository?.signedBy && REGISTRY_SIGNING_KEYS.includes(repository.signedBy);
+
+// What META.Anilist.Manga takes (the package doesn't export the MangaParser type itself)
+type MangaParser = NonNullable<ConstructorParameters<typeof META.Anilist.Manga>[0]>;
 
 interface ExtensionStoreState {
-  registry: RegistryMetadata;
-  /** Installed version by extension id, also for extensions the current registry no longer lists */
+  repositories: Repository[];
+  /** Every repository's extensions in one list, as the screens show them */
+  registry: ExtensionRegistryData;
+  /** Installed version by extension id, also for extensions no repository lists any more */
   installed: Record<string, string>;
+  /** The repository each installed extension came from, the only one it loads and updates from */
+  installedFrom: Record<string, string>;
   isLoading: boolean;
+  /** Set when a repository couldn't be refreshed; each repository's `error` says why */
   error: string | null;
-  /** Downloads the signed registry; a failure keeps the current one and sets `error` */
-  updateRegistry: () => Promise<void>;
+  /** Fetches every repository again; one that fails keeps what it had */
+  refreshRepositories: () => Promise<void>;
+  /**
+   * Fetches and verifies a repository by URL without trusting it: against the keys it names, or against `keys` (a
+   * backup's) when given. Throws an Error worded for the screen
+   */
+  previewRepository: (url: string, keys?: string[]) => Promise<RepositoryPreview>;
+  /** Trusts a previewed repository, pinning its keys */
+  addRepository: (preview: RepositoryPreview) => void;
+  /** Forgets a repository and uninstalls the extensions it served */
+  removeRepository: (url: string) => void;
   /** Installs (or updates) the extension and its extractors; false when it couldn't be. Never throws */
   installExtension: (extensionId: string, force?: boolean) => Promise<boolean>;
   uninstallExtension: (extensionId: string) => void;
   getExtensionInfo: (extensionId: string) => ExtensionManifest | null;
 }
 
-const loadJSONFromStorage = <T>(key: string): T | null => {
+const EMPTY_REGISTRY: ExtensionRegistryData = { schemaVersion: 1, extensions: [], extractors: [] };
+
+const validRegistry = (registry: unknown): ExtensionRegistryData => {
   try {
-    const value = storage.getString(key);
-    return value ? JSON.parse(value) : null;
+    return validateRegistry(registry);
   } catch (error) {
-    console.error(`❌ Failed to parse storage for key ${key}`, error);
-    return null;
+    console.warn('⚠️ Stored extension registry is invalid:', error);
+    return EMPTY_REGISTRY;
   }
 };
 
-const saveJSONToStorage = (key: string, data: unknown) => {
-  try {
-    storage.set(key, JSON.stringify(data));
-  } catch (error) {
-    console.error(`❌ Failed to save JSON for key ${key}:`, error);
-  }
+const loadRepositories = (): Repository[] => {
+  const stored = loadJSON<Repository[]>(REPOSITORIES_KEY);
+  if (stored) return stored.map((repository) => ({ ...repository, registry: validRegistry(repository.registry) }));
+  if (!OFFICIAL_REPOSITORY_URL) return [];
+  // A GitHub build's first launch with repositories: the registry it used becomes its repository, trusting
+  // the keys the library bundles; the first refresh fills in the rest
+  forgetLegacyExtractors();
+  const legacy = loadJSON<ExtensionRegistryData>(LEGACY_REGISTRY_KEY);
+  const keys = [...REGISTRY_SIGNING_KEYS];
+  const repositories: Repository[] = [
+    {
+      url: OFFICIAL_REPOSITORY_URL,
+      keys,
+      // The registry it had was verified with these keys when it was downloaded
+      signedBy: keys[0],
+      repo: { name: 'uwumilabs', author: { name: 'uwumilabs' }, publicKeys: keys },
+      registry: legacy ? validRegistry(legacy) : EMPTY_REGISTRY,
+    },
+  ];
+  saveJSON(REPOSITORIES_KEY, repositories);
+  return repositories;
 };
 
-const loadInitialRegistry = (): RegistryMetadata => {
-  const stored = loadJSONFromStorage<RegistryMetadata>(REGISTRY_METADATA_KEY);
-  if (!stored) return ExtensionRegistry;
-  try {
-    validateRegistry(stored);
-    return stored;
-  } catch (error) {
-    console.warn('⚠️ Stored extension registry is invalid, using the bundled one:', error);
-    storage.remove(REGISTRY_METADATA_KEY);
-    return ExtensionRegistry;
-  }
-};
+type Ownership = Pick<ExtensionStoreState, 'repositories' | 'installed' | 'installedFrom'>;
 
-const registryErrorMessage = (error: unknown): string => {
+/**
+ * The repository an extension comes from. An installed one only ever comes from the repository it was installed
+ * from, so another repository listing the same id can't replace its code; any other, from the first added that
+ * lists it.
+ */
+export const repositoryOf = (id: string, state: Ownership = useExtensionStore.getState()) =>
+  state.installed[id]
+    ? state.repositories.find(({ url }) => url === state.installedFrom[id])
+    : state.repositories.find(({ registry }) => registry.extensions.some((extension) => extension.id === id));
+
+/** Every repository's extensions in one list, each id from the repository it comes from; Play builds list no adult ones */
+const mergeRepositories = (state: Ownership): ExtensionRegistryData => ({
+  schemaVersion: 1,
+  extensions: state.repositories.flatMap((repository) =>
+    repository.registry.extensions.filter(
+      (extension) => repositoryOf(extension.id, state) === repository && !(IS_PLAY_BUILD && extension.nsfw),
+    ),
+  ),
+  extractors: [],
+});
+
+const repositoryError = (error: unknown, refreshing: boolean): string => {
   if (error instanceof RegistrySignatureError) {
-    return error.code === 'SIGNATURE_MISMATCH'
-      ? "The latest registry isn't signed yet. Keeping the current one; try again in a few minutes."
-      : "The registry's signature didn't verify. Keeping the current one.";
+    switch (error.code) {
+      case 'KEY_CHANGED':
+        return "It's now signed with a different key, so it isn't updated. If its publisher changed the key, remove it and add it again.";
+      case 'NO_REPOSITORY_KEYS':
+        return refreshing
+          ? "Its latest version names no signing keys, so it isn't updated. Keeping the one you have."
+          : "This isn't an extension repository: it names no signing keys.";
+      case 'SIGNATURE_MISMATCH':
+        return refreshing
+          ? "Its latest version isn't signed yet. Keeping the one you have; try again in a few minutes."
+          : "Its signature doesn't match the file, so it can't be trusted.";
+      default:
+        return "Its signature couldn't be checked, so it can't be trusted.";
+    }
   }
-  if (error instanceof RegistryError && error.updateRequired) {
-    return 'The latest registry needs a newer version of uwumi. Keeping the current one.';
+  if (error instanceof RegistryError) {
+    return error.updateRequired ? 'It needs a newer version of uwumi.' : "This isn't a valid extension repository.";
   }
-  return `Couldn't download the registry. Keeping the current one. ${error instanceof Error ? error.message : ''}`.trim();
+  return "Couldn't reach it. Check the address and your connection.";
 };
 
-// Extractor names are matched case-insensitively ('MegaCloud', 'megacloud')
-const normalizeId = (type: CodeType, id: string) => (type === 'extractor' ? id.toLowerCase() : id);
-
-const getFilePath = (type: CodeType, id: string, version: string): string => {
-  const base = type === 'extension' ? EXTENSIONS_CACHE_DIR : EXTRACTORS_CACHE_DIR;
-  return `${base}/${normalizeId(type, id)}_v${version}.js`;
-};
-
-const deleteFile = (path: string) => {
+// The signature covers the exact bytes, so both are kept as downloaded, and both are asked for again: the system's
+// cache could pair a new file with the signature of the one before. A network that hangs fails as unreachable,
+// rather than leaving the add sheet and the refresh spinning.
+const FETCH_TIMEOUT_MS = 20_000;
+const fetchSigned = async (url: string) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const init = { headers: { 'Cache-Control': 'no-cache' }, signal: controller.signal };
   try {
-    const file = fsFile(path);
-    if (file.exists) file.delete();
-  } catch (err) {
-    console.warn(`⚠️ Failed to delete ${path}:`, err);
+    return await Promise.all([fetchText(url, init), fetchText(`${url}.sig`, init)]);
+  } finally {
+    clearTimeout(timer);
   }
 };
 
-const getCacheKey = (type: CodeType, id: string): string => {
-  return `${type === 'extension' ? EXTENSION_PREFIX : EXTRACTOR_PREFIX}${normalizeId(type, id)}`;
-};
-
-// Queries that find the same stale code at once share one download instead of writing the file together
-const pendingInstalls = new Map<string, Promise<boolean>>();
-
-const installCode = (type: CodeType, id: string, entry: CodeEntry, force = false): Promise<boolean> => {
-  const key = getCacheKey(type, id);
-  let pending = pendingInstalls.get(key);
-  if (!pending) {
-    pending = downloadCode(type, id, entry, force).finally(() => pendingInstalls.delete(key));
-    pendingInstalls.set(key, pending);
-  }
-  return pending;
-};
-
-/** Downloads an entry's code and keeps it only if it matches the entry's sha256; false when it couldn't. */
-const downloadCode = async (type: CodeType, id: string, entry: CodeEntry, force: boolean): Promise<boolean> => {
-  const cacheKey = getCacheKey(type, id);
-  const cached = loadJSONFromStorage<CachedItem>(cacheKey);
-  if (cached?.version === entry.version && !force) return true;
-
-  const filePath = getFilePath(type, id, entry.version);
-  // The current file stays in place until the new one has passed its check
-  const downloadPath = `${filePath}.download`;
+const refreshRepository = async (repository: Repository): Promise<Repository> => {
   try {
-    ensureDirectory(filePath.substring(0, filePath.lastIndexOf('/')));
-    // Rejects on a non-2xx response
-    await FsFile.downloadFileAsync(entry.main, fsFile(downloadPath), { idempotent: true });
-    verifyExtensionCode(await fsFile(downloadPath).text(), { id, sha256: entry.sha256 });
-    deleteFile(filePath);
-    fsFile(downloadPath).moveSync(fsFile(filePath), { overwrite: true });
+    const [text, signature] = await fetchSigned(repository.url);
+    const { keys, repo, registry, signedBy } = parseRepository(text, signature, { pinnedKeys: repository.keys });
+    return { url: repository.url, keys, signedBy, repo, registry, updatedAt: new Date().toISOString() };
   } catch (error) {
-    console.error(`❌ Couldn't install ${id} ${entry.version}:`, error);
-    deleteFile(downloadPath);
-    return false;
-  }
-
-  if (cached && cached.version !== entry.version) deleteFile(getFilePath(type, id, cached.version));
-  const cache: CachedItem = { version: entry.version };
-  saveJSONToStorage(cacheKey, cache);
-  return true;
-};
-
-const readCode = async (type: CodeType, id: string): Promise<string | null> => {
-  const cache = loadJSONFromStorage<CachedItem>(getCacheKey(type, id));
-  if (!cache) return null;
-  try {
-    return await fsFile(getFilePath(type, id, cache.version)).text();
-  } catch {
-    return null;
+    console.warn(`⚠️ Couldn't refresh ${repository.url}:`, error);
+    return { ...repository, error: repositoryError(error, true) };
   }
 };
 
-const uninstallCode = (type: CodeType, id: string) => {
-  const key = getCacheKey(type, id);
-  const cached = loadJSONFromStorage<CachedItem>(key);
-  if (cached) deleteFile(getFilePath(type, id, cached.version));
-  storage.remove(key);
+const initialRepositories = loadRepositories();
+const initialCache = Object.entries(loadInstalled());
+const initialOwnership: Ownership = {
+  repositories: initialRepositories,
+  installed: Object.fromEntries(initialCache.map(([id, { version }]) => [id, version])),
+  // Installed before repositories, from the one registry there was
+  installedFrom: Object.fromEntries(
+    initialCache.map(([id, { repository }]) => [id, repository ?? OFFICIAL_REPOSITORY_URL ?? '']),
+  ),
 };
 
-const findExtractor = (registry: RegistryMetadata, name: string) =>
-  registry.extractors.find((e) => e.name.toLowerCase() === name.toLowerCase());
+export const useExtensionStore = create<ExtensionStoreState>((set, get) => {
+  /** Sets repositories or installs, with the merged list that follows from them */
+  const setOwnership = (next: Partial<Ownership>) => {
+    const ownership = { ...get(), ...next };
+    set({ ...next, registry: mergeRepositories(ownership) });
+  };
+  const saveRepositories = (repositories: Repository[]) => {
+    saveJSON(REPOSITORIES_KEY, repositories);
+    setOwnership({ repositories });
+    set({ error: repositories.find((repository) => repository.error)?.error ?? null });
+  };
 
-const loadInstalled = (): Record<string, string> =>
-  Object.fromEntries(
-    storage.getAllKeys().flatMap((key) => {
-      const version = key.startsWith(EXTENSION_PREFIX) && loadJSONFromStorage<CachedItem>(key)?.version;
-      return version ? [[key.slice(EXTENSION_PREFIX.length), version]] : [];
-    }),
-  );
+  return {
+    ...initialOwnership,
+    registry: mergeRepositories(initialOwnership),
+    isLoading: false,
+    error: null,
 
-export const useExtensionStore = create<ExtensionStoreState>((set, get) => ({
-  registry: loadInitialRegistry(),
-  installed: loadInstalled(),
-  isLoading: false,
-  error: null,
+    refreshRepositories: async () => {
+      set({ isLoading: true });
+      const refreshed = new Map(
+        (await Promise.all(get().repositories.map(refreshRepository))).map((repository) => [
+          repository.url,
+          repository,
+        ]),
+      );
+      // Repositories added or removed while it ran stay as they are now
+      saveRepositories(get().repositories.map((repository) => refreshed.get(repository.url) ?? repository));
+      set({ isLoading: false });
+    },
 
-  updateRegistry: async () => {
-    set({ isLoading: true, error: null });
-    try {
-      // The signature covers the exact bytes, so verify the text as downloaded
-      const [text, signature] = await Promise.all([fetchText(REGISTRY_URL), fetchText(`${REGISTRY_URL}.sig`)]);
-      const registry: RegistryMetadata = {
-        ...parseSignedRegistry(text, signature),
-        updatedAt: new Date().toISOString(),
-      };
-      saveJSONToStorage(REGISTRY_METADATA_KEY, registry);
-      set({ registry, isLoading: false });
-    } catch (error) {
-      console.warn('⚠️ Registry update failed:', error);
-      set({ isLoading: false, error: registryErrorMessage(error) });
-    }
-  },
+    previewRepository: async (input, pinnedKeys) => {
+      const url = input.trim();
+      // Dev builds also take one served from this computer, to try a repository before publishing it
+      const local = __DEV__ && /^http:\/\/(127\.0\.0\.1|localhost|10\.0\.2\.2)(:\d+)?\//i.test(url);
+      if (!local && !/^https:\/\/\S+$/i.test(url)) {
+        throw new Error("Enter the repository's address, starting with https://");
+      }
+      try {
+        const [text, signature] = await fetchSigned(url);
+        const { keys, repo, registry, signedBy } = parseRepository(text, signature, { pinnedKeys });
+        return { url, keys, repo, registry, signedBy };
+      } catch (error) {
+        throw new Error(repositoryError(error, false));
+      }
+    },
 
-  installExtension: async (extensionId, force = false) => {
-    const extension = get().registry.extensions.find((e) => e.id === extensionId);
-    if (!extension || !isCompatibleEntry(extension)) return false;
+    addRepository: ({ url, keys, signedBy, repo, registry }) => {
+      const added: Repository = { url, keys, signedBy, repo, registry, updatedAt: new Date().toISOString() };
+      const { repositories } = get();
+      // Adding one again (after its key changed) keeps its place, so the ids it holds stay its own
+      saveRepositories(
+        repositories.some((repository) => repository.url === url)
+          ? repositories.map((repository) => (repository.url === url ? added : repository))
+          : [...repositories, added],
+      );
+    },
 
-    for (const extractor of extension.extractors ?? []) await installExtractor(extractor);
-    if (!(await installCode('extension', extensionId, extension, force))) return false;
-    if (get().installed[extensionId] !== extension.version) {
-      set((state) => ({ installed: { ...state.installed, [extensionId]: extension.version } }));
-    }
-    return true;
-  },
+    removeRepository: (url) => {
+      const { repositories, installedFrom, uninstallExtension } = get();
+      for (const [id, from] of Object.entries(installedFrom)) if (from === url) uninstallExtension(id);
+      uninstallExtractors(extractorScope(url));
+      saveRepositories(repositories.filter((repository) => repository.url !== url));
+    },
 
-  uninstallExtension: (id) => {
-    uninstallCode('extension', id);
-    const installed = { ...get().installed };
-    delete installed[id];
-    set({ installed });
-  },
+    installExtension: async (extensionId, force = false) => {
+      const repository = repositoryOf(extensionId, get());
+      const extension = repository?.registry.extensions.find((e) => e.id === extensionId);
+      if (!repository || !extension || !isCompatibleEntry(extension)) return false;
 
-  getExtensionInfo: (id) => get().registry.extensions.find((e) => e.id === id) || null,
-}));
+      for (const extractor of extension.extractors ?? []) await installExtractor(repository, extractor);
+      const code = { type: 'extension', id: extensionId, repository: repository.url } as const;
+      if (!(await installCode(code, extension, force))) return false;
+      const { installed, installedFrom } = get();
+      if (installed[extensionId] !== extension.version || installedFrom[extensionId] !== repository.url) {
+        setOwnership({
+          installed: { ...installed, [extensionId]: extension.version },
+          installedFrom: { ...installedFrom, [extensionId]: repository.url },
+        });
+      }
+      return true;
+    },
 
-/** The registry's extensions that are installed */
+    uninstallExtension: (id) => {
+      uninstallCode({ type: 'extension', id });
+      const { [id]: _version, ...installed } = get().installed;
+      const { [id]: _from, ...installedFrom } = get().installedFrom;
+      setOwnership({ installed, installedFrom });
+    },
+
+    getExtensionInfo: (id) => get().registry.extensions.find((e) => e.id === id) || null,
+  };
+});
+
+/** The listed extensions that are installed */
 export const installedExtensions = ({ registry, installed }: Pick<ExtensionStoreState, 'registry' | 'installed'>) =>
   registry.extensions.filter((extension) => !!installed[extension.id]);
 
-/** Whether the registry has another version of an installed extension, and this app can run it */
+// Versions are major.minor.patch (the registry schema checks)
+const isNewer = (version: string, than: string) => {
+  const [a, b] = [version, than].map((text) => text.split('.').map(Number));
+  const index = a!.findIndex((part, i) => part !== b![i]);
+  return index >= 0 && a![index]! > b![index]!;
+};
+
+/**
+ * Whether an installed extension's repository has a newer version of it that this app can run. Only newer: an old
+ * index served again, signed as it was then, can't roll an extension back.
+ */
 export const updateAvailable = (extension: ExtensionManifest, installed: ExtensionStoreState['installed']) => {
   const version = installed[extension.id];
-  return !!version && version !== extension.version && isCompatibleEntry(extension);
+  return !!version && isNewer(extension.version, version) && isCompatibleEntry(extension);
 };
 
 /** Installed sources and how many have an update, for the Settings row and More's badge */
@@ -260,46 +335,34 @@ export const useExtensionCounts = () =>
     }),
   );
 
-const installExtractor = async (name: string, force = false) => {
-  const extractor = findExtractor(useExtensionStore.getState().registry, name);
+/** How many of a repository's extensions the merged list shows (another repository can hold an id) */
+export const listedExtensionCount = (repository: Repository, registry: ExtensionRegistryData) =>
+  repository.registry.extensions.filter((extension) => registry.extensions.includes(extension)).length;
+
+const installExtractor = async (repository: Repository, name: string, force = false) => {
+  const extractor = repository.registry.extractors.find((e) => e.name.toLowerCase() === name.toLowerCase());
   if (!extractor || !isCompatibleEntry(extractor)) return false;
-  return installCode('extractor', name, extractor, force);
+  return installCode({ type: 'extractor', id: name, scope: extractorScope(repository.url) }, extractor, force);
 };
 
-// The managers cache compiled code per id and sha256, so keep one pair per registry
-let managers:
-  | { registry: RegistryMetadata; providerManager: ProviderManager; extractorManager: ExtractorManager }
-  | undefined;
+// The managers cache compiled code per id and sha256, so keep one pair per repository's registry
+const managers = new Map<
+  string,
+  { registry: ExtensionRegistryData; providerManager: ProviderManager; extractorManager: ExtractorManager }
+>();
 
-export const getExtensionManagers = () => {
-  const { registry } = useExtensionStore.getState();
-  if (managers?.registry !== registry) {
-    const extractorManager = new ExtractorManager(registry);
-    managers = { registry, extractorManager, providerManager: new ProviderManager(registry, { extractorManager }) };
+const managersOf = (repository: Repository) => {
+  let entry = managers.get(repository.url);
+  if (entry?.registry !== repository.registry) {
+    const extractorManager = new ExtractorManager(repository.registry);
+    entry = {
+      registry: repository.registry,
+      extractorManager,
+      providerManager: new ProviderManager(repository.registry, { extractorManager }),
+    };
+    managers.set(repository.url, entry);
   }
-  return managers;
-};
-
-/** Runs cached code, downloading it again once if it no longer matches its registry entry's sha256. */
-const runCachedCode = async <T>(
-  type: CodeType,
-  id: string,
-  installIfMissing: boolean,
-  run: (code: string) => Promise<T>,
-): Promise<T> => {
-  const install = type === 'extension' ? useExtensionStore.getState().installExtension : installExtractor;
-  let code = await readCode(type, id);
-  const installed = !!loadJSONFromStorage<CachedItem>(getCacheKey(type, id));
-  if (code === null && (installIfMissing || installed) && (await install(id, installed))) {
-    code = await readCode(type, id);
-  }
-  if (code === null) throw new Error(`The ${id} ${type} isn't installed`);
-  try {
-    return await run(code);
-  } catch (error) {
-    if (!(error instanceof IntegrityError) || !(await install(id, true))) throw error;
-    return run((await readCode(type, id))!);
-  }
+  return entry;
 };
 
 /** Dev builds: a bundle at UWUMI_DIR/dev-extensions/<id>.js runs instead of the installed one, to try a fix unpublished */
@@ -309,24 +372,56 @@ const readDevExtension = async (id: string): Promise<string | null> => {
   return file.exists ? file.text() : null;
 };
 
-async function loadInstalledProvider(id: string, category: 'anime' | 'movies') {
-  const { providerManager } = getExtensionManagers();
+const repositoryFor = (id: string) => {
+  const repository = repositoryOf(id);
+  if (!repository) throw new Error(`No repository lists the ${id} extension`);
+  return repository;
+};
+
+async function loadInstalledProvider(id: string, category: 'anime' | 'movies' | 'manga') {
+  const { providerManager } = managersOf(repositoryFor(id));
   const metadata = providerManager.getExtensionMetadata(id);
   if (metadata.category !== category) throw new Error(`${metadata.name} isn't a ${category} provider`);
   const devCode = await readDevExtension(id);
   if (devCode) return providerManager.executeProviderCode(devCode, metadata, { skipIntegrity: true });
-  return runCachedCode('extension', id, false, (code) => providerManager.executeProviderCode(code, metadata));
+  return runCachedCode(
+    { type: 'extension', id },
+    (force) => useExtensionStore.getState().installExtension(id, force),
+    false,
+    (code) => providerManager.executeProviderCode(code, metadata),
+  );
 }
 
 export const loadAnimeProvider = async (id: string) => (await loadInstalledProvider(id, 'anime')) as IAnimeProvider;
 
 export const loadMovieProvider = async (id: string) => (await loadInstalledProvider(id, 'movies')) as IMovieProvider;
 
-/** The registry extractor for a server name ('megacloud-hd-1' → MegaCloud), installed on first use. */
-export async function loadServerExtractor(serverName: string): Promise<IVideoExtractor> {
-  const { extractorManager } = getExtensionManagers();
+// One instance per installed version: some sources look things up once and reuse them (Flame Comics reads the
+// site's build id)
+const mangaInstances = new Map<string, Promise<MangaParser>>();
+
+export const loadMangaProvider = (id: string): Promise<MangaParser> => {
+  const key = `${id}@${useExtensionStore.getState().installed[id]}`;
+  let instance = mangaInstances.get(key);
+  if (!instance) {
+    instance = loadInstalledProvider(id, 'manga').then((provider) => provider as unknown as MangaParser);
+    instance.catch(() => mangaInstances.delete(key));
+    mangaInstances.set(key, instance);
+  }
+  return instance;
+};
+
+/** The extractor for a server of an extension ('megacloud-hd-1' → MegaCloud), from its repository, installed on first use. */
+export async function loadServerExtractor(serverName: string, extensionId: string): Promise<IVideoExtractor> {
+  const repository = repositoryFor(extensionId);
+  const { extractorManager } = managersOf(repository);
   const name = extractorManager.extractBaseExtractorName(serverName);
   const metadata = name ? extractorManager.getExtractorMetadata(name) : undefined;
   if (!name || !metadata) throw new Error(`No extractor found for server: "${serverName}"`);
-  return runCachedCode('extractor', name, true, (code) => extractorManager.executeExtractorCode(code, metadata));
+  return runCachedCode(
+    { type: 'extractor', id: name, scope: extractorScope(repository.url) },
+    (force) => installExtractor(repository, name, force),
+    true,
+    (code) => extractorManager.executeExtractorCode(code, metadata),
+  );
 }

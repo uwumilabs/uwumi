@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { IEpisodeServer } from 'react-native-consumet';
+import type { IEpisodeServer } from 'react-native-consumet/core';
 import { NoSourcesError, useEpisodeServers, useEpisodeSources, type EpisodeTarget } from '@/api/watchQueries';
 import { lastServerKey, useLastServerStore } from '@/stores/useLastServerStore';
 

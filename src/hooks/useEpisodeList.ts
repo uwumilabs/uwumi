@@ -3,7 +3,7 @@ import { useShowParams } from '@/utils/routes';
 import { MediaType } from '@/constants/types';
 import { useActiveProvider } from '@/stores/useProviderStore';
 import { useAnimeEpisodes, useMediaInfo, useMoviesEpisodes } from '@/api/infoQueries';
-import type { IMovieInfo } from 'react-native-consumet';
+import type { IMovieInfo } from 'react-native-consumet/core';
 import { useSeasonStore } from '@/stores/useEpisodesStore';
 import type { EpisodeContext, EpisodeItem } from '@/utils/episodes';
 import { queryError } from '@/utils/errors';

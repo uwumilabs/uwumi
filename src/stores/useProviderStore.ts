@@ -1,12 +1,9 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { MANGA, META, type ExtensionManifest } from 'react-native-consumet';
+import type { ExtensionManifest } from 'react-native-consumet/core';
 import { storage } from '@/lib/MMKV';
 import { MediaType } from '@/constants/types';
 import { installedExtensions, useExtensionStore } from './useExtensionStore';
-
-// What META.Anilist.Manga takes (the package doesn't export the MangaParser type itself)
-type MangaParser = NonNullable<ConstructorParameters<typeof META.Anilist.Manga>[0]>;
 
 export interface Provider {
   name: string;
@@ -17,21 +14,13 @@ export interface Provider {
 
 type ProviderGroups = Record<MediaType, Provider[]>;
 
-// Manga providers come with the library rather than as extensions. Values are what's stored, so keep them stable
-const MANGA_PROVIDERS: { name: string; value: string; create: () => MangaParser }[] = [
-  { name: 'MangaDex', value: 'mangadex', create: () => new MANGA.MangaDex() },
-  { name: 'MangaHere', value: 'mangahere', create: () => new MANGA.MangaHere() },
-  { name: 'MangaKakalot', value: 'mangakakalot', create: () => new MANGA.MangaKakalot() },
-  { name: 'MangaPill', value: 'mangapill', create: () => new MANGA.MangaPill() },
-  { name: 'AsuraScans', value: 'asurascans', create: () => new MANGA.AsuraScans() },
-  { name: 'Flame Comics', value: 'flamescans', create: () => new MANGA.FlameScans() },
-];
-
 const groupProviders = (installed: ExtensionManifest[]): ProviderGroups => ({
   [MediaType.ANIME]: installed
     .filter((ext) => ext.category === 'anime')
     .map((ext) => ({ name: ext.name, value: ext.id, subbed: ext.subbed, dubbed: ext.dubbed })),
-  [MediaType.MANGA]: MANGA_PROVIDERS.map(({ name, value }) => ({ name, value })),
+  [MediaType.MANGA]: installed
+    .filter((ext) => ext.category === 'manga')
+    .map((ext) => ({ name: ext.name, value: ext.id })),
   [MediaType.MOVIE]: installed
     .filter((ext) => ext.category === 'movies')
     .map((ext) => ({ name: ext.name, value: ext.id })),
@@ -46,38 +35,22 @@ export const useProviders = (): ProviderGroups => {
   return useMemo(() => groupProviders(installedExtensions({ registry, installed })), [registry, installed]);
 };
 
-// The sources that work best (the first-run sheet ticks them); MangaPill reads the most series of the built-in ones
-const DEFAULT_PROVIDERS: Record<MediaType, string> = {
-  [MediaType.ANIME]: 'anikoto',
-  [MediaType.MANGA]: 'mangapill',
-  [MediaType.MOVIE]: 'vegamovies',
-};
+// What GitHub builds used before anything was chosen, which users who never changed it still rely on (the manga
+// source they read with is installed from these). Play builds name no extension; the first installed is used.
+const DEFAULT_PROVIDERS: Partial<Record<MediaType, string>> =
+  process.env.EXPO_PUBLIC_DISTRIBUTION === 'play'
+    ? {}
+    : { [MediaType.ANIME]: 'anikoto', [MediaType.MANGA]: 'mangapill', [MediaType.MOVIE]: 'vegamovies' };
 
 // A stored choice or a default can name an extension that isn't installed (the defaults predate
 // extensions), so fall back to the first one that is
 const pickProvider = (available: Provider[], mediaType: MediaType, preferred?: string | null): string => {
   if (preferred && available.some((provider) => provider.value === preferred)) return preferred;
-  return available[0]?.value ?? preferred ?? DEFAULT_PROVIDERS[mediaType];
-};
-
-// One instance per provider: some look things up once and reuse them (FlameScans reads the site's build id)
-const mangaInstances = new Map<string, MangaParser>();
-
-/** The manga provider for a stored value; an unknown one (from an older version) falls back to the default. */
-export const getMangaProvider = (value: string): MangaParser => {
-  const entry =
-    MANGA_PROVIDERS.find((provider) => provider.value === value) ??
-    MANGA_PROVIDERS.find((provider) => provider.value === DEFAULT_PROVIDERS[MediaType.MANGA])!;
-  let instance = mangaInstances.get(entry.value);
-  if (!instance) {
-    instance = entry.create();
-    mangaInstances.set(entry.value, instance);
-  }
-  return instance;
+  return available[0]?.value ?? preferred ?? DEFAULT_PROVIDERS[mediaType] ?? '';
 };
 
 interface ProviderState {
-  providers: Record<MediaType, string>;
+  providers: Partial<Record<MediaType, string>>;
   setProvider: (mediaType: MediaType, provider: string) => void;
 }
 

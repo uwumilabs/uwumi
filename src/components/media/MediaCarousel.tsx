@@ -5,7 +5,7 @@ import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { CardRow, ROW, rowCardWidth } from '@/components/tv/TVRow';
 import { useRouter } from 'expo-router';
 import type { InfiniteData } from '@tanstack/react-query';
-import type { ISearch } from 'react-native-consumet';
+import type { ISearch } from 'react-native-consumet/core';
 import { SkeletonGroup } from '@/components/ui/heroui';
 import { Button } from '@/components/ui/Button';
 import { MediaFeedType, MediaType } from '@/constants/types';

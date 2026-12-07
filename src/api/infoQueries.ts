@@ -3,7 +3,7 @@ import { infoTitle } from '@/utils/media';
 import { TMDB_API_KEY } from '@/constants/config';
 import { MediaType } from '@/constants/types';
 import { type QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import { IAnimeInfo, IMovieInfo, MediaFormat, META, TvType, IMetaAnimeEpisode } from 'react-native-consumet';
+import { IAnimeInfo, IMovieInfo, MediaFormat, META, TvType, IMetaAnimeEpisode } from 'react-native-consumet/core';
 import { loadAnimeProvider, loadMovieProvider } from '@/stores/useExtensionStore';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "repo": {
+    "name": "uwumi demo",
+    "author": {
+      "name": "uwumilabs",
+      "url": "https://github.com/uwumilabs"
+    },
+    "website": "https://github.com/uwumilabs/uwumi/tree/main/demo-repository",
+    "publicKeys": [
+      "7937b5ab10e8eb0ca345153d6ea66e5bff4a6e94ed3d07d1077db1ad49a0e531"
+    ]
+  },
+  "extensions": [
+    {
+      "id": "openmovies",
+      "name": "Open Movies",
+      "description": "Films their makers released for anyone to watch, such as the Blender Foundation's open movies",
+      "version": "1.0.0",
+      "minContextVersion": 1,
+      "author": {
+        "name": "uwumilabs",
+        "url": "https://github.com/uwumilabs"
+      },
+      "category": "movies",
+      "factoryName": "createOpenMovies",
+      "baseUrl": "https://studio.blender.org/films/",
+      "logo": "https://download.blender.org/branding/blender_logo_socket.png",
+      "languages": [
+        "en"
+      ],
+      "nsfw": false,
+      "status": "stable",
+      "recommended": true,
+      "lastUpdated": "2026-12-07T00:00:00Z",
+      "extractors": [],
+      "isSourceDirect": true,
+      "haveMultiServers": false,
+      "main": "https://raw.githubusercontent.com/uwumilabs/uwumi/refs/heads/main/demo-repository/extensions/openmovies/1.0.0.js",
+      "sha256": "0ed88b2e9b8761fd4a1d242ba12d573c3a02b7144bb0ef497976da622bfc96ed"
+    }
+  ],
+  "extractors": []
+}

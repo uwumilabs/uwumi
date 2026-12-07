@@ -11,7 +11,7 @@ import { List as NativeList } from '@/components/native/list/List';
 import { APP_VERSION, isPreRelease, useUpdateChecker } from '@/features/updates/hooks/useUpdateChecker';
 import { pendingOtaVersion, runningOtaVersion, useCanRestartForUpdate } from '@/features/updates/hooks/useOtaUpdates';
 import { useOtaUpdateStore } from '@/features/updates/stores/useOtaUpdateStore';
-import { EXTERNAL_LINKS, DASH_HOST } from '@/constants/config';
+import { EXTERNAL_LINKS, DASH_HOST, IS_PLAY_BUILD } from '@/constants/config';
 import { openBrowser } from '@/lib/share';
 import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
 
@@ -56,7 +56,11 @@ const About = () => {
       <ScrollView
         contentContainerClassName="gap-6 px-4 pb-24 pt-4"
         showsVerticalScrollIndicator={false}
-        refreshControl={<ThemedRefreshControl refreshing={isLoading} onRefresh={() => void checkForUpdates()} />}>
+        refreshControl={
+          IS_PLAY_BUILD ? undefined : (
+            <ThemedRefreshControl refreshing={isLoading} onRefresh={() => void checkForUpdates()} />
+          )
+        }>
         <HUYStack className="items-center gap-3">
           <Image
             source={require('../../../assets/images/icon.png')}
@@ -115,19 +119,22 @@ const About = () => {
                 disabled={!canRestart}
               />
             )}
-            <NativeList.Item
-              testID="about-row-check-updates"
-              icon="refresh-outline"
-              title="Check for updates"
-              trailing={updateStatus}
-              trailingLoading={isLoading}
-              trailingTone={isError ? 'danger' : 'muted'}
-              onPress={() => checkForUpdates()}
-              disabled={isLoading}
-            />
+            {/* Play builds update through Google Play */}
+            {!IS_PLAY_BUILD && (
+              <NativeList.Item
+                testID="about-row-check-updates"
+                icon="refresh-outline"
+                title="Check for updates"
+                trailing={updateStatus}
+                trailingLoading={isLoading}
+                trailingTone={isError ? 'danger' : 'muted'}
+                onPress={() => checkForUpdates()}
+                disabled={isLoading}
+              />
+            )}
           </NativeList>
 
-          {hasUpdate && (
+          {!IS_PLAY_BUILD && hasUpdate && (
             <Button
               testID="about-download-update"
               variant="primary"
@@ -171,11 +178,34 @@ const About = () => {
               description="Send the download link to a friend"
               onPress={() =>
                 Share.share({
-                  message: `Watch anime, read manga and stream movies with uwumi: ${EXTERNAL_LINKS.GITHUB_LATEST_RELEASE}`,
+                  message: `Try uwumi: ${IS_PLAY_BUILD ? EXTERNAL_LINKS.PLAY_LISTING : EXTERNAL_LINKS.GITHUB_LATEST_RELEASE}`,
                 })
               }
             />
+            <NativeList.Item
+              testID="about-row-privacy"
+              icon="shield-checkmark-outline"
+              title="Privacy policy"
+              onPress={() => openBrowser(EXTERNAL_LINKS.PRIVACY_POLICY)}
+            />
           </NativeList>
+        </HUYStack>
+
+        {/* TMDB's terms ask for its logo and this notice wherever its data is used */}
+        <HUYStack className="gap-2">
+          <SectionTitle>Credits</SectionTitle>
+          <HUXStack testID="about-credits" className="items-center gap-4 rounded-2xl bg-surface p-4">
+            <Image
+              source={require('../../../assets/images/tmdb.png')}
+              alt="The Movie Database"
+              style={{ width: 48, height: 48 }}
+              contentFit="contain"
+            />
+            <Text className="flex-1 text-[13px] leading-[18px] text-muted">
+              This product uses the TMDB API but is not endorsed or certified by TMDB. Anime and manga information comes
+              from AniList.
+            </Text>
+          </HUXStack>
         </HUYStack>
 
         <Text className="text-center text-xs text-foreground/50">Made with ♥ by uwumilabs</Text>

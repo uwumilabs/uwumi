@@ -1,0 +1,100 @@
+# More → Settings → Extensions → Repositories (the uwumilabs repository listed) → Add a repository → type the official
+# repository's address → Continue → the preview reads "uwumi's own repository" → Back (the address form again, the
+# address kept) → close the sheet (its controls go) → back out to More → the Anime tab
+# Needs: uwumi's own repository (uwumilabs) added, as a GitHub build does on its first run; the network (Continue fetches
+# the repository and its signature)
+# Touches: nothing. Never taps Add (repository-add-confirm) or a row's Remove; the typed address lives only in the
+# screen's state
+# Android: describe's tree has no repositories-screen, repository-add-sheet or repository-row, so the checks use
+# repositories-list, the sheet's own controls, and the row's text within repository-row (which the runner does see).
+# Going Back from the preview to the form focuses the field again and opens the keyboard; the close button still works
+version: 2
+steps:
+  - run: ../_shared/start-android.yaml
+
+  - echo: Anime tab. Open More, then Settings
+  - tap: { id: tab-more }
+  - await: { visible: { id: more-row-settings } }
+  - await: { idle: true }
+  - tap: { id: more-row-settings }
+  - await: { visible: { id: settings-row-extensions } }
+  - await: { idle: true }
+
+  - echo: Settings → Extensions; the Repositories row comes first
+  - tap: { id: settings-row-extensions }
+  - await: { visible: { id: extensions-list }, timeout: 20000 }
+  - await: { visible: { id: extensions-repositories } }
+  - await: { idle: true }
+
+  - echo: Repositories row → the Repositories screen
+  - tap: { id: extensions-repositories }
+  - await: { visible: { id: repositories-list } }
+  - await: { idle: true }
+  - echo: The uwumilabs repository is listed
+  - await: { visible: { text: uwumilabs, within: { id: repository-row } } }
+
+  - echo: Add a repository opens the add sheet with the address field
+  - tap: { id: repositories-add }
+  - await: { visible: { id: repository-add-input } }
+  - await: { visible: { id: repository-add-close } }
+  - await: { idle: true }
+
+  - echo: Type the official repository's address
+  - type:
+      into: { id: repository-add-input }
+      text: https://raw.githubusercontent.com/uwumilabs/react-native-consumet/refs/heads/main/src/extension-registry.json
+      submit: false
+  - await:
+      text:
+        in: { id: repository-add-input }
+        equals: https://raw.githubusercontent.com/uwumilabs/react-native-consumet/refs/heads/main/src/extension-registry.json
+
+  - echo: "Continue fetches the repository and shows its preview: uwumi's own repository"
+  - tap: { id: repository-add-check }
+  - await: { visible: { id: repository-preview-trust }, timeout: 15000 }
+  - await: { text: { in: { id: repository-preview-trust }, equals: "uwumi's own repository" } }
+  - await: { visible: { id: repository-add-confirm } }
+  - await: { hidden: { id: repository-add-input } }
+  - await: { idle: true }
+
+  - echo: Back returns to the address form without adding it
+  - tap: { id: repository-add-back }
+  - await: { hidden: { id: repository-preview-trust } }
+  - await: { visible: { id: repository-add-input } }
+  - await:
+      text:
+        in: { id: repository-add-input }
+        equals: https://raw.githubusercontent.com/uwumilabs/react-native-consumet/refs/heads/main/src/extension-registry.json
+  - await: { idle: true }
+
+  - echo: Close the sheet. Its controls go, and Repositories shows again with uwumilabs listed
+  - tap: { id: repository-add-close }
+  - await: { hidden: { id: repository-add-input } }
+  - await: { hidden: { id: repository-add-close } }
+  - await: { visible: { id: repositories-add } }
+  - await: { visible: { text: uwumilabs, within: { id: repository-row } } }
+  - await: { idle: true }
+
+  - echo: Back out to Extensions, Settings and More, then the Anime tab
+  - tool: button
+    args:
+      button: back
+  - await: { hidden: { id: repositories-list } }
+  - await: { visible: { id: extensions-repositories } }
+  - await: { idle: true }
+  - tool: button
+    args:
+      button: back
+  - await: { hidden: { id: extensions-list } }
+  - await: { visible: { id: settings-row-extensions } }
+  - await: { idle: true }
+  - tool: button
+    args:
+      button: back
+  - await: { hidden: { id: settings-row-extensions } }
+  - await: { visible: { id: more-row-settings } }
+  - await: { idle: true }
+  - tap: { id: tab-anime }
+  - await: { visible: { id: home-feed } }
+  - await: { hidden: { id: more-row-settings } }
+  - await: { idle: true }

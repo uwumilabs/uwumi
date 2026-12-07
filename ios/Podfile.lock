@@ -1,7 +1,7 @@
 PODS:
   - boost (1.84.0):
     - ReactNativeDependencies
-  - Consumet (5.0.0):
+  - Consumet (5.2.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3176,7 +3176,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: 013a93837a01f922ad1305e71f8c23b68277e656
-  Consumet: 1ab3e3cad4bde7d60abfda1a11a7276792a9e92a
+  Consumet: 9aa449eddb740f783ab9b8f94f0bcaecf831270d
   DoubleConversion: 6c34961e46ea2895439ba98d0f48deda29577158
   EXConstants: aeda76f4be923fc719522ae162dd0b8c6483f9cc
   EXJSONUtils: d59bf6b18639752631a81818559b2675a46f99e2

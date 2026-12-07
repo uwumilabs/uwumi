@@ -11,6 +11,7 @@ const path = require('path');
 // This plugin re-applies the app's Android debug customizations on every prebuild:
 //   1. the whole debug source set (label "uwumi debug", debug icons, cleartext/network config)
 //   2. the debug buildType tweaks in app/build.gradle (versionNameSuffix, optional applicationIdSuffix)
+//   3. release signing with the upload key when building for Google Play
 
 function copyRecursive(src, dest) {
   const stat = fs.statSync(src);
@@ -67,6 +68,25 @@ const SPLITS_AND_NAMING = [
   '    }',
 ].join('\n');
 
+// Play builds (scripts/build-android.sh --play) sign the bundle with the upload key; Play signs the APKs it serves with
+// uwumi's own key. Without the variable, release stays on the debug key, which the APK build re-signs afterwards.
+const UPLOAD_SIGNING_CONFIG = [
+  '',
+  '        upload {',
+  "            if (System.getenv('UWUMI_UPLOAD_KEYSTORE_PATH')) {",
+  "                storeFile file(System.getenv('UWUMI_UPLOAD_KEYSTORE_PATH'))",
+  "                storePassword System.getenv('UWUMI_UPLOAD_KEYSTORE_PASSWORD')",
+  "                keyAlias System.getenv('UWUMI_UPLOAD_KEY_ALIAS') ?: 'upload'",
+  "                keyPassword System.getenv('UWUMI_UPLOAD_KEYSTORE_PASSWORD')",
+  '            }',
+  '        }',
+].join('\n');
+const RELEASE_SIGNING = [
+  "signingConfig System.getenv('UWUMI_UPLOAD_KEYSTORE_PATH') ? signingConfigs.upload : signingConfigs.debug",
+  "            // Symbol tables for Play Console's native crash reports",
+  "            ndk { debugSymbolLevel 'SYMBOL_TABLE' }",
+].join('\n');
+
 function withBuildGradleCustomizations(config) {
   return withAppBuildGradle(config, (config) => {
     let contents = config.modResults.contents;
@@ -95,6 +115,19 @@ function withBuildGradleCustomizations(config) {
         console.warn(
           '[withAndroidDebugVariant] namespace anchor not found in app/build.gradle — ' +
             'ABI splits / APK naming NOT applied.',
+        );
+      }
+    }
+
+    if (!contents.includes('UWUMI_UPLOAD_KEYSTORE_PATH')) {
+      const configs = /(signingConfigs\s*\{)/;
+      const release = /(release\s*\{[^}]*?)signingConfig\s+signingConfigs\.debug/;
+      if (configs.test(contents) && release.test(contents)) {
+        contents = contents.replace(configs, `$1${UPLOAD_SIGNING_CONFIG}`).replace(release, `$1${RELEASE_SIGNING}`);
+      } else {
+        console.warn(
+          '[withAndroidDebugVariant] signingConfigs or release anchor not found in app/build.gradle — ' +
+            'upload-key signing NOT applied.',
         );
       }
     }

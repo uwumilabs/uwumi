@@ -6,7 +6,8 @@
 # iOS: the rows are SwiftUI, outside the runner's UIView tree: they're checked with raw await-ui-element (accessibility
 # tree) and tapped at their describe frame centre. The theme mode menu is UIKit's, outside the runner's tree too: its
 # items are read the same way. A tap outside it closes it; that tap is sometimes dropped on the iOS 27.2 simulator and
-# the runner can't see whether the menu is still open, so it's sent twice (the second lands on empty space).
+# the runner can't see whether the menu is still open, so it's sent twice, on the header's empty right side (the
+# second lands on empty space).
 # Idle holds 800 ms after each push/pop: a tap sent while the native stack transition is finishing is dropped.
 steps:
   - run: ../_shared/start-ios.yaml
@@ -49,12 +50,13 @@ steps:
   - tool: await-ui-element
     args: { condition: visible, selector: { text: Light }, timeoutMs: 5000 }
 
-  - echo: Close the menu without picking (taps on the empty space below the last card)
+  # Since the Network row, the last card reaches y 0.890 (Example 0.831–0.890), so the empty space under it is gone
+  - echo: Close the menu without picking (taps on the header's empty right side)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.88 }
+    args: { x: 0.85, y: 0.095 }
   - await: { idle: true, stableFor: 500 }
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.88 }
+    args: { x: 0.85, y: 0.095 }
   - tool: await-ui-element
     args: { condition: hidden, selector: { text: Dismiss context menu }, timeoutMs: 5000 }
   - tool: await-ui-element

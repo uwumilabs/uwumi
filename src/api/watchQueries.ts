@@ -1,13 +1,13 @@
-import { IEpisodeServer, ISource, PolyURL, StreamingServers, SubOrDub, TvType } from 'react-native-consumet';
+import { IEpisodeServer, ISource, PolyURL, StreamingServers, SubOrDub, TvType } from 'react-native-consumet/core';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { fetchJson, HttpError } from '@/lib/http';
 import { ExternalSubtitleData, MediaType, type SubtitleTrack } from '@/constants/types';
 import { isThumbnailTrack, subtitleFormat, subtitleLanguageCode } from '@/utils/subtitles';
 import {
-  getExtensionManagers,
   loadAnimeProvider,
   loadMovieProvider,
   loadServerExtractor,
+  useExtensionStore,
 } from '@/stores/useExtensionStore';
 
 /**
@@ -100,11 +100,12 @@ export async function fetchServerSources(target: EpisodeTarget, server: IEpisode
           await loadMovieProvider(provider)
         ).fetchEpisodeSources(episodeId, mediaId ?? '', server.name as StreamingServers)) as ISource;
 
-  const metadata = getExtensionManagers().providerManager.getExtensionMetadata(provider);
+  const metadata = useExtensionStore.getState().getExtensionInfo(provider);
+  if (!metadata) throw new Error(`No repository lists the ${provider} extension`);
   let data: ISource | undefined;
   if (needsExtractor(metadata)) {
     try {
-      const extractor = await loadServerExtractor(server.name);
+      const extractor = await loadServerExtractor(server.name, provider);
       data = (await extractor.extract(new PolyURL(server.url), metadata.baseUrl)) as ISource;
     } catch (error) {
       // The provider resolves servers the registry has no extractor for (AniNeko's vivibebe and dood), and often

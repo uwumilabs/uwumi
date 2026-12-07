@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator } from 'react-native';
 import { onlineManager } from '@tanstack/react-query';
-import type { IMangaChapter } from 'react-native-consumet';
+import type { IMangaChapter } from 'react-native-consumet/core';
 import { Button } from '@/components/ui/Button';
 import { ErrorState, ListEmptyState } from '@/components/ui/ListEmptyState';
 import { type ChapterSource, useChapterFallback } from '@/api/mangaQueries';

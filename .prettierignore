@@ -54,3 +54,6 @@ yarn.lock
 # Auto-generated
 *.generated.*
 *.auto.*
+
+# Signed byte for byte: a reformat would break its signature (scripts/sign-demo-repository.mjs writes it)
+demo-repository/index.json

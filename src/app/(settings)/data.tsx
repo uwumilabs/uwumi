@@ -30,6 +30,7 @@ import {
   cleanBackupName,
   isPickerCancelled,
   missingExtensions,
+  missingRepositories,
   pickBackup,
   pickBackupFolder,
   restoreBackup,
@@ -196,6 +197,7 @@ const DataAndStorage = () => {
 
   const pending = confirm ? CLEAR[confirm] : null;
   const restoreExtensions = pendingRestore ? missingExtensions(pendingRestore).length : 0;
+  const restoreRepositories = pendingRestore ? missingRepositories(pendingRestore) : [];
 
   return (
     <ThemedView testID="data-screen">
@@ -359,7 +361,13 @@ const DataAndStorage = () => {
           pendingRestore?.createdAt ? `From ${dateTimeFormat.format(new Date(pendingRestore.createdAt))}. ` : ''
         }It replaces your library and settings${
           restoreExtensions ? ` and installs ${restoreExtensions} missing extensions` : ''
-        }.`}
+        }.${
+          restoreRepositories.length
+            ? ` It also adds and trusts ${restoreRepositories.length === 1 ? 'this repository' : 'these repositories'}: ${restoreRepositories
+                .map(({ name, url }) => name ?? url.replace(/^https?:\/\//, ''))
+                .join(', ')}. Restore only your own backups.`
+            : ''
+        }`}
         confirmText="Restore"
         onConfirm={() => pendingRestore && restore(pendingRestore)}
       />

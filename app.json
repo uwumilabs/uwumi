@@ -54,7 +54,8 @@
         "backgroundColor": "#000000"
       },
       "package": "com.x2004durgesh.uwumi",
-      "permissions": [
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.USE_EXACT_ALARM",
         "android.permission.SCHEDULE_EXACT_ALARM"
       ],
@@ -93,7 +94,8 @@
           "androidExtensions": {
             "useExoplayerHls": true,
             "useExoplayerDash": true
-          }
+          },
+          "enableAndroidPlaybackService": false
         }
       ],
       "./plugins/withBackgroundDownloads",

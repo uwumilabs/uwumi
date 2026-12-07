@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { Image } from 'expo-image';
-import type { IMangaChapterPage } from 'react-native-consumet';
+import type { IMangaChapterPage } from 'react-native-consumet/core';
 import { Button } from '@/components/ui/Button';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { chapterLabel } from '@/features/reader/pages';

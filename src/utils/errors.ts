@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query';
-import { MetaError, ProviderError, type ProviderErrorKind } from 'react-native-consumet';
+import { MetaError, ProviderError, type ProviderErrorKind } from 'react-native-consumet/core';
 
 /** What went wrong, in the terms the UI offers fixes for. `offline` is `network` while the device has no connection. */
 export type ErrorKind = 'offline' | Exclude<ProviderErrorKind, 'parse'> | 'broken';

@@ -212,6 +212,12 @@ const writeAll = <F extends Fields>(fields: F, values: Values<F> = {}) => {
   for (const [key, { write }] of Object.entries(fields)) if (values[key] !== undefined) write(values[key]);
 };
 
+export interface BackupRepository {
+  url: string;
+  name?: string;
+  keys: string[];
+}
+
 export interface Backup {
   app: 'uwumi';
   format: number;
@@ -221,6 +227,7 @@ export interface Backup {
   library?: Values<typeof LIBRARY>;
   settings?: Values<typeof SETTINGS> & { preferences?: Values<typeof PREFERENCES> };
   extensions?: string[];
+  repositories?: BackupRepository[];
 }
 
 interface RestoreResult {
@@ -228,6 +235,15 @@ interface RestoreResult {
   extensions: number;
   failedExtensions: string[];
 }
+
+/**
+ * The backup's repositories that aren't added here. A restore trusts them with the keys the backup pins, so the
+ * confirm names them: a backup file from someone else could carry a repository of theirs.
+ */
+export const missingRepositories = (backup: Backup) => {
+  const { repositories } = useExtensionStore.getState();
+  return (backup.repositories ?? []).filter(({ url }) => !repositories.some((repository) => repository.url === url));
+};
 
 /** The backup's extensions that aren't installed here, which a restore installs */
 export const missingExtensions = (backup: Backup) => {
@@ -244,6 +260,9 @@ export const createBackup = (): Backup => ({
   library: readAll(LIBRARY),
   settings: { ...readAll(SETTINGS), preferences: readAll(PREFERENCES) },
   extensions: Object.keys(useExtensionStore.getState().installed),
+  repositories: useExtensionStore
+    .getState()
+    .repositories.map(({ url, keys, repo }) => ({ url, name: repo.name, keys })),
 });
 
 /** A backup read from a file, checked; throws a message fit to show when it isn't one uwumi can restore */
@@ -269,6 +288,17 @@ const parseBackup = (text: string): Backup => {
     library: checkAll(LIBRARY, raw.library),
     settings: { ...checkAll(SETTINGS, settings), preferences: checkAll(PREFERENCES, settings.preferences) },
     extensions: Array.isArray(raw.extensions) ? raw.extensions.filter((id) => typeof id === 'string') : undefined,
+    repositories: Array.isArray(raw.repositories)
+      ? raw.repositories.filter(
+          (repository): repository is BackupRepository =>
+            isObject(repository) &&
+            typeof repository.url === 'string' &&
+            (repository.name === undefined || typeof repository.name === 'string') &&
+            Array.isArray(repository.keys) &&
+            repository.keys.length > 0 &&
+            repository.keys.every((key) => typeof key === 'string'),
+        )
+      : undefined,
   };
 };
 
@@ -283,8 +313,17 @@ export const restoreBackup = async (
   const missing = missingExtensions(backup);
   const failedExtensions: string[] = [];
   if (missing.length) {
-    // Offline, the bundled registry is all there is; what it can't install is reported, and the rest still restores
-    await useExtensionStore.getState().updateRegistry();
+    // The backup's repositories first, trusted with the keys it pinned; offline, the ones here are all there is, and
+    // what they can't install is reported while the rest still restores
+    const { previewRepository, addRepository, refreshRepositories } = useExtensionStore.getState();
+    for (const { url, keys } of missingRepositories(backup)) {
+      try {
+        addRepository(await previewRepository(url, keys));
+      } catch (error) {
+        console.warn(`⚠️ Couldn't add the backup's repository ${url}:`, error);
+      }
+    }
+    await refreshRepositories();
     for (const [index, id] of missing.entries()) {
       onProgress?.(index, missing.length);
       if (!(await useExtensionStore.getState().installExtension(id))) failedExtensions.push(id);

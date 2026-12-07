@@ -2,7 +2,7 @@ import React, { memo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRecyclingState } from '@shopify/flash-list';
-import type { IMangaChapterPage } from 'react-native-consumet';
+import type { IMangaChapterPage } from 'react-native-consumet/core';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { IoniconsIcon } from '@/components/ui/Icons';
 

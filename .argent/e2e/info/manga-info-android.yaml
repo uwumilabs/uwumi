@@ -1,8 +1,11 @@
-# Manga info (searched "sousou no frieren", which MangaHere lists with ~150 chapters): chapter list, order toggle newest first
-# and back, back to search, then the recent search that opening a result adds is removed again
-# Needs: the manga provider is MangaHere (or one with the title and more than one chapter); "sousou no frieren" isn't already a
-# recent manga search
-# Touches: network (AniList search, info, provider chapters). Chapter order is screen state; recent searches end as they started.
+# Manga info (searched "sousou no frieren"; its first result has 150-odd chapters): the chapter list, the filter sheet's
+# Order (Newest first, then Oldest first again), back to search, then the recent search that opening a result adds is
+# removed again
+# Needs: the default manga extension has the title with more than one chapter (MangaPill here, rows "Chapter N";
+# MangaHere's read "Chapter N · Ch.00N"); chapter order on Oldest first, the default; "sousou no frieren" isn't already
+# a recent manga search
+# Touches: network (AniList search, info, the extension's chapters). The chapter order ends on Oldest first; recent
+# searches end as they started.
 steps:
   - run: ../_shared/start-android.yaml
 
@@ -17,56 +20,69 @@ steps:
   - assert: { hidden: { text: sousou no frieren, within: { id: recent-search } } }
   - type: { into: { id: search-input }, text: sousou no frieren, submit: false }
   - await: { visible: { id: search-list }, timeout: 15000 }
-  - await: { visible: { id: media-card, next: { id: search-input } }, timeout: 20000 }
-  - await: { idle: true }
-  - echo: Open the first result
-  - tap: { id: media-card, next: { id: search-input } }
-  - await: { visible: { id: info-screen } }
-  - await: { visible: { id: info-cover }, timeout: 15000 }
-  - await: { idle: true }
-  - await: { visible: { id: chapter-list }, timeout: 30000 }
-  - await: { exists: { id: chapter-row }, timeout: 30000 }
-
-  - echo: Chapter list. Scroll to chapter 1 (just under the order toggle, so both are on screen and clear of the header)
-  - scroll-to: { target: { id: chapter-row, text: { matches: '^Ch\.0*1,' } } }
-  - await: { idle: true }
-  - assert: { visible: { id: chapter-order-toggle } }
-  - assert: { text: { in: { id: chapter-row }, matches: '^Ch\.0*1,' } }
-  - assert: { text: { in: { id: chapter-order-toggle }, contains: Show newest chapter first } }
-  - echo: Newest first
-  - tap: { id: chapter-order-toggle }
-  - await: { text: { in: { id: chapter-order-toggle }, contains: Show first chapter first } }
-  - await: { text: { in: { id: chapter-row }, matches: '^Ch\.(?!0*1,)' } }
-  - echo: First chapter first again
-  - tap: { id: chapter-order-toggle }
-  - await: { text: { in: { id: chapter-order-toggle }, contains: Show newest chapter first } }
-  - await: { text: { in: { id: chapter-row }, matches: '^Ch\.0*1,' } }
+  - await: { visible: { id: search-result }, timeout: 20000 }
   - await: { idle: true }
 
-  - echo: Back to search, clear it and remove the recent search the result tap added
+  - echo: Results. Open the first one (Frieren, with many chapters); expect its manga page
+  - tap: { id: search-result, next: { id: search-input } }
+  - await: { visible: { id: manga-page }, timeout: 15000 }
+  - await: { visible: { id: info-cover } }
+  - await: { idle: true }
+  - echo: The chapters load after the page; the chapter search shows once they have loaded
+  - await: { exists: { id: chapter-row }, timeout: 60000 }
+  - await: { visible: { id: episode-search }, timeout: 60000 }
+
+  - echo: Chapter list, oldest first. Scroll so the first chapters are in view
+  - scroll-to: { target: { id: chapter-row, text: { matches: '^(Ch\.0*|Chapter )3(?![\d.])' } } }
+  - await: { idle: true }
+  # The first visible row: chapter 1 oldest first, any other chapter newest first
+  - await: { text: { in: { id: chapter-row }, matches: '^(Ch\.0*|Chapter )1(?![\d.])' } }
+
+  - echo: 'Filters sheet. Order: Newest first'
+  - tap: { id: episode-filter }
+  - await: { visible: { id: episode-filter-order-option, text: Newest first } }
+  - await: { idle: true }
+  - tap: { id: episode-filter-order-option, text: Newest first }
+  - echo: System Back closes the sheet; expect the newest chapter first
   - tool: button
-    args:
-      button: back
-  - await: { hidden: { id: info-screen } }
-  - await: { visible: { id: search-list } }
+    args: { button: back }
+  - await: { hidden: { id: episode-filter-order-option } }
+  - await: { text: { in: { id: chapter-row }, matches: '^(Ch\.0*|Chapter )(?!1(?![\d.]))\d' } }
+  - await: { text: { in: { id: episode-filter }, equals: 'Filters, some on' } }
   - await: { idle: true }
+
+  - echo: Back to Oldest first, the default
+  - tap: { id: episode-filter }
+  - await: { visible: { id: episode-filter-order-option, text: Oldest first } }
+  - await: { idle: true }
+  - tap: { id: episode-filter-order-option, text: Oldest first }
+  - tool: button
+    args: { button: back }
+  - await: { hidden: { id: episode-filter-order-option } }
+  - await: { text: { in: { id: chapter-row }, matches: '^(Ch\.0*|Chapter )1(?![\d.])' } }
+  - await: { text: { in: { id: episode-filter }, equals: Filters } }
+  - await: { idle: true }
+
+  - echo: System Back to Search; expect the results
+  - tool: button
+    args: { button: back }
+  - await: { hidden: { id: manga-page } }
+  - await: { visible: { id: search-results } }
+  - await: { idle: true }
+
+  - echo: Clear the search; expect the recent searches with sousou no frieren, which opening the result added. Remove it
   - tap: { id: search-clear }
-  - await: { hidden: { id: search-list } }
-  - await: { visible: { text: sousou no frieren, within: { id: recent-search } } }
+  - await: { hidden: { id: search-results } }
   # NativeList rows are Compose on Android: the id sits on the row and the text on a child, so { id, text } never matches
+  - await: { visible: { text: Remove sousou no frieren from recent searches } }
   - tap: { text: Remove sousou no frieren from recent searches }
-  - await: { hidden: { text: sousou no frieren, within: { id: recent-search } } }
-  # Clearing focuses the input again, so the first Back only closes the keyboard
-  - tool: button
-    args:
-      button: back
-  - await: { visible: { id: search-screen } }
-  - wait: 500
-  - tool: button
-    args:
-      button: back
-  - await: { hidden: { id: search-screen } }
-  - await: { visible: { id: manga-screen } }
+  - await: { hidden: { text: Remove sousou no frieren from recent searches } }
+
+  - echo: Recent searches as they were. Cancel back to the Manga tab, then the Anime tab
+  - tap: { id: search-cancel }
+  - await: { hidden: { id: search-input } }
+  - await: { visible: { id: home-feed } }
   - await: { idle: true }
   - tap: { id: tab-anime }
-  - await: { visible: { id: anime-screen } }
+  - await: { visible: { text: Search anime } }
+  - await: { idle: true }

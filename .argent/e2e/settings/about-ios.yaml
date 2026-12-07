@@ -6,9 +6,10 @@
 steps:
   - run: ../_shared/start-ios.yaml
   - run: ../_shared/open-settings-ios.yaml
-  - echo: About (row frame y 0.712–0.771)
+  # Since the Network row (y 0.712–0.771), About sits one row lower
+  - echo: About (row frame y 0.772–0.831)
   - tool: gesture-tap
-    args: { x: 0.5, y: 0.7415 }
+    args: { x: 0.5, y: 0.8015 }
   - await: { visible: { id: about-screen } }
   - await: { idle: true, stableFor: 800 }
   - tool: await-ui-element

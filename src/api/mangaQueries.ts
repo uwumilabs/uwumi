@@ -6,9 +6,10 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { META, type IMangaChapter, type IMangaChapterPage, type ITitle } from 'react-native-consumet';
+import { META, type IMangaChapter, type IMangaChapterPage, type ITitle } from 'react-native-consumet/core';
 import { MediaType } from '@/constants/types';
-import { getMangaProvider, getProviders } from '@/stores/useProviderStore';
+import { getProviders } from '@/stores/useProviderStore';
+import { loadMangaProvider } from '@/stores/useExtensionStore';
 import { anilistInfoQuery } from './infoQueries';
 
 /** An AniList manga's chapters on a provider; the info page's list and the reader's previous and next share it */
@@ -18,7 +19,7 @@ export const mangaChaptersQuery = (queryClient: QueryClient, id: string, provide
     // Matched from the info page's AniList info, so AniList is asked once (it rate-limits)
     queryFn: async () => {
       const info = await queryClient.ensureQueryData(anilistInfoQuery(MediaType.MANGA, id));
-      return new META.Anilist.Manga(getMangaProvider(provider)).fetchChapters(info.title as ITitle, info.malId);
+      return new META.Anilist.Manga(await loadMangaProvider(provider)).fetchChapters(info.title as ITitle, info.malId);
     },
   });
 
@@ -39,7 +40,7 @@ export const chapterPagesQuery = (provider: string, chapterId: string) =>
     // Some hosts sign page links for a limited time (MangaHere's expire), so they aren't kept long
     staleTime: 30 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
-    queryFn: () => getMangaProvider(provider).fetchChapterPages(chapterId),
+    queryFn: async () => (await loadMangaProvider(provider)).fetchChapterPages(chapterId),
   });
 
 export function useChapterPages({ chapterId, provider }: { chapterId: string; provider: string }) {
