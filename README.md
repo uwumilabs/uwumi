@@ -29,13 +29,15 @@
 
 ## 📸 Screenshots
 
-| Home & Discovery | Content Details | Video Player | Manga Reader |
-|:---------------:|:---------------:|:---------------:|:---------------:|
-| <img src="./assets/screenshots/anime.png" alt="Anime Screen" width="250"/> | <img src="./assets/screenshots/anime-info.png" alt="Anime Info" width="250"/> | <img src="./assets/screenshots/video-player.png" alt="Video Player" width="250"/> | <img src="./assets/screenshots/manga-reader.png" alt="Manga Reader" width="250"/> |
+| Home | Details | Favorites | Downloads |
+|:---:|:---:|:---:|:---:|
+| <img src="./dash/public/images/screenshots/home.png" alt="Home" width="250"/> | <img src="./dash/public/images/screenshots/details.png" alt="A film's details" width="250"/> | <img src="./dash/public/images/screenshots/favorites.png" alt="Favorites" width="250"/> | <img src="./dash/public/images/screenshots/downloads.png" alt="Downloads" width="250"/> |
 
-| Library & Tracking | Settings & Customization |
-|:---------------:|:---------------:|
-| <img src="./assets/screenshots/favorites.png" alt="Favorites" width="250"/> | <img src="./assets/screenshots/theme.png" alt="Theme Customization" width="250"/> |
+| Themes | Adding a repository |
+|:---:|:---:|
+| <img src="./dash/public/images/screenshots/themes.png" alt="Theme settings" width="250"/> | <img src="./dash/public/images/screenshots/sources.png" alt="Adding an extension repository" width="250"/> |
+
+<img src="./dash/public/images/screenshots/player.png" alt="The player" width="760"/>
 
 ## 🚀 Getting Started
 

@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 const stages = [
   {
     title: "1. Add your sources",
-    line: "Install the extensions you want for anime and movies, then pick one per show.",
-    image: "/images/screenshots/app-extensions.jpg",
-    alt: "The extensions screen, with anime sources to install or remove",
+    line: "Add a repository by its address, install the extensions you want, then pick one per show.",
+    image: "/images/screenshots/sources.png",
+    alt: "Adding an extension repository, with its address and signing key",
   },
   {
     title: "2. Find a show or a manga",
@@ -18,14 +18,14 @@ const stages = [
   {
     title: "3. Every episode on one screen",
     line: "The rating and the synopsis above, and continue where you left off.",
-    image: "/images/screenshots/app-details.jpg",
-    alt: "The Jujutsu Kaisen details screen with its episode list",
+    image: "/images/screenshots/details.png",
+    alt: "The details screen for the film Tears of Steel, with Play and Download",
   },
   {
     title: "4. Favorites and downloads",
     line: "Keep favorites for each kind, and download episodes to watch offline or open in another app.",
-    image: "/images/screenshots/app-downloads.jpg",
-    alt: "Downloaded episodes of Jujutsu Kaisen, ready to play offline",
+    image: "/images/screenshots/downloads.png",
+    alt: "The film Elephants Dream downloaded, ready to play offline",
   },
 ];
 

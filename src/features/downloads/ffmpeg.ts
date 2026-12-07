@@ -7,6 +7,7 @@ export interface StreamInfo {
   duration: number;
   isHls: boolean;
   videoTracks: { codecs?: string; width?: number; height?: number }[];
+  audioCodecs: string[];
   textTracks: { language?: string }[];
 }
 
@@ -46,10 +47,13 @@ const probe = async (url: string, headers: Record<string, string> | undefined, p
   const info = JSON.parse(output);
 
   const videoTracks: StreamInfo['videoTracks'] = [];
+  const audioCodecs: StreamInfo['audioCodecs'] = [];
   const textTracks: StreamInfo['textTracks'] = [];
   info.streams?.forEach((stream: any) => {
     if (stream.codec_type === 'video') {
       videoTracks.push({ codecs: stream.codec_name, width: stream.width, height: stream.height });
+    } else if (stream.codec_type === 'audio') {
+      audioCodecs.push(stream.codec_name ?? '');
     } else if (stream.codec_type === 'subtitle') {
       textTracks.push({ language: stream.tags?.language || 'und' });
     }
@@ -61,6 +65,7 @@ const probe = async (url: string, headers: Record<string, string> | undefined, p
       .split(',')
       .includes('hls'),
     videoTracks,
+    audioCodecs,
     textTracks,
   } satisfies StreamInfo;
 };
@@ -123,7 +128,11 @@ export const downloadArgs = ({
   // `?`: an input may have no subtitles
   args.push('-map', '0:v:0', '-map', '0:a', '-map', '0:s?');
   external.forEach((_, index) => args.push('-map', `${index + 1}:s?`));
-  args.push('-c:v', 'copy', '-c:a', 'copy', '-c:s', 'mov_text', '-bsf:a', 'aac_adtstoasc');
+  args.push('-c:v', 'copy', '-c:a', 'copy', '-c:s', 'mov_text');
+  // Only AAC takes the filter: on MP3 (Tears of Steel's .mov) FFmpeg fails the whole download
+  stream.audioCodecs.forEach((codec, index) => {
+    if (codec === 'aac') args.push(`-bsf:a:${index}`, 'aac_adtstoasc');
+  });
 
   // FFmpeg 6.0 writes the source's own subtitles as "und" once converted to mov_text (players then list
   // "Track 1, 2"), so give them the languages the probe read

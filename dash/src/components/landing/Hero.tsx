@@ -43,10 +43,10 @@ export default function Hero() {
         <div className="hero__well hero__visual">
           <figure className="shot hero__shot" data-slot="home" data-kind="product">
             <img
-              src="/images/screenshots/app-home.jpg"
-              alt="The uwumi home screen: continue watching, trending and popular anime"
-              width={720}
-              height={1616}
+              src="/images/screenshots/home.png"
+              alt="The uwumi home screen: the spotlight, trending and popular anime"
+              width={540}
+              height={1212}
               fetchPriority="high"
             />
           </figure>
