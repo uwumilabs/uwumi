@@ -2,7 +2,7 @@
   "expo": {
     "name": "uwumi",
     "slug": "uwumi",
-    "version": "5.0.0-rc.1",
+    "version": "5.0.0-rc.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "uwumi",
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": true,
-      "buildNumber": "49",
+      "buildNumber": "50",
       "bundleIdentifier": "com.x2004durgesh.uwumi",
       "infoPlist": {
         "UIFileSharingEnabled": true,
@@ -59,7 +59,7 @@
         "android.permission.USE_EXACT_ALARM",
         "android.permission.SCHEDULE_EXACT_ALARM"
       ],
-      "versionCode": 49,
+      "versionCode": 50,
       "intentFilters": [
         {
           "action": "VIEW",

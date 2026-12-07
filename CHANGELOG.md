@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.0.0-rc.2](https://github.com/uwumilabs/uwumi/compare/v5.0.0-rc.1...v5.0.0-rc.2) (2026-12-07)
+
+### Features
+
+* **extensions:** user-added signed repositories, manga sources as extensions, google play build ([0cfb8b2](https://github.com/uwumilabs/uwumi/commit/0cfb8b26e7b45cbc64d2b25e115910c701220245))
+* **home:** auto-turning spotlight, trending skips its top 5, up-next row downloads; consumet 5.1.0 ([bdf76ea](https://github.com/uwumilabs/uwumi/commit/bdf76eafb0c4a5cf60303d7f02672c42357d5b88))
+
+### Bug Fixes
+
+* **network:** a dns server that can't be set up falls back instead of stopping launch ([e8e30b3](https://github.com/uwumilabs/uwumi/commit/e8e30b3aa6ba05b82f99d5fa9374db3242dec3a8))
+* **progress:** track shows on any surface and the bar centres beside text; consumet 5.2.0 ([c71e049](https://github.com/uwumilabs/uwumi/commit/c71e04998b76f747062e63b72fa5c189cd5bc6c6))
+
 ## [5.0.0-rc.1](https://github.com/uwumilabs/uwumi/compare/v5.0.0-rc.0...v5.0.0-rc.1) (2026-12-05)
 
 ### Features
