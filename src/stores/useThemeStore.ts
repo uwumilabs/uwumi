@@ -23,6 +23,20 @@ export const themeLabel = (name: string) => {
 
 export const isDarkTheme = (name: string) => name.endsWith('-dark');
 
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/**
+ * Whether a theme's page is dark, which the status bar, native views and the platform follow. Not the same as
+ * `isDarkTheme`: Doom's and Matrix's light themes have dark pages
+ */
+export const hasDarkPage = (name: ThemeName) => luminance(themes[name].background) < 0.2;
+
 /** Light or dark: `system` follows the device's own setting, as it changes */
 export type ThemeMode = 'system' | 'light' | 'dark';
 
@@ -57,7 +71,7 @@ const deviceIsDark = () => Appearance.getColorScheme() !== 'light';
  */
 export const applyTheme = (theme: ThemeName, mode: ThemeMode) => {
   Uniwind.setTheme(theme);
-  Appearance.setColorScheme(mode === 'system' ? 'unspecified' : isDarkTheme(theme) ? 'dark' : 'light');
+  Appearance.setColorScheme(mode === 'system' ? 'unspecified' : hasDarkPage(theme) ? 'dark' : 'light');
 };
 
 const savedTheme = (): ThemeName | undefined => {

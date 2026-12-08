@@ -37,8 +37,8 @@
 
       /* secondaryContainer (the nav bar pill) */
       --default: #c9b0e6;
-      /* onSecondaryContainer */
-      --default-foreground: #7b46af;
+      /* onSecondaryContainer (the scheme's #7b46af is 3.2:1 on it) */
+      --default-foreground: #1d1a22;
 
       /* surfaceVariant (segmented controls) */
       --segment: #e4d5f8;
@@ -127,8 +127,8 @@
 
       /* secondaryContainer (the nav bar pill) */
       --default: #423271;
-      /* onSecondaryContainer */
-      --default-foreground: #a177ff;
+      /* onSecondaryContainer (the scheme's #a177ff is 3.4:1 on it) */
+      --default-foreground: #e7e0ec;
 
       /* surfaceContainerHigh (segmented controls), as overlay */
       --segment: #241f41;
@@ -137,8 +137,8 @@
 
       /* primary */
       --accent: #a177ff;
-      /* onPrimary */
-      --accent-foreground: #3d0090;
+      /* onPrimary (the scheme's #3d0090 is 4.1:1 on it) */
+      --accent-foreground: #111129;
 
       /* Status */
       /* tertiary (the Downloaded badge) */

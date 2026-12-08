@@ -37,8 +37,8 @@
 
       /* secondaryContainer (the nav bar pill) */
       --default: #c8bed0;
-      /* onSecondaryContainer */
-      --default-foreground: #66577e;
+      /* onSecondaryContainer (the scheme's #66577e is 3.6:1 on it) */
+      --default-foreground: #1b1b22;
 
       /* surfaceVariant (segmented controls) */
       --segment: #e8e0eb;
@@ -47,8 +47,8 @@
 
       /* primary */
       --accent: #66577e;
-      /* onPrimary */
-      --accent-foreground: #f3b375;
+      /* onPrimary (the scheme's #f3b375 is 3.6:1 on it) */
+      --accent-foreground: #f7f5ff;
 
       /* Status */
       /* The default theme's tertiary: Tako's is too faint on its background for a success mark */
@@ -127,8 +127,8 @@
 
       /* secondaryContainer (the nav bar pill) */
       --default: #5c4d4b;
-      /* onSecondaryContainer */
-      --default-foreground: #f3b375;
+      /* onSecondaryContainer (the scheme's #f3b375 is 4.4:1 on it) */
+      --default-foreground: #e3e0f2;
 
       /* surfaceContainerHigh (segmented controls), as overlay */
       --segment: #303044;

@@ -7,38 +7,36 @@
       --background: #212121;
       /* onBackground */
       --foreground: #ffffff;
-
-      /* surfaceContainer (unset: Material 3 baseline): nav bar, cards */
-      --surface: #f3edf7;
+      /* surfaceContainer (unset: Material 3 dark baseline, a tone up from the page): nav bar, cards */
+      --surface: #2b2930;
       /* onSurface */
       --surface-foreground: #ffffff;
 
-      /* surfaceContainerLow (unset: Material 3 baseline) */
-      --surface-secondary: #f7f2fa;
+      /* surfaceContainerLow (unset: Material 3 dark baseline, as the scheme is dark) */
+      --surface-secondary: #1d1b20;
       /* onSurface */
       --surface-secondary-foreground: #ffffff;
 
-      /* surfaceContainerLowest (unset: Material 3 baseline) */
-      --surface-tertiary: #ffffff;
+      /* surfaceContainerLowest (unset: Material 3 dark baseline, as the scheme is dark) */
+      --surface-tertiary: #0f0d13;
       /* onSurface */
       --surface-tertiary-foreground: #ffffff;
 
-      /* surfaceContainerHigh (unset: Material 3 baseline): dialogs, menus */
-      --overlay: #ece6f0;
+      /* surfaceContainerHigh (unset: Material 3 dark baseline, as the scheme is dark): dialogs, menus */
+      --overlay: #2b2930;
       /* onSurface */
       --overlay-foreground: #ffffff;
       /* scrim, which Material 3 dims to 32% behind sheets and dialogs */
       --backdrop: rgba(0, 0, 0, 0.32);
-
-      /* onSurfaceVariant (85% #49454e, flattened onto the background) */
-      --muted: #433f47;
+      /* onSurfaceVariant (85% #ffffff, the dark scheme's, flattened onto the background) */
+      --muted: #dddddd;
       /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
-      --subtle: #37343a;
+      --subtle: #9b9b9b;
 
       /* secondaryContainer (the nav bar pill) */
       --default: #ff0000;
-      /* onSecondaryContainer */
-      --default-foreground: #ffffff;
+      /* onSecondaryContainer (the scheme's #ffffff is 4.0:1 on it) */
+      --default-foreground: #000000;
 
       /* surfaceVariant (segmented controls) */
       --segment: #4d4d4d;
@@ -47,39 +45,39 @@
 
       /* primary */
       --accent: #ff0000;
-      /* onPrimary */
-      --accent-foreground: #ffffff;
+      /* onPrimary (the scheme's #ffffff is 4.0:1 on it) */
+      --accent-foreground: #000000;
 
       /* Status */
       /* tertiary (the Downloaded badge) */
       --success: #bfbfbf;
-      /* onTertiary */
-      --success-foreground: #ff0000;
+      /* onTertiary (the scheme's #ff0000 is 2.2:1 on it) */
+      --success-foreground: #212121;
 
       /* No Material role: Material 3 amber */
       --warning: #7d5700;
       --warning-foreground: #ffffff;
 
-      /* error (unset: Material 3 baseline) */
-      --danger: #b3261e;
-      /* onError (unset: Material 3 baseline) */
-      --danger-foreground: #ffffff;
+      /* error (unset: Material 3 dark baseline, as the scheme is dark) */
+      --danger: #f2b8b5;
+      /* onError (unset: Material 3 dark baseline, as the scheme is dark) */
+      --danger-foreground: #601410;
 
       /* Fields */
-      /* surfaceContainerHighest (unset: Material 3 baseline) */
-      --field-background: #e6e0e9;
+      /* surfaceContainerHighest (unset: Material 3 dark baseline, as the scheme is dark) */
+      --field-background: #36343b;
       /* onSurface */
       --field-foreground: #ffffff;
       /* onSurfaceVariant */
-      --field-placeholder: #433f47;
-      /* outlineVariant (unset: Material 3 baseline) */
-      --field-border: #cac4d0;
+      --field-placeholder: #dddddd;
+      /* outlineVariant (unset: Material 3 dark baseline, as the scheme is dark) */
+      --field-border: #49454f;
 
       /* Lines and links */
-      /* outlineVariant (unset: Material 3 baseline) */
-      --border: #cac4d0;
-      /* outlineVariant (unset: Material 3 baseline) */
-      --separator: #cac4d0;
+      /* outlineVariant (unset: Material 3 dark baseline, as the scheme is dark) */
+      --border: #49454f;
+      /* outlineVariant (unset: Material 3 dark baseline, as the scheme is dark) */
+      --separator: #49454f;
       /* primary */
       --link: #ff0000;
       --focus: var(--accent);
@@ -127,8 +125,8 @@
 
       /* secondaryContainer (the nav bar pill) */
       --default: #ff0000;
-      /* onSecondaryContainer */
-      --default-foreground: #fafafa;
+      /* onSecondaryContainer (the scheme's #fafafa is 3.8:1 on it) */
+      --default-foreground: #000000;
 
       /* surfaceContainerHigh (segmented controls), as overlay */
       --segment: #2b2930;
@@ -137,14 +135,14 @@
 
       /* primary */
       --accent: #ff0000;
-      /* onPrimary */
-      --accent-foreground: #fafafa;
+      /* onPrimary (the scheme's #fafafa is 3.8:1 on it) */
+      --accent-foreground: #000000;
 
       /* Status */
       /* tertiary (the Downloaded badge) */
       --success: #bfbfbf;
-      /* onTertiary */
-      --success-foreground: #ff0000;
+      /* onTertiary (the scheme's #ff0000 is 2.2:1 on it) */
+      --success-foreground: #1b1b1b;
 
       /* No Material role: Material 3 amber */
       --warning: #efb000;

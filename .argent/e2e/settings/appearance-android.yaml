@@ -1,6 +1,7 @@
 # More → Settings → Theme (the Appearance screen): the System / Light / Dark pill, the accent cards, pure black and
 # title language are there (snapshot) → back to Settings
-# Needs: a dark theme (the pure black switch only shows in one). Touches: nothing (opens the screen only)
+# Needs: a dark theme (the pure black switch only shows in one), with pure black off as in the baseline. Touches: nothing
+# (opens the screen only)
 steps:
   - run: ../_shared/start-android.yaml
   - tap: { id: tab-more }

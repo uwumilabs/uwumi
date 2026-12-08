@@ -191,13 +191,13 @@ const PureBlackSwitch = memo(() => {
   if (!isDarkTheme(currentTheme)) return null;
   if (!isTV)
     return (
-      <NativeList variant="flat">
-        <NativeList.Item
-          testID="appearance-pure-black"
-          title="Pure black dark background"
-          toggle={{ value: pureBlackBackground, onValueChange: setPureBlackBackground }}
-        />
-      </NativeList>
+      <NativeList.Item
+        testID="appearance-pure-black"
+        icon="contrast-outline"
+        title="Pure black dark background"
+        description={'Black instead of dark grey, for OLED screens'}
+        toggle={{ value: pureBlackBackground, onValueChange: setPureBlackBackground }}
+      />
     );
 
   // On TV the whole row is one focus stop with the app's ring: Compose rows show D-pad focus only faintly
@@ -226,16 +226,15 @@ const TitleLanguageRow = () => {
   const titleLanguage = usePreferencesStore((state) => state.titleLanguage);
   const setTitleLanguage = usePreferencesStore((state) => state.setTitleLanguage);
   return (
-    <NativeList variant="flat">
-      <ChoiceRow
-        testID="appearance-title-language"
-        title="Title language"
-        options={TITLE_LANGUAGE_OPTIONS}
-        value={titleLanguage}
-        onChange={setTitleLanguage}
-        description={choiceLabel(TITLE_LANGUAGE_OPTIONS, titleLanguage)}
-      />
-    </NativeList>
+    <ChoiceRow
+      testID="appearance-title-language"
+      icon="language-outline"
+      title="Title language"
+      options={TITLE_LANGUAGE_OPTIONS}
+      value={titleLanguage}
+      onChange={setTitleLanguage}
+      description={choiceLabel(TITLE_LANGUAGE_OPTIONS, titleLanguage)}
+    />
   );
 };
 
@@ -245,8 +244,12 @@ const Appearance = () => {
       <ChoiceRowHost>
         <ThemeSelector />
         <AccentSelector />
-        <PureBlackSwitch />
-        <TitleLanguageRow />
+        {/* On TV the pure black row is the app's own focusable, which can't sit inside a native list */}
+        {isTV && <PureBlackSwitch />}
+        <NativeList variant="flat">
+          {!isTV && <PureBlackSwitch />}
+          <TitleLanguageRow />
+        </NativeList>
       </ChoiceRowHost>
     </ThemedView>
   );

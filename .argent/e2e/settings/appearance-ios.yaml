@@ -1,7 +1,7 @@
 # Settings → Theme (the Appearance screen): the System / Light / Dark pill, the accent cards, pure black and title
 # language are there (snapshot) → back
-# Touches: nothing. Needs: a dark theme (the pure black row only shows in one), the user's theme picked when the
-# baseline was taken (Dark, Default accent, pure black on)
+# Needs: a dark theme (the pure black switch only shows in one), Default accent, with pure black on as in the baseline.
+# Touches: nothing (opens the screen only)
 # iOS: the pill and the accent cards are RN, so the runner sees them; the pure black and title language rows are
 # SwiftUI (NativeList), outside the runner's UIView tree: they're checked with raw await-ui-element (accessibility tree).
 # Settings' Theme row is SwiftUI too, tapped at its describe frame centre. Screen roots are RN views the runner sees.

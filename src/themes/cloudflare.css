@@ -7,9 +7,8 @@
       --background: #eff2f5;
       /* onBackground */
       --foreground: #1b1b22;
-
-      /* surfaceContainer (unset: Material 3 baseline): nav bar, cards */
-      --surface: #f3edf7;
+      /* surfaceContainer (unset: white, as the Material 3 baseline is the page's own tone): nav bar, cards */
+      --surface: #ffffff;
       /* onSurface */
       --surface-foreground: #1b1b22;
 
@@ -37,18 +36,18 @@
 
       /* secondaryContainer (the nav bar pill) */
       --default: #f38020;
-      /* onSecondaryContainer */
-      --default-foreground: #eff2f5;
+      /* onSecondaryContainer (the scheme's #eff2f5 is 2.4:1 on it) */
+      --default-foreground: #1b1b22;
 
       /* surfaceVariant (segmented controls) */
       --segment: #b9b0cc;
       /* onSurface */
       --segment-foreground: #1b1b22;
 
-      /* primary */
-      --accent: #f38020;
-      /* onPrimary */
-      --accent-foreground: #eff2f5;
+      /* primary (the scheme's #f38020, darkened to 3:1 on the page) */
+      --accent: #dc6a0c;
+      /* onPrimary (the scheme's #eff2f5 is 2.4:1 on it) */
+      --accent-foreground: #1b1b22;
 
       /* Status */
       /* The default theme's tertiary: Cloudflare's is its background, which would hide a success mark */
@@ -80,8 +79,8 @@
       --border: #cac4d0;
       /* outlineVariant (unset: Material 3 baseline) */
       --separator: #cac4d0;
-      /* primary */
-      --link: #f38020;
+      /* primary (the scheme's #f38020, darkened to 3:1 on the page) */
+      --link: #dc6a0c;
       --focus: var(--accent);
       /* Shadows */
       /* --surface-shadow: 0 0px 0px 0 rgba(24, 24, 27, 0.03), 0 2px 10px 0 rgba(24, 24, 27, 0.08); */

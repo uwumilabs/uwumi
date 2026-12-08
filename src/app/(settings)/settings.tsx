@@ -12,14 +12,7 @@ import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { dnsAvailable } from '@/lib/dns';
 import { networkSummary } from '@/features/network/servers';
-import {
-  isDarkTheme,
-  themeLabel,
-  THEME_MODES,
-  usePureBlackBackground,
-  useThemeStore,
-  type ThemeMode,
-} from '@/stores/useThemeStore';
+import { themeLabel, THEME_MODES, useThemeStore, type ThemeMode } from '@/stores/useThemeStore';
 import { isTV } from '@/utils/tv';
 import { SettingsTV, type SettingsPane } from '@/features/settings/components/SettingsTV';
 import Appearance from './appearance';
@@ -71,8 +64,6 @@ const Settings = () => {
   const mode = useThemeStore((state) => state.mode);
   const setMode = useThemeStore((state) => state.setMode);
   const themeName = useThemeStore((state) => state.themeName);
-  const pureBlack = usePureBlackBackground((state) => state.pureBlackBackground);
-  const setPureBlack = usePureBlackBackground((state) => state.setPureBlackBackground);
   const episodeNotifications = usePreferencesStore((state) => state.episodeNotifications);
   const sources = useExtensionCounts();
   const dns = useNetworkStore((state) => state.dns);
@@ -126,13 +117,6 @@ const Settings = () => {
               description={summary('Accent colour, pure black, title language')}
               onPress={go('appearance')}
             />
-            {IOS && isDarkTheme(themeName) && (
-              <NativeList.Item
-                testID="settings-row-pure-black"
-                title="Pure black"
-                toggle={{ value: pureBlack, onValueChange: setPureBlack }}
-              />
-            )}
           </Group>
           <Group>
             <NativeList.Item

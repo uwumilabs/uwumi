@@ -37,8 +37,8 @@
 
       /* secondaryContainer (the nav bar pill) */
       --default: #888888;
-      /* onSecondaryContainer */
-      --default-foreground: #ffffff;
+      /* onSecondaryContainer (the scheme's #ffffff is 3.5:1 on it) */
+      --default-foreground: #000000;
 
       /* surfaceVariant (segmented controls) */
       --segment: #ffffff;
@@ -53,8 +53,8 @@
       /* Status */
       /* tertiary (the Downloaded badge) */
       --success: #888888;
-      /* onTertiary */
-      --success-foreground: #ffffff;
+      /* onTertiary (the scheme's #ffffff is 3.5:1 on it) */
+      --success-foreground: #000000;
 
       /* No Material role: Material 3 amber */
       --warning: #7d5700;
@@ -143,8 +143,8 @@
       /* Status */
       /* tertiary (the Downloaded badge) */
       --success: #777777;
-      /* onTertiary */
-      --success-foreground: #ffffff;
+      /* onTertiary (the scheme's #ffffff is 4.5:1 on it) */
+      --success-foreground: #000000;
 
       /* No Material role: Material 3 amber */
       --warning: #efb000;

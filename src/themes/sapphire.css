@@ -33,12 +33,12 @@
       /* onSurfaceVariant (85% #49454e, flattened onto the background) */
       --muted: #656169;
       /* Text 3 (design system, no Material role): dates, counts, captions; muted toward the background */
-      --subtle: #9b989e;
+      --subtle: #969299;
 
       /* secondaryContainer (the nav bar pill) */
       --default: #1e88e5;
-      /* onSecondaryContainer */
-      --default-foreground: #ffffff;
+      /* onSecondaryContainer (the scheme's #ffffff is 3.7:1 on it) */
+      --default-foreground: #000000;
 
       /* surfaceVariant (segmented controls) */
       --segment: #b3e5fc;
@@ -47,8 +47,8 @@
 
       /* primary */
       --accent: #1e88e5;
-      /* onPrimary */
-      --accent-foreground: #ffffff;
+      /* onPrimary (the scheme's #ffffff is 3.7:1 on it) */
+      --accent-foreground: #000000;
 
       /* Status */
       /* The default theme's tertiary: Sapphire's is too faint on its background for a success mark */
@@ -97,9 +97,8 @@
       --background: #212121;
       /* onBackground */
       --foreground: #ffffff;
-
-      /* surfaceContainer (unset: Material 3 baseline): nav bar, cards */
-      --surface: #211f26;
+      /* surfaceContainer (unset: Material 3 dark baseline, a tone up from the page): nav bar, cards */
+      --surface: #2b2930;
       /* onSurface */
       --surface-foreground: #ffffff;
 
@@ -127,8 +126,8 @@
 
       /* secondaryContainer (the nav bar pill) */
       --default: #1e88e5;
-      /* onSecondaryContainer */
-      --default-foreground: #fafafa;
+      /* onSecondaryContainer (the scheme's #fafafa is 3.5:1 on it) */
+      --default-foreground: #000000;
 
       /* surfaceContainerHigh (segmented controls), as overlay */
       --segment: #2b2930;
@@ -137,8 +136,8 @@
 
       /* primary */
       --accent: #1e88e5;
-      /* onPrimary */
-      --accent-foreground: #fafafa;
+      /* onPrimary (the scheme's #fafafa is 3.5:1 on it) */
+      --accent-foreground: #000000;
 
       /* Status */
       /* The default theme's tertiary: Sapphire's is too faint on its background for a success mark */

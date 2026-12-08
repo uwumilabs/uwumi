@@ -127,8 +127,8 @@
 
       /* secondaryContainer (the nav bar pill) */
       --default: #717171;
-      /* onSecondaryContainer */
-      --default-foreground: #e4e4e4;
+      /* onSecondaryContainer (the scheme's #e4e4e4 is 3.8:1 on it) */
+      --default-foreground: #ffffff;
 
       /* surfaceContainerHigh (segmented controls), as overlay */
       --segment: #383838;

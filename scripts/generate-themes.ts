@@ -101,9 +101,99 @@ async function writeThemeTs(themeMap: ThemeMap) {
   console.log(`Generated ${OUTPUT_FILE}`);
 }
 
+// Contrast rules every theme is held to: WCAG's ratios for text (4.5:1, 7:1 for body text) and for UI parts and
+// large text (3:1), and, for surfaces that have no WCAG rule, the lowest separation the readable themes have
+type Rule = { fg: string; bg: string; min: number; why: string };
+const RULES: Rule[] = [
+  { fg: 'foreground', bg: 'background', min: 7, why: 'body text' },
+  { fg: 'surfaceForeground', bg: 'surface', min: 7, why: 'text on cards' },
+  { fg: 'muted', bg: 'background', min: 4.5, why: 'secondary text' },
+  { fg: 'muted', bg: 'surface', min: 4.5, why: 'secondary text on cards' },
+  { fg: 'subtle', bg: 'background', min: 3, why: 'dates, counts, captions' },
+  { fg: 'accent', bg: 'background', min: 3, why: 'accent buttons and icons' },
+  { fg: 'accentForeground', bg: 'accent', min: 4.5, why: 'labels on the accent' },
+  { fg: 'defaultForeground', bg: 'default', min: 4.5, why: 'labels on default buttons' },
+  { fg: 'danger', bg: 'background', min: 3, why: 'errors' },
+  { fg: 'dangerForeground', bg: 'danger', min: 4.5, why: 'labels on danger' },
+  { fg: 'success', bg: 'background', min: 3, why: 'success marks' },
+  { fg: 'successForeground', bg: 'success', min: 4.5, why: 'labels on success' },
+  { fg: 'warningForeground', bg: 'warning', min: 4.5, why: 'labels on warning' },
+  { fg: 'surface', bg: 'background', min: 1.04, why: 'cards against the page' },
+  { fg: 'border', bg: 'surface', min: 1.2, why: 'outlines on cards' },
+];
+// Themes whose cards are meant to sit flat on the page, so the separation rule doesn't apply
+const FLAT_SURFACES = new Set(['monochrome-light', 'monochrome-dark']);
+
+type Rgb = [number, number, number];
+
+/** A colour value as RGB, `var(--x)` followed through the theme and alpha laid over `under` */
+function resolveColor(value: string, vars: ThemeVars, under?: Rgb, depth = 0): Rgb | undefined {
+  const v = value.trim();
+  const ref = /^var\(--([\w-]+)\)$/.exec(v);
+  if (ref && depth < 5)
+    return vars[toCamel(ref[1])] ? resolveColor(vars[toCamel(ref[1])], vars, under, depth + 1) : undefined;
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
+  if (hex) {
+    const h = hex[1].length === 3 ? [...hex[1]].map((c) => c + c).join('') : hex[1];
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
+  }
+  const rgba = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(v);
+  if (rgba) {
+    const [r, g, b] = [1, 2, 3].map((i) => Number(rgba[i]));
+    const a = rgba[4] === undefined ? 1 : Number(rgba[4]);
+    const base = under ?? [0, 0, 0];
+    return [r, g, b].map((c, i) => c * a + base[i] * (1 - a)) as Rgb;
+  }
+  return undefined;
+}
+
+const luminance = (rgb: Rgb) => {
+  const [r, g, b] = rgb.map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a: Rgb, b: Rgb) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+/** Prints every rule a theme breaks; returns how many it broke */
+function checkContrast(themeMap: ThemeMap): number {
+  let failures = 0;
+  for (const [name, vars] of Object.entries(themeMap).sort(([a], [b]) => a.localeCompare(b))) {
+    const broken: string[] = [];
+    for (const rule of RULES) {
+      if (rule.fg === 'surface' && FLAT_SURFACES.has(name)) continue;
+      const bg = vars[rule.bg] ? resolveColor(vars[rule.bg], vars, resolveColor(vars.background, vars)) : undefined;
+      const fg = bg && vars[rule.fg] ? resolveColor(vars[rule.fg], vars, bg) : undefined;
+      if (!bg || !fg) {
+        broken.push(`  ${rule.fg} on ${rule.bg}: can't read the colours`);
+        continue;
+      }
+      const ratio = contrast(fg, bg);
+      if (ratio < rule.min) {
+        broken.push(`  ${rule.fg} on ${rule.bg}: ${ratio.toFixed(2)}:1, needs ${rule.min}:1 (${rule.why})`);
+      }
+    }
+    if (broken.length) console.log(`${name}\n${broken.join('\n')}`);
+    failures += broken.length;
+  }
+  console.log(failures ? `\n${failures} contrast problems` : 'Every theme meets the contrast rules');
+  return failures;
+}
+
+// `--check` only checks the themes' contrast, and fails if any break a rule; without it, theme.ts is written first
 async function main() {
   const themeMap = await buildThemeMap();
+  if (process.argv.includes('--check')) {
+    if (checkContrast(themeMap)) process.exitCode = 1;
+    return;
+  }
   await writeThemeTs(themeMap);
+  checkContrast(themeMap);
 }
 
 main().catch((err) => {

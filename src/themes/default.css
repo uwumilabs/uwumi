@@ -98,8 +98,8 @@
       /* onBackground, the redesign's System board (the scheme's own is #e3e2e6) */
       --foreground: #e9e8ee;
 
-      /* surfaceContainer: nav bar, cards; the redesign's System board (the scheme's own is #211f26) */
-      --surface: #1c1b21;
+      /* surfaceContainer: nav bar, cards */
+      --surface: #211f26;
       /* onSurface, the redesign's System board (the scheme's own is #e3e2e6) */
       --surface-foreground: #e9e8ee;
 
