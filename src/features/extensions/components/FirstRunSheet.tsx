@@ -81,10 +81,13 @@ export const FirstRunSheet = () => {
   const [handled, setHandled] = useState(() => storage.getBoolean(HANDLED_KEY) ?? false);
   const [ticked, setTicked] = useState<Record<string, boolean> | null>(null);
   const [installing, setInstalling] = useState(false);
+  const [offered, setOffered] = useState(false);
 
   const extensions = registry.extensions.filter(isCompatibleEntry);
-  // Opened while rendering once the list has arrived, so the first frame with it already shows the sheet
-  if (!handled && !open && noneInstalled && extensions.length > 0) useFirstRunStore.setState({ open: true });
+  // Opened while rendering once the list has arrived, so the first frame with it already shows the sheet. Own state:
+  // React re-renders before committing, while setting a store here is an update during render (a dev error)
+  if (!handled && !offered && noneInstalled && extensions.length > 0) setOffered(true);
+  const shown = open || (offered && !handled);
 
   const isTicked = (extension: ExtensionManifest) => ticked?.[extension.id] ?? isRecommended(extension);
   const toggle = (extension: ExtensionManifest) =>
@@ -184,7 +187,7 @@ export const FirstRunSheet = () => {
 
   return (
     <BottomSheet
-      open={open}
+      open={shown}
       onOpenChange={(isOpen) => !isOpen && close()}
       // Compose's sheet opens half-expanded, which would leave Install below the screen's edge
       snapPoints={Platform.OS === 'android' ? FULL_HEIGHT : undefined}

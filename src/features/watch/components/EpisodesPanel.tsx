@@ -311,11 +311,11 @@ export const EpisodesPanel = ({ currentUniqueId, open, onOpenChange, onSelect }:
   }, [open, hideControls, shown, drag]);
 
   const panelStyle = useAnimatedStyle(() => {
-    const offset = (1 - shown.value) * size.value + drag.value;
+    const offset = (1 - shown.get()) * size.get() + drag.get();
     return { transform: [isTV ? { translateX: offset } : { translateY: offset }] };
   });
   const scrimStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, Math.max(0, shown.value - drag.value / size.value)),
+    opacity: Math.min(1, Math.max(0, shown.get() - drag.get() / size.get())),
   }));
 
   const dragToClose = useMemo(
@@ -328,7 +328,7 @@ export const EpisodesPanel = ({ currentUniqueId, open, onOpenChange, onSelect }:
           drag.set(Math.max(0, event.translationY));
         })
         .onEnd((event) => {
-          if (event.translationY > size.value * CLOSE_DISTANCE_RATIO || event.velocityY > CLOSE_VELOCITY) {
+          if (event.translationY > size.get() * CLOSE_DISTANCE_RATIO || event.velocityY > CLOSE_VELOCITY) {
             scheduleOnRN(onOpenChange, false);
           } else {
             drag.set(withTiming(0, SLIDE));

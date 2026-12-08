@@ -10,14 +10,24 @@ import { useNavigation } from 'expo-router';
 export const useShownWindowDimensions = (): DisplayMetrics => {
   const navigation = useNavigation();
   const held = useRef(Dimensions.get('window'));
+  // Kept by listeners: the snapshot is read while rendering, where isFocused() can be stale
+  const focused = useRef(true);
   const subscribe = useCallback(
     (notify: () => void) => {
+      focused.current = navigation.isFocused();
       const dimensions = Dimensions.addEventListener('change', notify);
       // Catches up with a change made while it was hidden
-      const unsubscribeFocus = navigation.addListener('focus', notify);
+      const unsubscribeFocus = navigation.addListener('focus', () => {
+        focused.current = true;
+        notify();
+      });
+      const unsubscribeBlur = navigation.addListener('blur', () => {
+        focused.current = false;
+      });
       return () => {
         dimensions.remove();
         unsubscribeFocus();
+        unsubscribeBlur();
       };
     },
     [navigation],
@@ -25,7 +35,7 @@ export const useShownWindowDimensions = (): DisplayMetrics => {
   const getSnapshot = () => {
     const current = Dimensions.get('window');
     const changed = current.width !== held.current.width || current.height !== held.current.height;
-    if (changed && navigation.isFocused()) held.current = current;
+    if (changed && focused.current) held.current = current;
     return held.current;
   };
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

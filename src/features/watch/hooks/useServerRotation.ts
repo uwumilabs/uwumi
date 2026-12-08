@@ -3,7 +3,7 @@ import type { IEpisodeServer } from 'react-native-consumet/core';
 import { NoSourcesError, useEpisodeServers, useEpisodeSources, type EpisodeTarget } from '@/api/watchQueries';
 import { lastServerKey, useLastServerStore } from '@/stores/useLastServerStore';
 
-/** Why a server was skipped. `timeout`: no video within ATTEMPT_TIMEOUT_MS */
+/** Why a server was skipped. `timeout`: no sources within SOURCES_TIMEOUT_MS, or no video ATTEMPT_TIMEOUT_MS after them */
 export type ServerFailure = 'unavailable' | 'no-video' | 'playback' | 'timeout';
 
 /** One try of one server. Results from any other try are ignored, so a late error can't skip the next server. */
@@ -98,10 +98,12 @@ const NO_SERVERS: IEpisodeServer[] = [];
 // A failure after this much playback is a broken stream rather than a bad server, so that server gets one reload
 const MID_PLAYBACK_MS = 10_000;
 /**
- * How long a server gets from its first request to a loaded video, sources and stream together. A server that hangs
- * neither errors nor loads, so without it the player would wait on it forever
+ * How long a server's stream gets from its sources to a loaded video. A server that hangs neither errors nor loads,
+ * so without it the player would wait on it forever
  */
 const ATTEMPT_TIMEOUT_MS = 12_000;
+/** How long its sources get: NetMirror's servers unlock a session first, which the site paces at 20–40 s */
+const SOURCES_TIMEOUT_MS = 75_000;
 
 /**
  * Playing an episode from its provider's servers: each try of a server (an attempt) gets fresh sources and its own
@@ -149,12 +151,14 @@ export function useServerPlayback(target: EpisodeTarget, enabled: boolean) {
     [attempt, loaded, key, reload, fail],
   );
 
-  // A timer is outside React, so an effect: it restarts with each attempt and stops once the video loads
+  // A timer is outside React, so an effect: it restarts with each attempt and as its sources arrive, and stops once
+  // the video loads
+  const hasSources = sourcesQuery.data !== undefined;
   useEffect(() => {
     if (!enabled || !attempt || loaded) return;
-    const timer = setTimeout(() => fail(attempt, 'timeout'), ATTEMPT_TIMEOUT_MS);
+    const timer = setTimeout(() => fail(attempt, 'timeout'), hasSources ? ATTEMPT_TIMEOUT_MS : SOURCES_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [enabled, attempt, loaded, fail]);
+  }, [enabled, attempt, loaded, fail, hasSources]);
 
   const pick = useCallback(
     (name: string, playhead: number) => {
