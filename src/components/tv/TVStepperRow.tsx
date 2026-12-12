@@ -24,6 +24,12 @@ export const TVStepperRow = ({
 }) => {
   const [focused, setFocused] = useState(false);
   const subscription = useRef<EventSubscription | null>(null);
+  // The listener lives from focus to blur, across renders: it steps from the value shown now, not the one it was
+  // subscribed with (which left a row going back and forth between two values)
+  const onStepRef = useRef(onStep);
+  useEffect(() => {
+    onStepRef.current = onStep;
+  });
   useEffect(() => () => subscription.current?.remove(), []);
   return (
     <TVFocusWrapper
@@ -37,8 +43,8 @@ export const TVStepperRow = ({
         setFocused(true);
         subscription.current?.remove();
         subscription.current = TVEventHandler.addListener(({ eventType }) => {
-          if (eventType === 'left') onStep(-1);
-          if (eventType === 'right') onStep(1);
+          if (eventType === 'left') onStepRef.current(-1);
+          if (eventType === 'right') onStepRef.current(1);
         });
       }}
       onBlur={() => {
@@ -56,8 +62,8 @@ export const TVStepperRow = ({
   );
 };
 
-/** The option `by` steps from `current`, stopping at either end */
+/** The option `by` steps from `current`, going round past either end, as a held Right or Left keeps cycling */
 export const stepOption = <T,>(options: readonly T[], current: T, by: 1 | -1) => {
   const index = options.indexOf(current);
-  return options[Math.min(Math.max(index + by, 0), options.length - 1)];
+  return options[(index + by + options.length) % options.length];
 };
