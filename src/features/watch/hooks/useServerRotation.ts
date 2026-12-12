@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IEpisodeServer } from 'react-native-consumet/core';
 import { NoSourcesError, useEpisodeServers, useEpisodeSources, type EpisodeTarget } from '@/api/watchQueries';
 import { lastServerKey, useLastServerStore } from '@/stores/useLastServerStore';
+import { recordIssue } from '@/stores/useErrorLogStore';
 
 /** Why a server was skipped. `timeout`: no sources within SOURCES_TIMEOUT_MS, or no video ATTEMPT_TIMEOUT_MS after them */
 export type ServerFailure = 'unavailable' | 'no-video' | 'playback' | 'timeout';
@@ -156,7 +157,13 @@ export function useServerPlayback(target: EpisodeTarget, enabled: boolean) {
   const hasSources = sourcesQuery.data !== undefined;
   useEffect(() => {
     if (!enabled || !attempt || loaded) return;
-    const timer = setTimeout(() => fail(attempt, 'timeout'), hasSources ? ATTEMPT_TIMEOUT_MS : SOURCES_TIMEOUT_MS);
+    const timeout = hasSources ? ATTEMPT_TIMEOUT_MS : SOURCES_TIMEOUT_MS;
+    const timer = setTimeout(() => {
+      recordIssue('warn', 'player', [
+        `${attempt.server} gave no answer: no ${hasSources ? 'video' : 'sources'} in ${timeout / 1000} s`,
+      ]);
+      fail(attempt, 'timeout');
+    }, timeout);
     return () => clearTimeout(timer);
   }, [enabled, attempt, loaded, fail, hasSources]);
 

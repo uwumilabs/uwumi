@@ -22,6 +22,7 @@ import Extensions from './extensions';
 import DataAndStorage from './data';
 import Network from './network';
 import About from './about';
+import Developer from './developer';
 import Example from './example';
 
 const IOS = Platform.OS === 'ios' && !isTV;
@@ -37,6 +38,7 @@ const TV_PANES: TVPane[] = [
   { screen: 'data', icon: 'server-outline', description: 'Backup, cache, storage', Content: DataAndStorage },
   ...(dnsAvailable ? [{ screen: 'network', icon: 'globe-outline', Content: Network } as const] : []),
   { screen: 'about', icon: 'information-circle-outline', description: 'Version, updates, community', Content: About },
+  { screen: 'developer', icon: 'code-slash-outline', description: 'Errors and warnings', Content: Developer },
   ...(__DEV__ ? [{ screen: 'example', icon: 'flask-outline', Content: Example } as const] : []),
 ];
 
@@ -177,6 +179,13 @@ const Settings = () => {
               title={SETTINGS_SCREENS.about.title}
               description={summary('Version, updates, community')}
               onPress={go('about')}
+            />
+            <NativeList.Item
+              testID="settings-row-developer"
+              icon={icon('code-slash-outline' as const)}
+              title={SETTINGS_SCREENS.developer.title}
+              description={summary('Errors and warnings')}
+              onPress={go('developer')}
             />
             {__DEV__ && (
               <NativeList.Item

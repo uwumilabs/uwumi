@@ -49,6 +49,7 @@ import {
 } from '@/api/watchQueries';
 import { isWatchedPercent, resumeAt, useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { useServerPlayback } from '@/features/watch/hooks/useServerRotation';
+import { recordIssue } from '@/stores/useErrorLogStore';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useMediaInfo } from '@/api/infoQueries';
 import { useContinueWatchingStore } from '@/stores/useContinueWatchingStore';
@@ -583,7 +584,11 @@ const Watch = () => {
         }}
         events={{
           onProgress: handleProgress,
-          onError: () => {
+          onError: (error) => {
+            recordIssue('error', 'player', [
+              `${providerName} · ${localUri ? 'downloaded file' : rotation.attempt ? labelOf(rotation.attempt.server) : 'no server'} failed (${error.code}):`,
+              error.message,
+            ]);
             if (localUri) {
               console.error('❌ The downloaded file would not play, streaming instead:', localUri);
               setDownloadFailed(true);

@@ -156,6 +156,7 @@ export const SETTINGS_SCREENS = {
   statistics: { title: 'Statistics', href: '/(settings)/statistics' },
   data: { title: 'Data and storage', href: '/(settings)/data' },
   network: { title: 'Network', href: '/(settings)/network' },
+  developer: { title: 'Developer', href: '/(settings)/developer' },
   example: { title: 'Example', href: '/(settings)/example' },
 } as const satisfies Record<string, { title: string; href: Href }>;
 

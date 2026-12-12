@@ -1,9 +1,10 @@
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { persistQueryClientSave, type PersistedClient } from '@tanstack/query-persist-client-core';
-import { hydrate, QueryClient, type InfiniteData } from '@tanstack/react-query';
+import { hydrate, QueryCache, QueryClient, type InfiniteData } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import { createMMKV } from 'react-native-mmkv';
 import { getStoredOtaVersion } from 'react-native-nitro-ota';
+import { queryKind, recordIssue } from '@/stores/useErrorLogStore';
 
 const CACHE_KEY = 'query-cache';
 export const PERSIST_MAX_AGE = 24 * 60 * 60 * 1000;
@@ -17,6 +18,8 @@ const storage = createMMKV({ id: 'query-cache' });
 
 // A module, not component state, so code outside React (the episode alerts) shares the cache
 export const queryClient = new QueryClient({
+  // Straight to the log, not console: a warning per failed request would cover the screen in LogBox toasts
+  queryCache: new QueryCache({ onError: (error, query) => recordIssue('warn', queryKind(query.queryKey), [error]) }),
   defaultOptions: {
     queries: {
       retry: 1,
