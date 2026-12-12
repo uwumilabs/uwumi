@@ -23,7 +23,12 @@ import {
   type ServerPhase,
 } from '@/features/watch/components/ServerStatus';
 import { ServerMenuItem, ServerMenuView } from '@/features/watch/components/ServerMenu';
-import { SubtitleStyleItem, SubtitleStyleViews } from '@/features/watch/components/SubtitleStyleMenu';
+import {
+  SubtitleStyleItem,
+  SubtitleStylePanel,
+  SubtitleStyleViews,
+  useSubtitleStylePanel,
+} from '@/features/watch/components/SubtitleStyleMenu';
 import { pickedSubtitleTrack } from '@/features/watch/subtitleFile';
 import ProviderSelection from '@/features/watch/components/ProviderSelection';
 import { useQueryClient } from '@tanstack/react-query';
@@ -37,7 +42,7 @@ import {
   type EpisodeContext,
   type EpisodeItem,
 } from '@/utils/episodes';
-import { episodeWatchHref, infoHref, useWatchParams, watchHref } from '@/utils/routes';
+import { episodeWatchHref, infoHref, SETTINGS_SCREENS, useWatchParams, watchHref } from '@/utils/routes';
 import { infoTitle, isMovieType } from '@/utils/media';
 import { useEpisodeList } from '@/hooks/useEpisodeList';
 import {
@@ -48,7 +53,7 @@ import {
   canSearchExternalSubtitles,
 } from '@/api/watchQueries';
 import { isWatchedPercent, resumeAt, useWatchProgressStore } from '@/stores/useWatchProgressStore';
-import { useServerPlayback } from '@/features/watch/hooks/useServerRotation';
+import { useServerPlayback, type ServerFailure } from '@/features/watch/hooks/useServerRotation';
 import { recordIssue } from '@/stores/useErrorLogStore';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useMediaInfo } from '@/api/infoQueries';
@@ -76,6 +81,13 @@ import {
   type SubtitleTrack as PlayerSubtitleTrack,
 } from 'react-native-video-toolkit';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
+
+// The player's errors for a video the device can't decode (Media3's decoder and container codes, its format check)
+// or open (AVFoundation's -11828 and -11829, as for an MKV on iOS): another try of the same file can't help
+const UNSUPPORTED_VIDEO =
+  /ERROR_CODE_DECOD|ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED|NO_EXCEEDS_CAPABILITIES|NO_UNSUPPORTED_TYPE|AVFoundationErrorDomain -1182[89]/;
+
+const failureOf = (message: string): ServerFailure => (UNSUPPORTED_VIDEO.test(message) ? 'unsupported' : 'playback');
 
 const Watch = () => {
   const router = useRouter();
@@ -106,6 +118,7 @@ const Watch = () => {
   const { enterFullscreen, exitFullscreen } = useFullscreen();
   const navigation = useNavigation();
   const [episodesOpen, setEpisodesOpen] = useState(false);
+  const stylePanel = useSubtitleStylePanel();
   const openEpisodes = useCallback(() => setEpisodesOpen(true), []);
   const closeEpisodes = useCallback(() => setEpisodesOpen(false), []);
 
@@ -550,6 +563,7 @@ const Watch = () => {
         <ServerStatusScreen
           phase={phase}
           title={shownTitle}
+          episodeName={isMovieType(type) ? shownTitle : seasonEpisodeLabel(seasonNumber, episodeNumber)}
           poster={poster}
           error={statusError}
           providerName={providerName}
@@ -561,6 +575,7 @@ const Watch = () => {
               ? () => (missingOnProvider ? refetchList() : serversQuery.refetch())
               : rotation.retryAll
           }
+          onDetails={() => router.push(SETTINGS_SCREENS.developer.href)}
           changeProvider={<ProviderSelection mediaType={mediaType} isDubbed={params.isDubbed} size="sm" />}
         />
       </ThemedView>
@@ -591,10 +606,11 @@ const Watch = () => {
             ]);
             if (localUri) {
               console.error('❌ The downloaded file would not play, streaming instead:', localUri);
+              toast.show({ label: 'This download won’t play', description: 'Streaming the episode instead' });
               setDownloadFailed(true);
               return;
             }
-            playback.onError(playheadRef.current);
+            playback.onError(playheadRef.current, failureOf(error.message));
           },
           onLoad: ({ duration }) => {
             const resume = playback.onLoad();
@@ -642,7 +658,7 @@ const Watch = () => {
             beforeSubtitleTracks: (
               <>
                 {!isTV && <AddSubtitlesItem canSearch={canSearchSubtitles} onAddFile={addSubtitleFile} />}
-                <SubtitleStyleItem />
+                <SubtitleStyleItem onOpen={stylePanel.show} />
               </>
             ),
             beforeMenuItems: serverNames.length ? (
@@ -660,7 +676,7 @@ const Watch = () => {
                 {!isTV && canSearchSubtitles && (
                   <AddSubtitlesViews onAddFile={addSubtitleFile} onSearch={searchSubtitles} />
                 )}
-                <SubtitleStyleViews />
+                {isTV && <SubtitleStyleViews />}
               </>
             ),
             beforeTitle: (
@@ -716,7 +732,9 @@ const Watch = () => {
           label={
             localUri
               ? 'Loading the download'
-              : `Loading ${rotation.attempt ? labelOf(rotation.attempt.server) : ''} · ${position} of ${rotation.order.length}`
+              : rotation.attempt?.reloads
+                ? `Reconnecting to ${labelOf(rotation.attempt.server)}`
+                : `Starting ${rotation.attempt ? labelOf(rotation.attempt.server) : ''} · ${position} of ${rotation.order.length}`
           }
           notice={rotation.switched && rotation.attempt ? switchNotice(rotation.attempt.server) : undefined}
         />
@@ -737,6 +755,7 @@ const Watch = () => {
           onSelect={openEpisode}
         />
       </PerfProfiler>
+      <SubtitleStylePanel panel={stylePanel} />
     </ThemedView>
   );
 };

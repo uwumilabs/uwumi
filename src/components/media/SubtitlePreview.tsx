@@ -6,7 +6,7 @@ import { useSubtitleStyle } from '@/stores/usePlayerSettingsStore';
 import { subtitlesTheme } from '@/utils/subtitleStyle';
 
 // 2 s, 16:9, a light half and a dark half, so the style shows over both
-const CLIP = require('../../../../assets/videos/subtitle-preview.mp4');
+const CLIP = require('../../../assets/videos/subtitle-preview.mp4');
 
 const CUES = 'WEBVTT\n\n00:00.000 --> 00:02.000\nThis is how subtitles will look\n';
 

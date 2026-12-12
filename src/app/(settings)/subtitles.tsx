@@ -5,7 +5,7 @@ import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { List as NativeList } from '@/components/native/list/List';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { isTV } from '@/utils/tv';
-import { SubtitlePreview } from '@/features/settings/components/SubtitlePreview';
+import { SubtitlePreview } from '@/components/media/SubtitlePreview';
 import { SectionTitle, ThemedView } from '@/components/ui/ui-primitives';
 import { resetSubtitleStyle, useIsDefaultSubtitleStyle, useSubtitleSetting } from '@/stores/usePlayerSettingsStore';
 import {

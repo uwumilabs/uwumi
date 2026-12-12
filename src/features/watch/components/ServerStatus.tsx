@@ -26,7 +26,24 @@ const FAILURE_LABELS: Record<ServerFailure, string> = {
   'no-video': 'no video',
   unavailable: 'error',
   playback: 'didn’t play',
+  unsupported: 'can’t play on this device',
   timeout: 'no answer',
+};
+
+// Past this, the card says some sites are slow, so a long wait reads as working rather than stuck
+const SLOW_SECONDS = 15;
+
+/** Whole seconds since `key` last changed, counting while mounted */
+const useElapsedSeconds = (key: string) => {
+  const [elapsed, setElapsed] = useState({ key, seconds: 0 });
+  useEffect(() => {
+    const timer = setInterval(
+      () => setElapsed((last) => ({ key, seconds: last.key === key ? last.seconds + 1 : 1 })),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [key]);
+  return elapsed.key === key ? elapsed.seconds : 0;
 };
 
 /** A server's readable name, and why it failed if it did, as the settings menu lists it */
@@ -36,9 +53,9 @@ export const serverLabel = (label: string, failure?: ServerFailure) =>
 const NOTICE_MS = 2500;
 
 /** One server in the status card: its name and where it stands; tap to try it */
-const ServerRow = ({ chip, onPress }: { chip: ServerChip; onPress: () => void }) => {
+const ServerRow = ({ chip, seconds, onPress }: { chip: ServerChip; seconds: number; onPress: () => void }) => {
   const current = chip.state === 'current';
-  const state = chip.reason ? FAILURE_LABELS[chip.reason] : current ? 'loading…' : 'next';
+  const state = chip.reason ? FAILURE_LABELS[chip.reason] : current ? `getting sources · ${seconds} s` : 'next';
   return (
     <TVFocusWrapper
       testID="server-chip"
@@ -65,6 +82,7 @@ const ServerRow = ({ chip, onPress }: { chip: ServerChip; onPress: () => void })
 export const ServerStatusScreen = ({
   phase,
   title,
+  episodeName,
   poster,
   providerName,
   chips,
@@ -72,10 +90,13 @@ export const ServerStatusScreen = ({
   onBack,
   onPick,
   onRetry,
+  onDetails,
   changeProvider,
 }: {
   phase: ServerPhase;
   title?: string;
+  /** "S1 · EP 2", or a film's title: what won't play */
+  episodeName?: string;
   poster?: string;
   providerName: string;
   chips: ServerChip[];
@@ -84,11 +105,14 @@ export const ServerStatusScreen = ({
   onBack: () => void;
   onPick: (name: string) => void;
   onRetry?: () => void;
+  /** Opens the error log (Settings › Developer), where each server's own error is */
+  onDetails?: () => void;
   changeProvider: ReactNode;
 }) => {
   const { accent } = useCurrentTheme();
   const current = chips.findIndex((chip) => chip.state === 'current');
   const lastFailed = [...chips].reverse().find((chip) => chip.reason);
+  const seconds = useElapsedSeconds(`${phase}|${chips[current]?.name ?? ''}`);
   const failure =
     phase === 'unavailable' ? describeError(error, { source: providerName, what: 'this episode' }) : undefined;
   const heading = {
@@ -97,14 +121,17 @@ export const ServerStatusScreen = ({
         ? 'Getting servers…'
         : lastFailed
           ? `${lastFailed.label} didn’t start, trying ${chips[current]!.label}`
-          : `Starting ${chips[current]!.label}…`,
-    exhausted: 'No server worked for this episode',
+          : `Getting sources from ${chips[current]!.label}`,
+    exhausted: `${episodeName ?? 'This episode'} won’t play on ${providerName}`,
     unavailable: failure?.title ?? '',
     missing: notOnProvider(providerName).title,
   }[phase];
   const detail = {
-    finding: current >= 0 ? `Server ${current + 1} of ${chips.length} · usually takes a few seconds` : undefined,
-    exhausted: 'Try them again, or another extension.',
+    finding:
+      current >= 0
+        ? `Server ${current + 1} of ${chips.length} · ${seconds >= SLOW_SECONDS ? 'some sites take up to a minute' : 'usually takes a few seconds'}`
+        : undefined,
+    exhausted: `All ${chips.length} servers were tried. Try them again, or another extension.`,
     unavailable: failure?.message,
     missing: notOnProvider(providerName).detail,
   }[phase];
@@ -141,7 +168,7 @@ export const ServerStatusScreen = ({
           {showServers && (
             <HUYStack className="gap-0.5">
               {chips.map((chip) => (
-                <ServerRow key={chip.name} chip={chip} onPress={() => onPick(chip.name)} />
+                <ServerRow key={chip.name} chip={chip} seconds={seconds} onPress={() => onPick(chip.name)} />
               ))}
             </HUYStack>
           )}
@@ -152,6 +179,11 @@ export const ServerStatusScreen = ({
               </Button>
             )}
             {changeProvider}
+            {onDetails && (phase === 'exhausted' || phase === 'unavailable') && (
+              <Button testID="server-status-details" size="sm" variant="ghost" onPress={onDetails}>
+                <Button.Label>Details</Button.Label>
+              </Button>
+            )}
           </HUXStack>
         </HUYStack>
       </View>
@@ -176,6 +208,7 @@ export const ServerLoadingOverlay = ({
     return () => clearTimeout(timer);
   }, [notice]);
   const showNotice = !loading && !!notice && expiredNotice !== notice;
+  const seconds = useElapsedSeconds(label);
   // Unmounted rather than faded out: Android picture-in-picture hides and restores the app's views, and an
   // opacity-hidden overlay comes back visible afterwards
   if (!loading && !showNotice) return null;
@@ -188,7 +221,9 @@ export const ServerLoadingOverlay = ({
         ) : (
           <IoniconsIcon name="checkmark-circle" size={16} color="white" />
         )}
-        <Text className="text-sm text-white">{loading ? label : notice}</Text>
+        <Text className="text-sm text-white" style={{ fontVariant: ['tabular-nums'] }}>
+          {loading ? (seconds > 0 ? `${label} · ${seconds} s` : label) : notice}
+        </Text>
       </HUXStack>
     </VideoPlayer.Overlay>
   );

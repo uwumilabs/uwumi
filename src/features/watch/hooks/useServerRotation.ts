@@ -4,8 +4,11 @@ import { NoSourcesError, useEpisodeServers, useEpisodeSources, type EpisodeTarge
 import { lastServerKey, useLastServerStore } from '@/stores/useLastServerStore';
 import { recordIssue } from '@/stores/useErrorLogStore';
 
-/** Why a server was skipped. `timeout`: no sources within SOURCES_TIMEOUT_MS, or no video ATTEMPT_TIMEOUT_MS after them */
-export type ServerFailure = 'unavailable' | 'no-video' | 'playback' | 'timeout';
+/**
+ * Why a server was skipped. `timeout`: no sources within SOURCES_TIMEOUT_MS, or no video ATTEMPT_TIMEOUT_MS after them.
+ * `unsupported`: the device can't decode or open its video (10-bit HEVC on an emulator, MKV on iOS)
+ */
+export type ServerFailure = 'unavailable' | 'no-video' | 'playback' | 'unsupported' | 'timeout';
 
 /** One try of one server. Results from any other try are ignored, so a late error can't skip the next server. */
 interface ServerAttempt {
@@ -143,11 +146,13 @@ export function useServerPlayback(target: EpisodeTarget, enabled: boolean) {
   }, [attemptKey, attempt, remember, rememberKey, key]);
 
   const onError = useCallback(
-    (playhead: number) => {
+    (playhead: number, reason: ServerFailure = 'playback') => {
       if (!attempt) return;
       if (loaded) resumeRef.current = { key, at: playhead };
-      if (loaded && attempt.reloads === 0 && Date.now() - loadedAtRef.current > MID_PLAYBACK_MS) reload(attempt);
-      else fail(attempt, 'playback');
+      // A stream the device can't decode won't decode on a reload either
+      const broke = loaded && reason !== 'unsupported' && Date.now() - loadedAtRef.current > MID_PLAYBACK_MS;
+      if (broke && attempt.reloads === 0) reload(attempt);
+      else fail(attempt, reason);
     },
     [attempt, loaded, key, reload, fail],
   );
