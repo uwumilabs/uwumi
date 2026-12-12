@@ -31,6 +31,8 @@ import { useShownTitle } from '@/api/infoQueries';
 import { hexToRGB } from '@/utils/format';
 import { isTV } from '@/utils/tv';
 import { INFO_HERO_HEIGHT } from './InfoHeader';
+import { showsTwoPanes, SIDE_PANE_WIDTH } from '@/utils/layout';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { useInfoActions } from '@/features/info/hooks/useInfoActions';
 import { useSelectionActions } from '@/features/info/hooks/useSelectionActions';
 import { useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
@@ -164,16 +166,18 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
     return true;
   });
 
+  // Two panes keep it see-through: the details' pane shows the title, and the list's pane starts below the bar
+  const twoPanes = showsTwoPanes(useShownWindowDimensions().width);
   const filled = useFadeWhen(() => {
     'worklet';
-    return scroll.y.get() > FILL_AT;
+    return !twoPanes && scroll.y.get() > FILL_AT;
   });
   // Once the hero has scrolled under the bar, or halfway down a page too short to scroll that far (a movie with few
   // episodes). Never before the fill, so the title never shows on a see-through bar.
   const titleAt = INFO_HERO_HEIGHT - height;
   const titled = useFadeWhen(() => {
     'worklet';
-    return scroll.y.get() > Math.max(FILL_AT, Math.min(titleAt, scroll.max.get() / 2));
+    return !twoPanes && scroll.y.get() > Math.max(FILL_AT, Math.min(titleAt, scroll.max.get() / 2));
   });
   const fillStyle = useAnimatedStyle(() => ({ opacity: filled.get() }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: 1 - filled.get() }));
@@ -187,8 +191,11 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
     <HeaderHeightContext.Provider value={height}>
       <Stack.Screen options={{ headerShown: false }} />
       {children}
-      {/* Runs on past the bar and fades out gradually, even where the bar is short (TV has no status bar above it) */}
-      <Animated.View pointerEvents="none" style={[styles.top, { height: height * 1.7 }, scrimStyle]}>
+      {/* Runs on past the bar and fades out gradually, even where the bar is short (TV has no status bar above it). Only
+          over the artwork: with two panes, the list's tabs sit right below the bar */}
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.top, { height: height * 1.7 }, twoPanes && styles.besideList, scrimStyle]}>
         <LinearGradient
           colors={[
             hexToRGB(theme.screenBackground, 0.95),
@@ -251,5 +258,6 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
+  besideList: { right: undefined, width: SIDE_PANE_WIDTH },
   toolbar: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });

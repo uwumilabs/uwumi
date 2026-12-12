@@ -33,6 +33,7 @@ import { queryError } from '@/utils/errors';
 import { chapterDetails, chapterTitle } from '@/utils/manga';
 import { formatLabel, infoTitle, type MediaItem } from '@/utils/media';
 import { infoHref, readerHref, useShowParams } from '@/utils/routes';
+import { SIDE_PANE_WIDTH } from '@/utils/layout';
 import { isTV, tvFocusScrollProps, TV_SNAP_START } from '@/utils/tv';
 import { AboutTab } from './AboutTab';
 import { EpisodeFilterSheet } from './EpisodeFilterSheet';
@@ -245,13 +246,14 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
   }, [chapters, query, unreadOnly, read, order]);
 
   const rows = useMemo<Row[]>(() => {
-    const list: Row[] = [{ kind: 'strip' }];
+    // Two panes show the strip above the list instead
+    const list: Row[] = strip.twoPanes ? [] : [{ kind: 'strip' }];
     if (tab === 'about') return [...list, { kind: 'about' }];
     if (isLoading) return [...list, { kind: 'loading' }];
     if (!chapters.length) return [...list, { kind: 'failed' }];
     if (!shown.length) return [...list, { kind: 'no-match' }];
     return [...list, ...shown.map((chapter) => ({ kind: 'chapter' as const, chapter }))];
-  }, [tab, isLoading, chapters.length, shown]);
+  }, [strip.twoPanes, tab, isLoading, chapters.length, shown]);
 
   const open = useCallback(
     (chapter: Pick<IMangaChapter, 'id'>) =>
@@ -264,8 +266,7 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
     const index = rows.findIndex((row) => row.kind === 'chapter' && row.chapter === chapter);
     if (index < 0) return;
     // FlashList's viewOffset scrolls further when positive: negative leaves room for the bar and the strip
-    const scrollTo = () =>
-      listRef.current?.scrollToIndex({ index, animated: true, viewOffset: -(headerHeight + strip.stripHeight) });
+    const scrollTo = () => listRef.current?.scrollToIndex({ index, animated: true, viewOffset: -strip.coveredTop });
     scrollTo()?.then(scrollTo);
   };
   const submitQuery = () => {
@@ -401,56 +402,52 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
     </Button>
   );
 
-  return (
+  const header = (
+    <View onLayout={strip.onHeaderLayout}>
+      <InfoHeader play={play} afterStory={<AnimeAdaptation />} />
+    </View>
+  );
+
+  const list = (
+    <AnimatedFlashList
+      ref={listRef}
+      testID="manga-page"
+      data={rows}
+      renderItem={renderItem}
+      keyExtractor={(row) => (row.kind === 'chapter' ? row.chapter.id : row.kind)}
+      getItemType={(row) => row.kind}
+      ListHeaderComponent={strip.twoPanes ? undefined : header}
+      ListFooterComponent={<View className="h-28" />}
+      onScroll={strip.onScroll}
+      onCommitLayoutEffect={() => strip.pinPending() && tab === 'episodes' && strip.pinNow()}
+      maintainVisibleContentPosition={{ disabled: true }}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      renderScrollComponent={GestureScrollView}
+      removeClippedSubviews={isTV ? false : undefined}
+      // TV: the focused chapter lands one row below the pinned bar and strip, so the one before it shows. Centring
+      // can't allow for an inset this tall: react-native-tvos centres on the padding's half
+      {...tvFocusScrollProps(headerHeight + strip.stripHeight + CHAPTER_CONTEXT)}
+    />
+  );
+
+  // Over the chapters, from the screen's top: in the list's pane with two panes
+  const overList = (
     <>
-      <AnimatedFlashList
-        ref={listRef}
-        testID="manga-page"
-        data={rows}
-        renderItem={renderItem}
-        keyExtractor={(row) => (row.kind === 'chapter' ? row.chapter.id : row.kind)}
-        getItemType={(row) => row.kind}
-        ListHeaderComponent={
-          <View onLayout={strip.onHeaderLayout}>
-            <InfoHeader play={play} afterStory={<AnimeAdaptation />} />
-          </View>
-        }
-        ListFooterComponent={<View className="h-28" />}
-        onScroll={strip.onScroll}
-        onCommitLayoutEffect={() => strip.pinPending() && tab === 'episodes' && strip.pinNow()}
-        maintainVisibleContentPosition={{ disabled: true }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        renderScrollComponent={GestureScrollView}
-        removeClippedSubviews={isTV ? false : undefined}
-        // TV: the focused chapter lands one row below the pinned bar and strip, so the one before it shows. Centring
-        // can't allow for an inset this tall: react-native-tvos centres on the padding's half
-        {...tvFocusScrollProps(headerHeight + strip.stripHeight + CHAPTER_CONTEXT)}
-      />
-      {strip.everPinned && (
-        <Animated.View
-          pointerEvents={strip.pinned ? 'box-none' : 'none'}
-          style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, strip.stripStyle]}>
-          {stripRow}
-        </Animated.View>
-      )}
       {tab === 'episodes' && strip.pinned && !isTV && shown.length >= SCRUBBER_MIN && (
         <EpisodeScrubber
-          scroll={scroll}
+          scroll={strip.listScroll}
           pinnedAt={strip.pinnedAt}
           top={headerHeight + strip.stripHeight + 8}
           bottom={target ? 100 : 32}
           count={shown.length}
           labelOf={(index) => String(shown[index]?.chapterNumber ?? index + 1)}
           onScrub={(fraction) => {
-            // The row the thumb names, from the list's own layout of it, under the strip
-            const layout = listRef.current?.getLayout(1 + Math.round(fraction * (shown.length - 1)));
-            if (layout) {
-              listRef.current?.scrollToOffset({
-                offset: Math.max(0, strip.pinnedAt.get() + layout.y - strip.stripHeight),
-                animated: false,
-              });
-            }
+            // The row the thumb names, from the list's own layout of it (after the strip's row, with one pane), under
+            // the strip
+            const first = strip.twoPanes ? 0 : 1;
+            const layout = listRef.current?.getLayout(first + Math.round(fraction * (shown.length - 1)));
+            if (layout) listRef.current?.scrollToOffset({ offset: strip.offsetOfRow(layout.y), animated: false });
           }}
           onTap={() => undefined}
         />
@@ -465,6 +462,39 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
             <Button.Label className="font-bold">Continue Ch {target.chapter.chapterNumber ?? ''}</Button.Label>
           </Button>
         </View>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      {strip.twoPanes ? (
+        <View className="flex-1 flex-row">
+          <Animated.ScrollView
+            style={{ width: SIDE_PANE_WIDTH, flexGrow: 0 }}
+            onScroll={strip.onHeaderPaneScroll}
+            scrollEventThrottle={16}
+            showsVerticalScrollIndicator={false}>
+            {header}
+          </Animated.ScrollView>
+          <View className="flex-1" style={{ paddingTop: headerHeight }}>
+            <View onLayout={strip.onStripLayout}>{stripRow}</View>
+            {list}
+            {overList}
+          </View>
+        </View>
+      ) : (
+        <>
+          {list}
+          {strip.showsPinnedCopy && (
+            <Animated.View
+              pointerEvents={strip.pinned ? 'box-none' : 'none'}
+              style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, strip.stripStyle]}>
+              {stripRow}
+            </Animated.View>
+          )}
+          {overList}
+        </>
       )}
       <EpisodeFilterSheet
         open={filtersOpen}

@@ -16,6 +16,9 @@ import { infoTitle, mediaTypeLabel, type MediaItem } from '@/utils/media';
 import { searchHref } from '@/utils/routes';
 import { POSTER_WIDTH, RESULT_ROW_HEIGHT, SearchResultRow } from './SearchResultRow';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
+import { SIDE_PANE_WIDTH } from '@/utils/layout';
+import { isTV } from '@/utils/tv';
 
 // Anime and manga share titles, so a search that finds nothing in one may be looking for the other
 const OTHER_TYPE: Partial<Record<MediaType, MediaType>> = {
@@ -60,6 +63,9 @@ export const SearchResults = ({
   const router = useRouter();
   const theme = useCurrentTheme();
   const titleLanguage = useTitleLanguage();
+  // As many phone-wide columns of rows as fit: one on a phone, three across a tablet held sideways
+  const { width } = useShownWindowDimensions();
+  const columns = isTV ? 1 : Math.max(1, Math.floor(width / SIDE_PANE_WIDTH));
   const search = useSearch<MediaItem>(mediaType, query, true, filters);
   const items = toCardItems(search.data);
   const error = queryError(search);
@@ -134,9 +140,10 @@ export const SearchResults = ({
   return (
     <List<MediaItem>
       // A new query or filter starts at the top; FlashList would keep the last first row in view
-      key={`${query}|${JSON.stringify(filters)}`}
+      key={`${query}|${JSON.stringify(filters)}|${columns}`}
       testID="search-results"
       data={items}
+      numColumns={columns}
       keyExtractor={(item) => `${item.type}-${item.id}`}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"

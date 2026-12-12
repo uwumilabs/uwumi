@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Button } from '@/components/ui/Button';
+import { HUXStack } from '@/components/ui/ui-primitives';
 import { BaseButton, VideoPlayer, useProgress, useSettings, useVideoSelector } from 'react-native-video-toolkit';
 import { usePlayerSettingsStore } from '@/stores/usePlayerSettingsStore';
 import { type SkipTime } from '@/api/watchQueries';
@@ -8,6 +9,8 @@ import { isTV } from '@/utils/tv';
 
 // An outro that runs this close to the end leads straight into the next episode
 const OUTRO_TAIL_SECONDS = 5;
+// Where no outro time is known: how long before the end to offer the next episode
+const CREDITS_SECONDS = 45;
 
 const SKIP_LABELS: Record<SkipTime['type'], string> = {
   intro: 'Skip intro',
@@ -20,18 +23,27 @@ export interface UpNext {
   title?: string;
 }
 
-/** The intro, recap or outro playing now, or the outro that ends the episode (then the skip plays the next one) */
+/**
+ * The intro, recap or outro playing now, or the outro that ends the episode (then the skip plays the next one). With no
+ * outro time (a TMDB show, an episode AniSkip doesn't know), the episode's last stretch offers the next one instead, as
+ * the credits usually run then.
+ */
 const useSkipAction = (skipTimes: SkipTime[], upNext: UpNext | undefined, onNext: () => void) => {
   const { currentTime, duration, seek } = useProgress();
   // The player rewinds to 0:00 when a source ends, which would offer "Skip intro" under the Up next card
   const ended = useVideoSelector((state) => state.ended);
+  if (ended) return null;
+  const next = { label: `Next · ${upNext?.label ?? ''}`, onPress: onNext };
   // Ends a second early so the button doesn't flash as playback leaves the range
   const active = skipTimes.find(({ start, end }) => currentTime >= start && currentTime < end - 1);
-  if (ended || !active) return null;
-  if (active.type === 'outro' && upNext && duration > 0 && active.end >= duration - OUTRO_TAIL_SECONDS) {
-    return { label: `Next · ${upNext.label}`, onPress: onNext };
+  if (active) {
+    return active.type === 'outro' && upNext && duration > 0 && active.end >= duration - OUTRO_TAIL_SECONDS
+      ? next
+      : { label: SKIP_LABELS[active.type], onPress: () => seek(active.end) };
   }
-  return { label: SKIP_LABELS[active.type], onPress: () => seek(active.end) };
+  const knowsOutro = skipTimes.some(({ type }) => type === 'outro');
+  const inCredits = duration > CREDITS_SECONDS * 4 && currentTime >= duration - CREDITS_SECONDS;
+  return upNext && !knowsOutro && inCredits ? next : null;
 };
 
 /**
@@ -58,47 +70,68 @@ interface SkipProps {
   onNext: () => void;
 }
 
+/** The skip, and its label kept while the button fades out, so it doesn't shrink to an empty label */
+const useShownSkip = ({ skipTimes, upNext, onNext }: SkipProps) => {
+  const action = useSkipAction(skipTimes, upNext, onNext);
+  const [lastLabel, setLastLabel] = useState(action?.label);
+  if (action && action.label !== lastLabel) setLastLabel(action.label);
+  return { action, label: action?.label ?? lastLabel ?? '' };
+};
+
+const SkipActionButton = ({ skip, visible }: { skip: ReturnType<typeof useShownSkip>; visible: boolean }) => (
+  <VideoPlayer.SkipButton
+    testID="watch-skip"
+    label={skip.label}
+    visible={visible}
+    onPress={() => skip.action?.onPress()}
+    style={styles.skip}
+    textStyle={styles.skipLabel}
+    tvFocusedStyle={styles.skipFocused}
+  />
+);
+
 /**
- * For the controls' bottom row, with `skipForward`: the jump where AniSkip knows no intro or outro. A plain button,
- * so it doesn't take the TV focus at the start of every episode.
+ * The controls' row above the seek bar: the skip while an intro, recap or outro plays, else the jump where AniSkip
+ * knows no intro or outro (`skipForward`). The jump is a plain button, so it doesn't take the TV focus at the start of
+ * every episode. The skip stays mounted, collapsed, while there's none, so on TV it hands the focus on as it hides.
  */
-export const SkipSlot = ({ skipTimes, skipForward = false }: { skipTimes: SkipTime[]; skipForward?: boolean }) => {
-  const jump = useForwardJump(skipTimes, skipForward);
-  if (!jump) return null;
+export const SkipSlot = ({ skipForward = false, ...props }: SkipProps & { skipForward?: boolean }) => {
+  const skip = useShownSkip(props);
+  const jump = useForwardJump(props.skipTimes, skipForward);
+  const controlsVisible = useVideoSelector((state) => state.controlsVisible);
   return (
-    <BaseButton testID="watch-jump" onTap={jump.onPress}>
-      <Button variant="secondary">{jump.label}</Button>
-    </BaseButton>
+    <HUXStack className="justify-end">
+      {jump && !skip.action && (
+        <BaseButton testID="watch-jump" onTap={jump.onPress}>
+          <Button variant="secondary">{jump.label}</Button>
+        </BaseButton>
+      )}
+      <View style={skip.action ? undefined : styles.collapsed}>
+        <SkipActionButton skip={skip} visible={!!skip.action && controlsVisible} />
+      </View>
+    </HUXStack>
   );
 };
 
 /**
- * Over the video, above the seek bar, with or without the controls: the skip while an intro, recap or outro plays.
- * On TV it takes the focus as it appears, so one Select skips.
+ * Over the video while the controls are hidden: the same skip, low in the corner where the seek bar would be. On TV
+ * it takes the focus as it appears, so one Select skips.
  */
-export const PlayerOverlay = ({ skipTimes, upNext, onNext }: SkipProps) => {
-  const action = useSkipAction(skipTimes, upNext, onNext);
-  // Kept while the button fades out, so it doesn't shrink to an empty label
-  const [lastLabel, setLastLabel] = useState(action?.label);
-  if (action && action.label !== lastLabel) setLastLabel(action.label);
+export const PlayerOverlay = (props: SkipProps) => {
+  const skip = useShownSkip(props);
+  const controlsVisible = useVideoSelector((state) => state.controlsVisible);
   return (
     <VideoPlayer.Overlay pointerEvents="box-none" style={styles.floating}>
-      <VideoPlayer.SkipButton
-        testID="watch-skip"
-        label={action?.label ?? lastLabel ?? ''}
-        visible={!!action}
-        onPress={() => action?.onPress()}
-        style={styles.skip}
-        textStyle={styles.skipLabel}
-        tvFocusedStyle={styles.skipFocused}
-      />
+      <SkipActionButton skip={skip} visible={!!skip.action && !controlsVisible} />
     </VideoPlayer.Overlay>
   );
 };
 
-// Above the controls' bottom bar, where the board puts it, so it never covers the seek bar
 const styles = StyleSheet.create({
-  floating: { alignItems: 'flex-end', justifyContent: 'flex-end', padding: 16, paddingBottom: isTV ? 168 : 104 },
+  // Lined up with the skip in the controls, inside their 20 pt of fullscreen padding
+  floating: { alignItems: 'flex-end', justifyContent: 'flex-end', paddingRight: 20, paddingBottom: isTV ? 48 : 24 },
+  // A hidden button keeps its size, which would hold the seek bar up
+  collapsed: { height: 0, overflow: 'hidden' },
   // White and solid, so it reads over any frame
   skip: {
     height: isTV ? 72 : 38,

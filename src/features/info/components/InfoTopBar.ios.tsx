@@ -9,6 +9,8 @@ import { useSelectionActions } from '@/features/info/hooks/useSelectionActions';
 import { useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { INFO_HERO_HEIGHT } from './InfoHeader';
+import { showsTwoPanes } from '@/utils/layout';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import type { InfoTopBarProps } from './InfoTopBar';
 
 /** While episodes are selected: the header says how many, with a way out and Select all; a toolbar acts on them */
@@ -81,9 +83,11 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
   const [solid, setSolid] = useState(false);
   const selecting = useIsSelecting();
 
+  // Two panes keep it see-through: the details' pane shows the title, and the list's pane starts below the header
+  const twoPanes = showsTwoPanes(useShownWindowDimensions().width);
   const solidAt = INFO_HERO_HEIGHT - headerHeight;
   useAnimatedReaction(
-    () => scroll.y.get() > solidAt,
+    () => !twoPanes && scroll.y.get() > solidAt,
     (now, before) => {
       if (now !== before) scheduleOnRN(setSolid, now);
     },

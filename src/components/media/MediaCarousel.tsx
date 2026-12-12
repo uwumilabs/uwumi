@@ -2,7 +2,7 @@ import React, { memo, useCallback, useMemo } from 'react';
 import { browseHref } from '@/utils/routes';
 import { Text, View } from 'react-native';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
-import { CardRow, ROW, rowCardWidth } from '@/components/tv/TVRow';
+import { CardRow, cardsAcross, ROW, rowCardWidth } from '@/components/tv/TVRow';
 import { useRouter } from 'expo-router';
 import type { InfiniteData } from '@tanstack/react-query';
 import type { ISearch } from 'react-native-consumet/core';
@@ -81,7 +81,7 @@ export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
     const placeholder = isLoading ? (
       <SkeletonGroup isLoading animation={false}>
         <HUXStack className="overflow-hidden" style={{ paddingLeft: ROW.padding, gap: ROW.gap }}>
-          {Array.from({ length: Math.ceil(CARDS_PER_SCREEN) }).map((_, i) => (
+          {Array.from({ length: Math.ceil(cardsAcross(screenWidth, CARDS_PER_SCREEN)) }).map((_, i) => (
             <View key={i} style={{ width: cardWidth }} className={CARD_ASPECT_CLASS}>
               <SkeletonGroup.Item className="w-full h-full rounded-lg" />
             </View>

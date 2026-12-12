@@ -5,6 +5,8 @@ import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { List as NativeList } from '@/components/native/list/List';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { isTV } from '@/utils/tv';
+import { showsTwoPanes } from '@/utils/layout';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { SubtitlePreview } from '@/components/media/SubtitlePreview';
 import { SubtitleStyleStepper } from '@/features/watch/components/SubtitleStyleMenu';
 import { SectionTitle, ThemedView } from '@/components/ui/ui-primitives';
@@ -62,32 +64,44 @@ const SubtitlesTV = () => {
 
 const Subtitles = () => {
   const isDefault = useIsDefaultSubtitleStyle();
+  // Beside the rows on a wide window, where it would otherwise be taller than the screen and scroll away with them
+  const twoPanes = showsTwoPanes(useShownWindowDimensions().width);
   if (isTV) return <SubtitlesTV />;
 
+  const preview = (
+    <View className="px-4 pb-2 pt-4">
+      <SubtitlePreview />
+    </View>
+  );
   return (
     <ThemedView testID="subtitle-style-screen">
       <ChoiceRowHost>
-        <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-          <View className="px-4 pb-2 pt-4">
-            <SubtitlePreview />
-          </View>
-          {SUBTITLE_STYLE_SECTIONS.map((section) => (
-            <React.Fragment key={section.key}>
-              <SectionTitle>{section.title}</SectionTitle>
-              <NativeList variant="flat">
-                {SUBTITLE_STYLE_ROWS.filter((row) => row.section === section.key).map((row) => (
-                  <StyleChoiceRow key={row.key} row={row} />
-                ))}
-              </NativeList>
-            </React.Fragment>
-          ))}
+        <View className="flex-1 flex-row">
+          <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 32 }}>
+            {!twoPanes && preview}
+            {SUBTITLE_STYLE_SECTIONS.map((section) => (
+              <React.Fragment key={section.key}>
+                <SectionTitle>{section.title}</SectionTitle>
+                <NativeList variant="flat">
+                  {SUBTITLE_STYLE_ROWS.filter((row) => row.section === section.key).map((row) => (
+                    <StyleChoiceRow key={row.key} row={row} />
+                  ))}
+                </NativeList>
+              </React.Fragment>
+            ))}
 
-          <View className="mx-4 mt-6">
-            <Button testID="subtitle-style-reset" variant="outline" isDisabled={isDefault} onPress={resetSubtitleStyle}>
-              Reset to default
-            </Button>
-          </View>
-        </ScrollView>
+            <View className="mx-4 mt-6">
+              <Button
+                testID="subtitle-style-reset"
+                variant="outline"
+                isDisabled={isDefault}
+                onPress={resetSubtitleStyle}>
+                Reset to default
+              </Button>
+            </View>
+          </ScrollView>
+          {twoPanes && <View className="flex-1">{preview}</View>}
+        </View>
       </ChoiceRowHost>
     </ThemedView>
   );

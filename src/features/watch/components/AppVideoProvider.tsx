@@ -6,6 +6,7 @@ import { PLAYBACK_RATES, usePlayerSettingsStore, useSubtitleStyle } from '@/stor
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import { Slider } from '@/features/watch/components/slider/Slider';
 import { isTV } from '@/utils/tv';
+import { isLargeScreen } from '@/utils/layout';
 import { subtitlesTheme } from '@/utils/subtitleStyle';
 
 export const VIDEO_PORTAL_HOST = 'video-player';
@@ -28,17 +29,14 @@ const DefaultSpeed = () => {
   return null;
 };
 
-// The shorter side from which Android 16 ignores an app's orientation: tablets, unfolded foldables
-const LARGE_SCREEN_DP = 600;
-
 export const AppVideoProvider = ({ children }: { children: React.ReactNode }) => {
   const theme = useCurrentTheme();
   const rotateToLandscape = usePlayerSettingsStore((state) => state.rotateToLandscape);
-  // A large screen keeps the orientation it's held in, so fullscreen fills it as it is: with rotation on, the toolkit
-  // sizes fullscreen for landscape (the window's shorter side), which on a portrait tablet left the video in the top
-  // part of the screen
+  // A large screen turns the way it's held, so fullscreen fills it as it is: with rotation on, the toolkit sizes
+  // fullscreen for landscape (the window's shorter side), which on a portrait tablet left the video in the top part of
+  // the screen
   const { width, height } = useWindowDimensions();
-  const rotates = rotateToLandscape && Math.min(width, height) < LARGE_SCREEN_DP;
+  const rotates = rotateToLandscape && !isLargeScreen(width, height);
   const controlsHideMs = usePlayerSettingsStore((state) => state.controlsHideMs);
   const pipButton = usePlayerSettingsStore((state) => state.pipButton);
   const doubleTapSeek = usePlayerSettingsStore((state) => state.doubleTapSeek);

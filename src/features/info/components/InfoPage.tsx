@@ -34,6 +34,7 @@ import { episodeNumber, type EpisodeItem } from '@/utils/episodes';
 import { isMovieType, nextAiringTime } from '@/utils/media';
 import { episodeWatchHref, useInfoParams } from '@/utils/routes';
 import { isTV, tvFocusScrollProps } from '@/utils/tv';
+import { SIDE_PANE_WIDTH } from '@/utils/layout';
 import { AboutTab } from './AboutTab';
 import EpisodeActionsSheet from './EpisodeActionsSheet';
 import { EpisodeFilterSheet } from './EpisodeFilterSheet';
@@ -195,7 +196,8 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const rows = useMemo<Row[]>(() => {
     // A film has no episodes to list: the page is its header and its details
     if (isMovie) return [{ kind: 'about' }];
-    const list: Row[] = [{ kind: 'strip' }];
+    // Two panes show the strip above the list instead
+    const list: Row[] = strip.twoPanes ? [] : [{ kind: 'strip' }];
     if (tab === 'about') return [...list, { kind: 'about' }];
     if (error && episodes.length) list.push({ kind: 'warning' });
     if (isLoading) return [...list, { kind: 'loading' }];
@@ -204,7 +206,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     for (const item of shownEpisodes) list.push({ kind: 'episode', item });
     if (nextAiring && listsAll) list.push({ kind: 'upcoming' });
     return list;
-  }, [isMovie, tab, error, episodes.length, isLoading, shownEpisodes, nextAiring, listsAll]);
+  }, [isMovie, strip.twoPanes, tab, error, episodes.length, isLoading, shownEpisodes, nextAiring, listsAll]);
 
   // A long press starts a selection, or while selecting selects everything up to the row pressed
   const longPressRow = useCallback(
@@ -259,8 +261,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
       const index = rows.findIndex((row) => row.kind === 'episode' && row.item === episode);
       if (index < 0) return;
       // FlashList's viewOffset scrolls further when positive: negative leaves room for the bar and the strip
-      const scrollTo = () =>
-        listRef.current?.scrollToIndex({ index, animated: true, viewOffset: -(headerHeight + strip.stripHeight) });
+      const scrollTo = () => listRef.current?.scrollToIndex({ index, animated: true, viewOffset: -strip.coveredTop });
       scrollTo()
         ?.then(scrollTo)
         .then(() => {
@@ -270,7 +271,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           pulseTimerRef.current = setTimeout(() => usePulseStore.setState({ key: null }), PULSE_MS * PULSE_TIMES);
         });
     },
-    [rows, headerHeight, strip.stripHeight],
+    [rows, strip.coveredTop],
   );
 
   const changeTab = (next: Tab) => {
@@ -321,10 +322,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     const index = firstEpisodeRow + Math.round(fraction * (shownEpisodes.length - 1));
     const layout = listRef.current?.getLayout(index);
     if (!layout) return;
-    listRef.current?.scrollToOffset({
-      offset: Math.max(0, strip.pinnedAt.get() + layout.y - strip.stripHeight),
-      animated: false,
-    });
+    listRef.current?.scrollToOffset({ offset: strip.offsetOfRow(layout.y), animated: false });
   };
   const goTo = (episode: EpisodeItem) => {
     setQuery('');
@@ -481,61 +479,55 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     }
   };
 
-  return (
-    <>
-      <AnimatedFlashList
-        ref={listRef}
-        testID="info-page"
-        data={rows}
-        renderItem={renderItem}
-        keyExtractor={(row) => (row.kind === 'episode' ? episodeKey(row.item) : row.kind)}
-        getItemType={(row) => row.kind}
-        ListHeaderComponent={
-          <View onLayout={strip.onHeaderLayout}>
-            <InfoHeader
-              onDownload={openDownload}
-              focusPlay={drawn}
-              afterActions={
-                isMovie && (
-                  <HUXStack className="min-h-12 items-center gap-2 rounded-xl bg-surface-tertiary pl-3">
-                    <View className="size-2 rounded-full bg-success" />
-                    <Text className="flex-1 text-[13px] text-muted">Plays from</Text>
-                    {source}
-                  </HUXStack>
-                )
-              }
-            />
-          </View>
+  const header = (
+    <View onLayout={strip.onHeaderLayout}>
+      <InfoHeader
+        onDownload={openDownload}
+        focusPlay={drawn}
+        afterActions={
+          isMovie && (
+            <HUXStack className="min-h-12 items-center gap-2 rounded-xl bg-surface-tertiary pl-3">
+              <View className="size-2 rounded-full bg-success" />
+              <Text className="flex-1 text-[13px] text-muted">Plays from</Text>
+              {source}
+            </HUXStack>
+          )
         }
-        ListFooterComponent={<View className="h-28" />}
-        onScroll={strip.onScroll}
-        onViewableItemsChanged={onViewableItemsChanged}
-        onCommitLayoutEffect={onListLayout}
-        onLoad={isTV ? () => setDrawn(true) : undefined}
-        // Its anchoring would hold a row in place as a tab or a season replaces them; the page scrolls itself instead
-        maintainVisibleContentPosition={{ disabled: true }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        // Its scroll cancels the rows' swipe; with React Native's a flick drifting sideways woke the swipe
-        renderScrollComponent={GestureScrollView}
-        removeClippedSubviews={isTV ? false : undefined}
-        {...tvFocusScrollProps(16 + headerHeight + strip.stripHeight)}
       />
-      {/* FlashList's sticky headers also shift the row by their offset before it pins, so the strip pins by hand,
-          below the bar, which is solid by then on both platforms */}
-      {!isMovie && strip.everPinned && (
-        <Animated.View
-          pointerEvents={strip.pinned ? 'box-none' : 'none'}
-          accessibilityElementsHidden={!strip.pinned}
-          importantForAccessibility={strip.pinned ? 'auto' : 'no-hide-descendants'}
-          style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, strip.stripStyle]}>
-          {stripRow}
-        </Animated.View>
-      )}
-      <SelectionHint top={headerHeight} />
+    </View>
+  );
+
+  const list = (
+    <AnimatedFlashList
+      ref={listRef}
+      testID="info-page"
+      data={rows}
+      renderItem={renderItem}
+      keyExtractor={(row) => (row.kind === 'episode' ? episodeKey(row.item) : row.kind)}
+      getItemType={(row) => row.kind}
+      ListHeaderComponent={strip.twoPanes ? undefined : header}
+      ListFooterComponent={<View className="h-28" />}
+      onScroll={strip.onScroll}
+      onViewableItemsChanged={onViewableItemsChanged}
+      onCommitLayoutEffect={onListLayout}
+      onLoad={isTV ? () => setDrawn(true) : undefined}
+      // Its anchoring would hold a row in place as a tab or a season replaces them; the page scrolls itself instead
+      maintainVisibleContentPosition={{ disabled: true }}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      // Its scroll cancels the rows' swipe; with React Native's a flick drifting sideways woke the swipe
+      renderScrollComponent={GestureScrollView}
+      removeClippedSubviews={isTV ? false : undefined}
+      {...tvFocusScrollProps(16 + headerHeight + strip.stripHeight)}
+    />
+  );
+
+  // Over the episodes, from the screen's top: in the list's pane with two panes
+  const overList = (
+    <>
       {tab === 'episodes' && strip.pinned && !selecting && !isTV && shownEpisodes.length >= SCRUBBER_MIN && (
         <EpisodeScrubber
-          scroll={scroll}
+          scroll={strip.listScroll}
           pinnedAt={strip.pinnedAt}
           top={headerHeight + strip.stripHeight + 8}
           // Clear of the floating "Continue"
@@ -559,6 +551,44 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
           </Button>
         </View>
       )}
+    </>
+  );
+
+  return (
+    <>
+      {strip.twoPanes ? (
+        <View className="flex-1 flex-row">
+          <Animated.ScrollView
+            style={{ width: SIDE_PANE_WIDTH, flexGrow: 0 }}
+            onScroll={strip.onHeaderPaneScroll}
+            scrollEventThrottle={16}
+            showsVerticalScrollIndicator={false}>
+            {header}
+          </Animated.ScrollView>
+          <View className="flex-1" style={{ paddingTop: headerHeight }}>
+            {!isMovie && <View onLayout={strip.onStripLayout}>{stripRow}</View>}
+            {list}
+            {overList}
+          </View>
+        </View>
+      ) : (
+        <>
+          {list}
+          {/* FlashList's sticky headers also shift the row by their offset before it pins, so the strip pins by hand,
+              below the bar, which is solid by then on both platforms */}
+          {!isMovie && strip.showsPinnedCopy && (
+            <Animated.View
+              pointerEvents={strip.pinned ? 'box-none' : 'none'}
+              accessibilityElementsHidden={!strip.pinned}
+              importantForAccessibility={strip.pinned ? 'auto' : 'no-hide-descendants'}
+              style={[{ position: 'absolute', left: 0, right: 0, top: headerHeight }, strip.stripStyle]}>
+              {stripRow}
+            </Animated.View>
+          )}
+          {overList}
+        </>
+      )}
+      <SelectionHint top={headerHeight} />
       <GoToEpisodeSheet
         open={goToOpen}
         onOpenChange={setGoToOpen}

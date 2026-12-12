@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from 'react';
 import { Text, TVFocusGuideView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { isTV, tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
+import { MEDIUM_WIDTH } from '@/utils/layout';
 import { HUXStack } from '@/components/ui/ui-primitives';
 import { List } from '@/components/ui/List';
 
@@ -14,11 +15,22 @@ export const ROW = {
   verticalPadding: isTV ? 16 : 0,
 };
 
-/** A row card's width, `perScreen` of them across: a fraction leaves part of the next one showing, so it scrolls */
 const ROW_SNAP_OFFSET = 4;
 
-export const rowCardWidth = (screenWidth: number, perScreen: number) =>
-  (screenWidth - ROW.padding - ROW.gap * Math.floor(perScreen)) / perScreen;
+/**
+ * How many row cards show across: `perScreen` on a phone, where the fraction leaves part of the next one showing, so the
+ * row reads as one that scrolls. A wider window fits more, about as wide as at 600 pt, with the same fraction showing.
+ */
+export const cardsAcross = (screenWidth: number, perScreen: number) =>
+  isTV || screenWidth < MEDIUM_WIDTH
+    ? perScreen
+    : Math.floor((perScreen * screenWidth) / MEDIUM_WIDTH) + (perScreen % 1);
+
+/** A row card's width, `cardsAcross` of them on screen */
+export const rowCardWidth = (screenWidth: number, perScreen: number) => {
+  const across = cardsAcross(screenWidth, perScreen);
+  return (screenWidth - ROW.padding - ROW.gap * Math.floor(across)) / across;
+};
 
 /** Whether the screen sits beside TVTabs' rail, which Left at a row's first card should reach */
 export const TVRailContext = createContext(false);

@@ -6,6 +6,8 @@ import { List as NativeList } from '@/components/native/list/List';
 import { SectionTitle, ThemedView } from '@/components/ui/ui-primitives';
 import { SUBTITLE_LANGUAGES } from '@/constants/config';
 import { isTV } from '@/utils/tv';
+import { isLargeScreen } from '@/utils/layout';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { PLAYBACK_RATES, usePlayerSettingsStore, useSubtitleStyle } from '@/stores/usePlayerSettingsStore';
 import { useExternalSubtitleStore } from '@/stores/useExternalSubtitleStore';
 import { subtitleStyleSummary } from '@/utils/subtitleStyle';
@@ -41,6 +43,8 @@ const Player = () => {
   const setLanguage = useExternalSubtitleStore((state) => state.setLanguage);
   const subtitleStyle = useSubtitleStyle();
   const router = useRouter();
+  // A large screen plays the way it's held (AppVideoProvider)
+  const { width, height } = useShownWindowDimensions();
 
   return (
     <ThemedView testID="player-settings-screen">
@@ -64,7 +68,7 @@ const Player = () => {
               onChange={(value) => update({ defaultSpeed: value })}
               description={choiceLabel(SPEED_OPTIONS, defaultSpeed) ?? `${defaultSpeed}x`}
             />
-            {!isTV && (
+            {!isTV && !isLargeScreen(width, height) && (
               <NativeList.Item
                 testID="player-settings-row-rotate-landscape"
                 title="Rotate to landscape"

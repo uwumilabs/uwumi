@@ -53,6 +53,8 @@ const TOP_TRENDING = 5;
 const SPOTLIGHT_GAP = 12;
 const SPOTLIGHT_INSET = 16;
 const SPOTLIGHT_ASPECT = 0.56;
+// Of the window's height: a window held sideways would otherwise show nothing but the first card's picture
+const SPOTLIGHT_MAX_HEIGHT = 0.45;
 const SPOTLIGHT_INTERVAL_MS = 5000;
 const DOT_FILL = css.keyframes({ from: { width: '0%' }, to: { width: '100%' } });
 
@@ -61,11 +63,13 @@ const SpotlightCard = ({
   rank,
   mediaType,
   width,
+  height,
 }: {
   item: MediaItem;
   rank: number;
   mediaType: MediaType;
   width: number;
+  height: number;
 }) => {
   const router = useRouter();
   const title = infoTitle(item, useTitleLanguage()) ?? '';
@@ -85,7 +89,7 @@ const SpotlightCard = ({
         .join(', ')}
       onPress={() => router.push(infoHref({ mediaType, id: item.id, type: item.type, image: item.image, title }))}
       className="overflow-hidden rounded-[18px] bg-default p-0"
-      style={{ width, height: Math.round(width * SPOTLIGHT_ASPECT), backgroundColor: tint }}>
+      style={{ width, height, backgroundColor: tint }}>
       {/* The wide picture: AniList's banner or TMDB's backdrop, else the poster */}
       <Image
         source={(item.cover as string | undefined) || item.image}
@@ -130,8 +134,9 @@ const SpotlightCard = ({
  * costs no request; if that feed fails, the row below says so and this shows nothing.
  */
 const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
-  const { width: screenWidth } = useShownWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useShownWindowDimensions();
   const width = screenWidth - SPOTLIGHT_INSET * 2;
+  const height = Math.round(Math.min(width * SPOTLIGHT_ASPECT, screenHeight * SPOTLIGHT_MAX_HEIGHT));
   const page = width + SPOTLIGHT_GAP;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);
@@ -151,7 +156,7 @@ const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
     return (
       <SkeletonGroup isLoading animation={false}>
         <View style={{ paddingHorizontal: SPOTLIGHT_INSET }}>
-          <SkeletonGroup.Item className="rounded-[18px]" style={{ height: Math.round(width * SPOTLIGHT_ASPECT) }} />
+          <SkeletonGroup.Item className="rounded-[18px]" style={{ height }} />
         </View>
       </SkeletonGroup>
     );
@@ -168,6 +173,8 @@ const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
         snapToInterval={page}
         disableIntervalMomentum
         contentContainerStyle={{ paddingHorizontal: SPOTLIGHT_INSET, gap: SPOTLIGHT_GAP }}
+        // New card widths (a turned tablet) leave the old offset between two cards: back to the one shown
+        onContentSizeChange={() => scrollRef.current?.scrollTo({ x: index * page, animated: false })}
         onScrollBeginDrag={() => setDragging(true)}
         onScrollEndDrag={() => setDragging(false)}
         // The card more than half in, so the dot moves during a swipe rather than once it has settled
@@ -176,7 +183,7 @@ const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
           setIndex(Math.min(items.length - 1, Math.max(0, Math.round(nativeEvent.contentOffset.x / page))))
         }>
         {items.map((item, i) => (
-          <SpotlightCard key={item.id} item={item} rank={i + 1} mediaType={mediaType} width={width} />
+          <SpotlightCard key={item.id} item={item} rank={i + 1} mediaType={mediaType} width={width} height={height} />
         ))}
       </ScrollView>
       <View

@@ -14,6 +14,8 @@ interface CardGridDimensions {
   screenHeight: number;
 }
 
+const GRID_CARD_WIDTH = 160;
+
 export function useCardGridDimensions(): CardGridDimensions {
   const { width: screenWidth, height: screenHeight } = useShownWindowDimensions();
 
@@ -35,7 +37,8 @@ export function useCardGridDimensions(): CardGridDimensions {
       };
     }
 
-    const numColumns = 3;
+    // Three on a phone; a wider window fits more, each about as wide as a phone's
+    const numColumns = Math.max(3, Math.floor(screenWidth / GRID_CARD_WIDTH));
     const horizontalPadding = 8;
     const itemSpacing = 4;
     const itemWidth = (screenWidth - horizontalPadding * 2) / numColumns;

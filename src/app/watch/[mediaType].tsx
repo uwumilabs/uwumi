@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { MediaType, SubtitleTrack } from '@/constants/types';
 import { IAnimeInfo, serverDisplayName } from 'react-native-consumet/core';
 import { queryError, WAITING_FOR_CONNECTION } from '@/utils/errors';
 import { useIsOnline } from '@/lib/network';
-import { HUXStack, ThemedView } from '@/components/ui/ui-primitives';
+import { ThemedView } from '@/components/ui/ui-primitives';
 import { MaterialIconsIcon } from '@/components/ui/Icons';
 import {
   ControlButton,
@@ -770,10 +770,7 @@ const Watch = () => {
               <ControlButton testID="watch-episodes" label="Episodes" onPress={openEpisodes} />
             ),
             beforeProgressBar: (
-              <HUXStack>
-                <View className="flex-1 w-full" />
-                <SkipSlot skipTimes={skipTimes} skipForward={skipForward} />
-              </HUXStack>
+              <SkipSlot skipTimes={skipTimes} skipForward={skipForward} upNext={upNext} onNext={handleNextEpisode} />
             ),
             beforeCenterPlayButton: (
               <BaseIconButton
