@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { VideoProvider, defaultTheme, usePlaybackRate, type SheetProps } from 'react-native-video-toolkit';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { PLAYBACK_RATES, usePlayerSettingsStore, useSubtitleStyle } from '@/stores/usePlayerSettingsStore';
@@ -28,9 +28,17 @@ const DefaultSpeed = () => {
   return null;
 };
 
+// The shorter side from which Android 16 ignores an app's orientation: tablets, unfolded foldables
+const LARGE_SCREEN_DP = 600;
+
 export const AppVideoProvider = ({ children }: { children: React.ReactNode }) => {
   const theme = useCurrentTheme();
   const rotateToLandscape = usePlayerSettingsStore((state) => state.rotateToLandscape);
+  // A large screen keeps the orientation it's held in, so fullscreen fills it as it is: with rotation on, the toolkit
+  // sizes fullscreen for landscape (the window's shorter side), which on a portrait tablet left the video in the top
+  // part of the screen
+  const { width, height } = useWindowDimensions();
+  const rotates = rotateToLandscape && Math.min(width, height) < LARGE_SCREEN_DP;
   const controlsHideMs = usePlayerSettingsStore((state) => state.controlsHideMs);
   const pipButton = usePlayerSettingsStore((state) => state.pipButton);
   const doubleTapSeek = usePlayerSettingsStore((state) => state.doubleTapSeek);
@@ -39,12 +47,12 @@ export const AppVideoProvider = ({ children }: { children: React.ReactNode }) =>
     () => ({
       enableFullscreen: false,
       enablePictureInPicture: pipButton,
-      enableScreenRotation: rotateToLandscape,
+      enableScreenRotation: rotates,
       autoHideDelay: controlsHideMs,
       enableDoubleTapGestures: doubleTapSeek,
       playbackRates: PLAYBACK_RATES,
     }),
-    [pipButton, rotateToLandscape, controlsHideMs, doubleTapSeek],
+    [pipButton, rotates, controlsHideMs, doubleTapSeek],
   );
   const videoTheme = useMemo(
     () => ({
