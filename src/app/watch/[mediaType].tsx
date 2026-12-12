@@ -15,6 +15,7 @@ import {
 } from '@/features/watch/components/PlayerOverlay';
 import { PlayerCastButton, useCastPlayback } from '@/features/watch/components/Cast';
 import { EpisodesPanel } from '@/features/watch/components/EpisodesPanel';
+import { TVGoToEpisode } from '@/features/watch/components/TVGoToEpisode';
 import {
   AddSubtitlesItem,
   AddSubtitlesViews,
@@ -34,7 +35,6 @@ import { openStreamInOtherApp, openVideoInOtherApp } from '@/lib/share';
 import {
   SubtitleStyleItem,
   SubtitleStylePanel,
-  SubtitleStyleViews,
   useSubtitleStylePanel,
 } from '@/features/watch/components/SubtitleStyleMenu';
 import { pickedSubtitleTrack } from '@/features/watch/subtitleFile';
@@ -622,7 +622,14 @@ const Watch = () => {
               : rotation.retryAll
           }
           onDetails={() => router.push(SETTINGS_SCREENS.developer.href)}
-          changeProvider={<ProviderSelection mediaType={mediaType} isDubbed={params.isDubbed} size="sm" />}
+          changeProvider={
+            <ProviderSelection
+              mediaType={mediaType}
+              isDubbed={params.isDubbed}
+              size="sm"
+              tvFocus={phase === 'finding' || phase === 'missing'}
+            />
+          }
         />
       </ThemedView>
     );
@@ -730,7 +737,6 @@ const Watch = () => {
                 {!isTV && canSearchSubtitles && (
                   <AddSubtitlesViews onAddFile={addSubtitleFile} onSearch={searchSubtitles} />
                 )}
-                {isTV && <SubtitleStyleViews />}
               </>
             ),
             beforeTitle: (
@@ -821,6 +827,14 @@ const Watch = () => {
         />
       </PerfProfiler>
       <SubtitleStylePanel panel={stylePanel} />
+      {isTV && (
+        <TVGoToEpisode
+          episodes={episodes}
+          currentUniqueId={uniqueId}
+          enabled={phase === 'playing' && !episodesOpen && !stylePanel.open}
+          onOpen={openEpisode}
+        />
+      )}
     </ThemedView>
   );
 };

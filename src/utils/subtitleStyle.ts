@@ -139,28 +139,3 @@ export const subtitleStyleSummary = (style: SubtitleStyle) => {
     ? `${size} size, ${color}, no background`
     : `${size} size, ${color} on ${background.label.toLowerCase()}`;
 };
-
-/** A style's settings all match another's, an unknown value counting as the default */
-export const isSameSubtitleStyle = (a: SubtitleStyle, b: SubtitleStyle) =>
-  CHOICE_KEYS.every((key) => subtitleChoice(key, a[key]) === subtitleChoice(key, b[key]));
-
-/** Common looks one tap away, above the rows in the player's subtitle style panel */
-export const SUBTITLE_PRESETS: { key: string; label: string; style: SubtitleStyle; usesBackground?: boolean }[] = [
-  { key: 'default', label: 'Default', style: DEFAULT_SUBTITLE_STYLE },
-  {
-    key: 'large-yellow',
-    label: 'Large yellow',
-    style: { ...DEFAULT_SUBTITLE_STYLE, subtitleSize: 'large', subtitleColor: 'yellow' },
-  },
-  {
-    key: 'outline',
-    label: 'Outline',
-    style: { ...DEFAULT_SUBTITLE_STYLE, subtitleBackground: NO_BACKGROUND, subtitleEdge: 'outline' },
-  },
-  {
-    key: 'boxed',
-    label: 'Boxed',
-    style: { ...DEFAULT_SUBTITLE_STYLE, subtitleBackground: 'solid' },
-    usesBackground: true,
-  },
-];
