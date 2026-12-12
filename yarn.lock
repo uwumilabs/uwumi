@@ -11433,10 +11433,10 @@ react-native-svg@15.16.0:
     css-select "^5.1.0"
     css-tree "^1.1.3"
 
-react-native-video-toolkit@^2.0.0:
-  version "2.0.0"
-  resolved "https://registry.yarnpkg.com/react-native-video-toolkit/-/react-native-video-toolkit-2.0.0.tgz#86b0b6ee87388592f03ebd222414b9a503ed9ad7"
-  integrity sha512-teorGPxMR2YuUns6GHdJq914sLui4YJIU/AwUBZOHg6r6TAqgxqg6RK54ZyTPQWAU3EWM2kCKB4q/3wA992S2g==
+react-native-video-toolkit@^2.1.0:
+  version "2.1.0"
+  resolved "https://registry.yarnpkg.com/react-native-video-toolkit/-/react-native-video-toolkit-2.1.0.tgz#ac3fc0b20c0b1e30a32a192727be1a6b2531c2db"
+  integrity sha512-oQKVenVzoFu6dGPRot3j+yk8GbeawDjPQZEEHKoJem4fSVM242VBTxn8HNbPO1iFGDqLno7vQ/mtjEmAYXab0g==
   dependencies:
     "@rn-primitives/dialog" "^1.4.0"
     "@rn-primitives/portal" "^1.4.0"
