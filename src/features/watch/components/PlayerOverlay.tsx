@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { Button } from '@/components/ui/Button';
-import { BaseButton, VideoPlayer, useProgress, useVideoSelector } from 'react-native-video-toolkit';
+import { BaseButton, VideoPlayer, useProgress, useSettings, useVideoSelector } from 'react-native-video-toolkit';
 import { usePlayerSettingsStore } from '@/stores/usePlayerSettingsStore';
 import { type SkipTime } from '@/api/watchQueries';
 import { isTV } from '@/utils/tv';
@@ -111,4 +111,37 @@ const styles = StyleSheet.create({
   skipLabel: { color: '#000000', fontSize: isTV ? 26 : 14, fontWeight: '700' },
   // The app's TV focus: a white ring a little off the button, which keeps its own fill
   skipFocused: { transform: [{ scale: 1.06 }], outlineWidth: 4, outlineColor: '#ffffff', outlineOffset: 4 },
+});
+
+/** A text button in the controls' bottom row ("Episodes") */
+export const ControlButton = ({ testID, label, onPress }: { testID: string; label: string; onPress: () => void }) => (
+  <BaseButton testID={testID} onTap={onPress} accessibilityLabel={label}>
+    <Button size="sm" variant="ghost" className="bg-white/15">
+      <Button.Label className="text-white">{label}</Button.Label>
+    </Button>
+  </BaseButton>
+);
+
+/**
+ * Beside the time: where the video comes from, its quality and its subtitles, in one plain line
+ * ("HD-1 · 1080P · English subtitles", "Downloaded · works offline · Auto")
+ */
+export const PlaybackInfo = ({ source }: { source?: string }) => {
+  const { videoTrack, textTrack } = useSettings();
+  // The toolkit's row around it doesn't shrink, so the line caps its own width
+  const { width } = useWindowDimensions();
+  const quality = videoTrack ? videoTrack.label || `${videoTrack.height}p` : 'Auto';
+  // The track's own name, without the source the menu adds ("English · AniKoto")
+  const subtitles = textTrack
+    ? `${textTrack.label?.split(' · ')[0]?.trim() || textTrack.language || 'On'} subtitles`
+    : undefined;
+  return (
+    <Text testID="watch-info" numberOfLines={1} style={[controlStyles.info, { maxWidth: width * 0.32 }]}>
+      {[source, quality, subtitles].filter(Boolean).join(' · ')}
+    </Text>
+  );
+};
+
+const controlStyles = StyleSheet.create({
+  info: { marginLeft: 12, flexShrink: 1, color: 'rgba(255, 255, 255, 0.75)', fontSize: 13 },
 });

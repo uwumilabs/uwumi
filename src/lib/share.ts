@@ -1,4 +1,4 @@
-import { Platform, Share } from 'react-native';
+import { Linking, Platform, Share } from 'react-native';
 import { seasonEpisodeLabel } from '@/utils/episodes';
 import { openBrowserAsync } from 'expo-web-browser';
 import * as IntentLauncher from 'expo-intent-launcher';
@@ -36,6 +36,58 @@ export const openVideoInOtherApp = async (fileUri: string, title?: string) => {
     return;
   }
   await Share.share({ url: fileUri, title });
+};
+
+/**
+ * Hands a stream to another video player. Android: "Open with", with the extras MX Player and VLC read (title, start
+ * position, subtitle files). iOS: opens the link. Resolves with where playback stopped, in seconds, when the player
+ * reports it (VLC and MX Player do), else null.
+ */
+export const openStreamInOtherApp = async ({
+  url,
+  title,
+  subtitles = [],
+  startAt = 0,
+}: {
+  url: string;
+  title: string;
+  subtitles?: { uri: string; title: string }[];
+  startAt?: number;
+}) => {
+  if (Platform.OS !== 'android') {
+    await Linking.openURL(url);
+    return null;
+  }
+  const extras: Record<string, unknown> = {
+    title,
+    position: Math.floor(startAt * 1000),
+    return_result: true,
+    filename: title,
+  };
+  if (subtitles.length) {
+    const uris = subtitles.map((subtitle) => subtitle.uri);
+    Object.assign(extras, {
+      subs: uris,
+      'subs.enable': uris,
+      'subs.name': subtitles.map((subtitle) => subtitle.title),
+      'subs.filename': uris,
+      subtitle: uris[0],
+      subtitles_location: uris[0],
+    });
+  }
+  const result = await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
+    data: url,
+    type: 'video/*',
+    flags: FLAG_GRANT_READ_URI_PERMISSION,
+    extra: extras,
+  });
+  // In ms, under either name
+  const played = result.extra as
+    | { extra_position?: number; position?: number; extra_duration?: number; duration?: number }
+    | undefined;
+  const position = played?.extra_position ?? played?.position;
+  const duration = played?.extra_duration ?? played?.duration;
+  return position && duration ? { position: position / 1000, duration: duration / 1000 } : null;
 };
 
 /**

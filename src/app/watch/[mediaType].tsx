@@ -6,7 +6,13 @@ import { queryError, WAITING_FOR_CONNECTION } from '@/utils/errors';
 import { useIsOnline } from '@/lib/network';
 import { HUXStack, ThemedView } from '@/components/ui/ui-primitives';
 import { MaterialIconsIcon } from '@/components/ui/Icons';
-import { PlayerOverlay, SkipSlot, type UpNext } from '@/features/watch/components/PlayerOverlay';
+import {
+  ControlButton,
+  PlaybackInfo,
+  PlayerOverlay,
+  SkipSlot,
+  type UpNext,
+} from '@/features/watch/components/PlayerOverlay';
 import { PlayerCastButton, useCastPlayback } from '@/features/watch/components/Cast';
 import { EpisodesPanel } from '@/features/watch/components/EpisodesPanel';
 import {
@@ -23,6 +29,8 @@ import {
   type ServerPhase,
 } from '@/features/watch/components/ServerStatus';
 import { ServerMenuItem, ServerMenuView } from '@/features/watch/components/ServerMenu';
+import { MenuRow } from '@/features/watch/components/MenuRow';
+import { openStreamInOtherApp, openVideoInOtherApp } from '@/lib/share';
 import {
   SubtitleStyleItem,
   SubtitleStylePanel,
@@ -456,18 +464,22 @@ const Watch = () => {
 
   // react-native-video sends the source's headers with each file, so they have none of their own; a file without a
   // known format is read by its extension
+  // The extension's own tracks say where they come from ("English · AniKoto"); OpenSubtitles' and added files' titles
+  // already do
+  const providerTrackUris = useMemo(() => new Set(data?.subtitles?.map((track) => track.uri)), [data?.subtitles]);
+  const providerName = useProviderName(mediaType, currentProvider);
   const subtitleFiles = useMemo(
     () =>
       subtitleTracks.map(
         (track) =>
           ({
-            label: track.title,
+            label: providerTrackUris.has(track.uri) ? `${track.title} · ${providerName}` : track.title,
             language: track.language,
             type: track.format ?? 'auto',
             uri: track.uri,
           }) as SubtitleFile,
       ),
-    [subtitleTracks],
+    [subtitleTracks, providerTrackUris, providerName],
   );
 
   // Listed above "Off" in the Subtitles menu
@@ -521,6 +533,41 @@ const Watch = () => {
     [queryClient, subtitleSearch, addSubtitleTracks],
   );
 
+  // Another player takes over from here; VLC and MX Player report where they stopped, which is saved
+  const openInOtherApp = useCallback(async () => {
+    player?.pause();
+    const episodeName = seasonEpisodeLabel(seasonNumber, episodeNumber);
+    const name = isMovieType(type) ? (shownTitle ?? 'Video') : `${shownTitle ?? ''} · ${episodeName}`;
+    try {
+      if (localUri) {
+        await openVideoInOtherApp(localUri, name);
+        return;
+      }
+      const played = await openStreamInOtherApp({
+        url: source,
+        title: name,
+        subtitles: subtitleTracks,
+        startAt: playheadRef.current,
+      });
+      if (played && uniqueId) savePlayback(uniqueId, played.position, played.duration);
+    } catch (error) {
+      console.warn("Couldn't open another player:", error);
+      toast.show({ variant: 'danger', label: 'No app could open this video' });
+    }
+  }, [
+    player,
+    type,
+    shownTitle,
+    seasonNumber,
+    episodeNumber,
+    localUri,
+    source,
+    subtitleTracks,
+    uniqueId,
+    savePlayback,
+    toast,
+  ]);
+
   // Why no server can be tried: the episode list or the server list failed, or there's no connection
   const online = useIsOnline();
   const statusError = missingOnProvider
@@ -542,7 +589,6 @@ const Watch = () => {
               ? 'playing'
               : 'loading';
 
-  const providerName = useProviderName(mediaType, currentProvider);
   const chips = useMemo<ServerChip[]>(
     () =>
       rotation.order.map((name) => ({
@@ -646,7 +692,6 @@ const Watch = () => {
           subtitle={[
             !isMovieType(type) && seasonEpisodeLabel(seasonNumber, episodeNumber),
             !isMovieType(type) && listedEpisode?.title,
-            localUri && 'Downloaded',
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -661,6 +706,15 @@ const Watch = () => {
                 <SubtitleStyleItem onOpen={stylePanel.show} />
               </>
             ),
+            afterMenuItems: !isTV ? (
+              <MenuRow
+                testID="video-settings-open-in-other-app"
+                title="Open in another app"
+                value=""
+                icon="open-outline"
+                onPress={() => void openInOtherApp()}
+              />
+            ) : undefined,
             beforeMenuItems: serverNames.length ? (
               <ServerMenuItem current={rotation.attempt ? labelOf(rotation.attempt.server) : undefined} />
             ) : undefined,
@@ -687,16 +741,27 @@ const Watch = () => {
                 IconComponent={() => <MaterialIconsIcon name="arrow-back" size={26} color="white" />}
               />
             ),
-            beforeMuteButton: (
-              <>
-                <PlayerCastButton />
-                <BaseIconButton
-                  testID="watch-episodes"
-                  accessibilityLabel="Episodes"
-                  onTap={openEpisodes}
-                  IconComponent={() => <MaterialIconsIcon name="video-library" size={24} color="white" />}
-                />
-              </>
+            beforeSubtitleToggleButton: <PlayerCastButton />,
+            afterTimeDisplay: (
+              <PlaybackInfo
+                source={
+                  localUri
+                    ? 'Downloaded · works offline'
+                    : rotation.attempt
+                      ? labelOf(rotation.attempt.server)
+                      : undefined
+                }
+              />
+            ),
+            beforeMuteButton: isTV ? (
+              <BaseIconButton
+                testID="watch-episodes"
+                accessibilityLabel="Episodes"
+                onTap={openEpisodes}
+                IconComponent={() => <MaterialIconsIcon name="video-library" size={24} color="white" />}
+              />
+            ) : (
+              <ControlButton testID="watch-episodes" label="Episodes" onPress={openEpisodes} />
             ),
             beforeProgressBar: (
               <HUXStack>

@@ -46,9 +46,9 @@ const useElapsedSeconds = (key: string) => {
   return elapsed.key === key ? elapsed.seconds : 0;
 };
 
-/** A server's readable name, and why it failed if it did, as the settings menu lists it */
-export const serverLabel = (label: string, failure?: ServerFailure) =>
-  failure ? `${label} · ${FAILURE_LABELS[failure]}` : label;
+/** What a server did this time, as the settings menu's server rows say it under its name */
+export const serverState = (failure: ServerFailure | undefined, current: boolean) =>
+  failure ? FAILURE_LABELS[failure] : current ? 'playing' : 'not tried';
 
 const NOTICE_MS = 2500;
 

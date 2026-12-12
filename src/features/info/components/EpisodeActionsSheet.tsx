@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { serverDisplayName, type IEpisodeServer } from 'react-native-consumet/core';
 import { resumeAt, useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { episodeTarget, useEpisodeServers, useEpisodeSources } from '@/api/watchQueries';
@@ -16,9 +16,8 @@ import {
 } from '@/utils/episodes';
 import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
 import { focusOnMount, isTV } from '@/utils/tv';
-import { openVideoInOtherApp, shareMedia } from '@/lib/share';
+import { openStreamInOtherApp, openVideoInOtherApp, shareMedia } from '@/lib/share';
 import { useProviderName, useProviderSelectionStore } from '@/stores/useProviderStore';
-import * as IntentLauncher from 'expo-intent-launcher';
 import { HUXStack, HUYStack, RippleButton } from '@/components/ui/ui-primitives';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import { IoniconsIcon } from '@/components/ui/Icons';
@@ -191,59 +190,23 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
 
     const handleOpenWithQuality = useCallback(
       async (videoUrl: string) => {
-        const subtitles = data?.subtitles ?? [];
-        const hasSubtitles = subtitles.length > 0;
-        const extras: Record<string, any> = {
-          title: episode ? episodeTitle(episode) : 'Episode',
-          position: episode?.uniqueId ? Math.floor(resumeAt(episode.uniqueId) * 1000) : 0,
-          return_result: true,
-          filename: episode?.title?.toLowerCase().replace(/\s/g, ' ') || episodeTitle,
-        };
-
-        if (hasSubtitles) {
-          const subtitleUrls = subtitles.map((sub) => sub.uri);
-          const subtitleNames = subtitles.map((sub) => sub.title);
-
-          if (subtitleUrls.length > 0) {
-            extras['subs'] = subtitleUrls;
-            extras['subs.enable'] = subtitleUrls;
-            extras['subs.name'] = subtitleNames;
-            extras['subs.filename'] = subtitleUrls;
-            extras['subtitle'] = subtitleUrls[0];
-            extras['subtitles_location'] = subtitleUrls[0];
-          }
-        }
-
         const uniqueId = episode?.uniqueId;
-
-        let result: IntentLauncher.IntentLauncherResult | null = null;
+        let played: Awaited<ReturnType<typeof openStreamInOtherApp>> = null;
         try {
-          if (Platform.OS === 'android') {
-            result = await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
-              data: videoUrl,
-              type: 'video/*',
-              flags: 1,
-              extra: extras,
-            });
-          } else if (Platform.OS === 'ios') {
-            await Linking.openURL(videoUrl);
-          }
+          played = await openStreamInOtherApp({
+            url: videoUrl,
+            title: episode ? episodeTitle(episode) : 'Episode',
+            subtitles: data?.subtitles,
+            startAt: uniqueId ? resumeAt(uniqueId) : 0,
+          });
         } catch (e) {
           console.error('❌ Error opening external player:', e);
           const message = String((e as Error).message || 'Unknown error');
           toast.show({ variant: 'danger', label: 'Failed to open external player', description: message });
           return;
         }
-
-        // VLC and MX Player report where playback stopped, in ms
-        const played = result?.extra as
-          | { extra_position?: number; position?: number; extra_duration?: number; duration?: number }
-          | undefined;
-        const position = played?.extra_position ?? played?.position;
-        const duration = played?.extra_duration ?? played?.duration;
-        if (position && duration && uniqueId) {
-          useWatchProgressStore.getState().savePlayback(uniqueId, position / 1000, duration / 1000);
-        }
+        if (played && uniqueId)
+          useWatchProgressStore.getState().savePlayback(uniqueId, played.position, played.duration);
         onOpenChange(false);
       },
       [onOpenChange, data, episode, toast],
