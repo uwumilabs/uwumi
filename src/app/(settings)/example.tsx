@@ -1,9 +1,10 @@
 // Development only (More lists it in dev builds): MMKV's keys, to inspect or wipe
 import React from 'react';
-import { ScrollView, Text } from 'react-native';
+import { DevSettings, ScrollView, Text } from 'react-native';
 import { ThemedView, HUYStack } from '@/components/ui/ui-primitives';
 import { storage } from '@/lib/MMKV';
 import { Button } from '@/components/ui/heroui';
+import { DEV_PLAY_BUILD_KEY, IS_PLAY_BUILD } from '@/constants/config';
 
 const logAllKeys = () => {
   for (const key of storage.getAllKeys()) console.log(`Key: ${key}, Value: ${storage.getString(key)}`);
@@ -11,6 +12,13 @@ const logAllKeys = () => {
 
 const deleteAllKeys = () => {
   for (const key of storage.getAllKeys()) storage.remove(key);
+};
+
+// The build is read as the app starts, so switching reloads it
+const switchBuild = () => {
+  if (IS_PLAY_BUILD) storage.remove(DEV_PLAY_BUILD_KEY);
+  else storage.set(DEV_PLAY_BUILD_KEY, true);
+  DevSettings.reload(IS_PLAY_BUILD ? 'Back to a GitHub build' : 'Acting as a Play build');
 };
 
 // Metro drops this require with the __DEV__ branch, so release bundles never include the fake downloads
@@ -23,6 +31,16 @@ const Example = () => (
   <ThemedView testID="example-screen">
     <ScrollView className="space-y-3">
       <HUYStack className="p-4 gap-3">
+        <Text className="text-xs font-bold text-accent mt-4">Build</Text>
+        <Text className="text-sm text-muted">
+          {IS_PLAY_BUILD
+            ? 'Acting as a Google Play build: no GitHub updates, NSFW extensions or default extensions.'
+            : 'A GitHub build.'}{' '}
+          Switching keeps the repositories already added; to see a first launch, delete all MMKV keys first.
+        </Text>
+        <Button testID="example-play-build" onPress={switchBuild}>
+          {IS_PLAY_BUILD ? 'Act as a GitHub build' : 'Act as a Play build'}
+        </Button>
         <Text className="text-xs font-bold text-accent mt-4">MMKV Storage</Text>
         <Button testID="example-log-keys" onPress={logAllKeys}>
           Get All MMKV Keys

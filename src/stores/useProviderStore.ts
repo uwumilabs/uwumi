@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { ExtensionManifest } from 'react-native-consumet/core';
 import { storage } from '@/lib/MMKV';
 import { MediaType } from '@/constants/types';
+import { IS_PLAY_BUILD } from '@/constants/config';
 import { installedExtensions, useExtensionStore } from './useExtensionStore';
 
 export interface Provider {
@@ -38,7 +39,7 @@ export const useProviders = (): ProviderGroups => {
 // What GitHub builds used before anything was chosen, which users who never changed it still rely on (the manga
 // source they read with is installed from these). Play builds name no extension; the first installed is used.
 const DEFAULT_PROVIDERS: Partial<Record<MediaType, string>> =
-  process.env.EXPO_PUBLIC_DISTRIBUTION === 'play'
+  process.env.EXPO_PUBLIC_DISTRIBUTION === 'play' || IS_PLAY_BUILD
     ? {}
     : { [MediaType.ANIME]: 'anikoto', [MediaType.MANGA]: 'mangapill', [MediaType.MOVIE]: 'vegamovies' };
 

@@ -16,6 +16,7 @@ import { useActiveProvider, useProviderStore } from '@/stores/useProviderStore';
 import { addRepositoryHref, SETTINGS_SCREENS } from '@/utils/routes';
 import { focusOnMount, isTV } from '@/utils/tv';
 import { ExtensionDetailSheet } from './ExtensionDetailSheet';
+import { RepositoryGuideLink } from './RepositoriesScreen';
 import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { checkExtensionUpdates } from '@/features/extensions/autoUpdate';
@@ -98,6 +99,7 @@ export const ExtensionsScreen = () => {
             onPress={() => router.push(addRepositoryHref())}>
             <Button.Label>Add a repository</Button.Label>
           </Button>
+          <RepositoryGuideLink />
         </ListEmptyState>
       </ThemedView>
     );

@@ -19,6 +19,8 @@ import {
   type RepositoryPreview,
 } from '@/stores/useExtensionStore';
 import { useRepositoriesParams } from '@/utils/routes';
+import { DASH_HOST, EXTERNAL_LINKS } from '@/constants/config';
+import { openBrowser } from '@/lib/share';
 import { focusOnMount, isTV } from '@/utils/tv';
 
 const FULL_HEIGHT = ['100%'];
@@ -30,6 +32,16 @@ const extensionCount = (count: number) => `${count} ${count === 1 ? 'extension' 
 
 const TRUST_NOTE = 'Extensions run code from their repository. Add only repositories you trust.';
 const UNTRUSTED = 'Untrusted';
+
+/** The website's guide to finding and adding a repository. A TV may have no browser, so it shows the address */
+export const RepositoryGuideLink = () =>
+  isTV ? (
+    <Text className="text-center text-[13px] text-muted">{`How to add one: ${DASH_HOST}/help/repositories`}</Text>
+  ) : (
+    <Button testID="repository-guide" variant="ghost" onPress={() => void openBrowser(EXTERNAL_LINKS.REPOSITORY_GUIDE)}>
+      <Button.Label>How to add one</Button.Label>
+    </Button>
+  );
 
 /**
  * Asks for a repository's address, fetches it, and shows who publishes it and the key that signs it before trusting
@@ -154,6 +166,7 @@ const AddRepositorySheet = ({
             <Button testID="repository-add-check" isDisabled={!url.trim() || checking} onPress={check}>
               {checking ? <ActivityIndicator color={theme.accentForeground} /> : <Button.Label>Continue</Button.Label>}
             </Button>
+            <RepositoryGuideLink />
           </HUYStack>
         )}
       </HUYStack>
@@ -189,6 +202,7 @@ export const RepositoriesScreen = () => {
           title="No repositories"
           description="Extensions come from repositories you add. Add one with the address its publisher gives you.">
           {addButton}
+          <RepositoryGuideLink />
         </ListEmptyState>
       ) : (
         <ScrollView

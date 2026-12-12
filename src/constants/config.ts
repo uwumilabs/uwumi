@@ -1,11 +1,17 @@
+import { storage } from '@/lib/MMKV';
+
 export const TMDB_API_KEY = process.env.EXPO_PUBLIC_TMDB_API_KEY;
 
-// Each checks the variable itself, so the bundler folds it and drops what the other build doesn't use
+/** The Example screen's switch: a dev build that acts as a Play build. Read once, as the app starts */
+export const DEV_PLAY_BUILD_KEY = 'dev.playBuild';
+const DEV_PLAY_BUILD = __DEV__ && storage.getBoolean(DEV_PLAY_BUILD_KEY) === true;
+
+// Each checks the variable itself first, so the bundler folds it and drops what the other build doesn't use
 /** A Google Play build (`EXPO_PUBLIC_DISTRIBUTION=play`): no extension repository built in, no updates from GitHub */
-export const IS_PLAY_BUILD = process.env.EXPO_PUBLIC_DISTRIBUTION === 'play';
-/** The extension repository GitHub builds start with; Play builds have none */
+export const IS_PLAY_BUILD = process.env.EXPO_PUBLIC_DISTRIBUTION === 'play' || DEV_PLAY_BUILD;
+/** uwumi's own repository, which GitHub installs from before repositories migrate to; Play builds have none */
 export const OFFICIAL_REPOSITORY_URL =
-  process.env.EXPO_PUBLIC_DISTRIBUTION === 'play'
+  process.env.EXPO_PUBLIC_DISTRIBUTION === 'play' || DEV_PLAY_BUILD
     ? undefined
     : 'https://raw.githubusercontent.com/uwumilabs/react-native-consumet/refs/heads/main/src/extension-registry.json';
 
@@ -23,6 +29,7 @@ export const EXTERNAL_LINKS = {
   DISCORD_SERVER: 'https://discord.gg/n7xVPxbG4R',
   PROJECT_WEBSITE: DASH_URL,
   PRIVACY_POLICY: `${DASH_URL}/privacy`,
+  REPOSITORY_GUIDE: `${DASH_URL}/help/repositories`,
   PLAY_LISTING: 'https://play.google.com/store/apps/details?id=com.x2004durgesh.uwumi',
   // Shared links open here: in the app where Android verified it (dash/public/.well-known), else on the dash's page
   SHARE_LINK_BASE: DASH_URL,

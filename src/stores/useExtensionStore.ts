@@ -106,11 +106,13 @@ const validRegistry = (registry: unknown): ExtensionRegistryData => {
 const loadRepositories = (): Repository[] => {
   const stored = loadJSON<Repository[]>(REPOSITORIES_KEY);
   if (stored) return stored.map((repository) => ({ ...repository, registry: validRegistry(repository.registry) }));
-  if (!OFFICIAL_REPOSITORY_URL) return [];
-  // A GitHub build's first launch with repositories: the registry it used becomes its repository, trusting
-  // the keys the library bundles; the first refresh fills in the rest
-  forgetLegacyExtractors();
   const legacy = loadJSON<ExtensionRegistryData>(LEGACY_REGISTRY_KEY);
+  // A new install starts with none, on GitHub builds too: people add the repositories they choose (the empty
+  // Extensions screen links the guide)
+  if (!OFFICIAL_REPOSITORY_URL || (!legacy && Object.keys(loadInstalled()).length === 0)) return [];
+  // A GitHub install from before repositories: the registry it used becomes its repository, trusting the keys
+  // the library bundles; the first refresh fills in the rest
+  forgetLegacyExtractors();
   const keys = [...REGISTRY_SIGNING_KEYS];
   const repositories: Repository[] = [
     {
