@@ -55,5 +55,5 @@ Why `anime-info` searches instead of opening the first Trending card as it used 
 - Webview and Trailer: they open an external browser.
 - The episode sheet's actions themselves (mark watched, external player, share): `downloads/` covers the download action.
 - The selection's actions (mark watched or unwatched, up to here, download several, Select all) and select-between with a second long press: they change watch history or start downloads.
-- The episode search, range chips, the fast-scroll thumb and Go to episode, the filters other than Rows (unwatched only, downloaded only, filler, order), the About tab, swipe to mark watched.
+- The episode search, range chips, the fast-scroll thumb and Go to episode, the filters other than Rows (unwatched only, downloaded only, filler, order), the About tab. (Swipe to mark watched is off since 2026-12-13.)
 - Provider switching on the info page or in the filter sheet.

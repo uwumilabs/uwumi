@@ -18,7 +18,7 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import type { PageScroll } from '@/features/info/hooks/pageScroll';
 import { usePinnedStrip } from '@/features/info/hooks/usePinnedStrip';
-import { useChapterFilterStore, useShowFilters } from '@/stores/useEpisodeFilterStore';
+import { useChapterShowFilters } from '@/stores/useEpisodeFilterStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 import { useContinueWatchingStore } from '@/stores/useContinueWatchingStore';
@@ -219,7 +219,7 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
   const chapters = useMemo(() => data ?? [], [data]);
   const progress = useMangaProgressStore((state) => state.progress[mangaProgressKey(id, provider)]);
   const { title: mangaTitle, image: mangaImage } = useShownTitle();
-  const filters = useShowFilters(useChapterFilterStore, MediaType.MANGA, id);
+  const filters = useChapterShowFilters(id);
   const { unwatchedOnly: unreadOnly, order, active: filtersActive } = filters;
 
   const [tab, setTab] = useState<Tab>('episodes');

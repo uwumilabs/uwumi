@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { persistStorage } from '@/lib/MMKV';
-import type { MediaType } from '@/constants/types';
+import { MediaType } from '@/constants/types';
 
 export type FillerFilter = 'show' | 'hide' | 'only';
 export type EpisodeOrder = 'oldest' | 'newest';
@@ -103,3 +103,10 @@ export const useShowFilters = (useStore: FilterStore, mediaType: MediaType, id: 
     return { ...filters, order, rows, set, reset, active: !isNoFilter(filters) || order !== 'oldest' };
   }, [showFilters, order, rows, set, reset]);
 };
+
+// One hook per store, so pages never pass a hook as a value: the React Compiler skips a component that does
+/** One show's episode filters, order and rows */
+export const useEpisodeShowFilters = (mediaType: MediaType, id: string) =>
+  useShowFilters(useEpisodeFilterStore, mediaType, id);
+/** One manga's chapter filters and order */
+export const useChapterShowFilters = (id: string) => useShowFilters(useChapterFilterStore, MediaType.MANGA, id);

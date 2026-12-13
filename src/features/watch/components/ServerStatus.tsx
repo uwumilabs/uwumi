@@ -1,7 +1,16 @@
-import React, { useEffect, useState, type ReactNode } from 'react';
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { notOnProvider } from '@/utils/episodes';
 import { describeError } from '@/utils/errors';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutRectangle,
+  type ScrollViewInstance,
+} from 'react-native';
 import { cn } from '@/components/ui/heroui';
 import { Image } from '@/components/ui/Image';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
@@ -33,16 +42,17 @@ const FAILURE_LABELS: Record<ServerFailure, string> = {
 // Past this, the card says some sites are slow, so a long wait reads as working rather than stuck
 const SLOW_SECONDS = 15;
 
-/** Whole seconds since `key` last changed, counting while mounted */
-const useElapsedSeconds = (key: string) => {
+/** Whole seconds since `key` last changed, counting while `active` (the overlay stays mounted during playback) */
+const useElapsedSeconds = (key: string, active = true) => {
   const [elapsed, setElapsed] = useState({ key, seconds: 0 });
   useEffect(() => {
+    if (!active) return;
     const timer = setInterval(
       () => setElapsed((last) => ({ key, seconds: last.key === key ? last.seconds + 1 : 1 })),
       1000,
     );
     return () => clearInterval(timer);
-  }, [key]);
+  }, [key, active]);
   return elapsed.key === key ? elapsed.seconds : 0;
 };
 
@@ -53,7 +63,17 @@ export const serverState = (failure: ServerFailure | undefined, current: boolean
 const NOTICE_MS = 2500;
 
 /** One server in the status card: its name and where it stands; tap to try it */
-const ServerRow = ({ chip, seconds, onPress }: { chip: ServerChip; seconds: number; onPress: () => void }) => {
+const ServerRow = ({
+  chip,
+  seconds,
+  onPress,
+  onLayout,
+}: {
+  chip: ServerChip;
+  seconds: number;
+  onPress: () => void;
+  onLayout: (frame: LayoutRectangle) => void;
+}) => {
   const current = chip.state === 'current';
   const state = chip.reason ? FAILURE_LABELS[chip.reason] : current ? `getting sources · ${seconds} s` : 'next';
   return (
@@ -65,6 +85,7 @@ const ServerRow = ({ chip, seconds, onPress }: { chip: ServerChip; seconds: numb
       onPress={onPress}
       focusScale={1}
       focusBorderRadius={12}
+      onLayout={(event) => onLayout(event.nativeEvent.layout)}
       className="flex-row items-center justify-between rounded-xl px-3 py-2.5">
       <Text className={cn('text-sm', current ? 'font-semibold text-foreground' : 'text-foreground')}>{chip.label}</Text>
       <Text className={cn('text-[13px]', chip.reason ? 'text-danger' : current ? 'text-accent' : 'text-subtle')}>
@@ -113,6 +134,17 @@ export const ServerStatusScreen = ({
   const current = chips.findIndex((chip) => chip.state === 'current');
   const lastFailed = [...chips].reverse().find((chip) => chip.reason);
   const seconds = useElapsedSeconds(`${phase}|${chips[current]?.name ?? ''}`);
+  // The server being tried, or the last one tried once they've all failed, stays in view as the rotation moves down a
+  // list longer than the card
+  const followed = (chips[current] ?? lastFailed)?.name;
+  const listRef = useRef<ScrollViewInstance>(null);
+  const listHeight = useRef(0);
+  const rows = useRef(new Map<string, LayoutRectangle>());
+  const reveal = (name: string | undefined) => {
+    const row = name ? rows.current.get(name) : undefined;
+    if (row) listRef.current?.scrollTo({ y: Math.max(0, row.y + row.height / 2 - listHeight.current / 2) });
+  };
+  useEffect(() => reveal(followed), [followed]);
   const failure =
     phase === 'unavailable' ? describeError(error, { source: providerName, what: 'this episode' }) : undefined;
   const heading = {
@@ -154,10 +186,10 @@ export const ServerStatusScreen = ({
           </Text>
         ) : null}
       </HUXStack>
-      <View className="flex-1 items-center justify-center px-4">
+      <View className="flex-1 items-center justify-center px-4 pb-4">
         <HUYStack
           role={phase === 'finding' ? 'status' : 'alert'}
-          className="w-full max-w-md gap-3.5 rounded-[18px] bg-surface p-5">
+          className="max-h-full w-full max-w-md gap-3.5 rounded-[18px] bg-surface p-5">
           <HUXStack className="items-center gap-3">
             {phase === 'finding' && <ActivityIndicator size="small" color={accent} />}
             <HUYStack className="flex-1 gap-0.5">
@@ -166,11 +198,29 @@ export const ServerStatusScreen = ({
             </HUYStack>
           </HUXStack>
           {showServers && (
-            <HUYStack className="gap-0.5">
+            // A long list scrolls in the card, so the heading and the buttons stay on screen. Padded for the TV focus
+            // ring, which the scroll view clips at its edges
+            <ScrollView
+              ref={listRef}
+              onLayout={(event) => {
+                listHeight.current = event.nativeEvent.layout.height;
+              }}
+              className="-mx-1.5"
+              style={{ flexGrow: 0, flexShrink: 1 }}
+              contentContainerClassName="gap-0.5 p-1.5">
               {chips.map((chip) => (
-                <ServerRow key={chip.name} chip={chip} seconds={seconds} onPress={() => onPick(chip.name)} />
+                <ServerRow
+                  key={chip.name}
+                  chip={chip}
+                  seconds={seconds}
+                  onPress={() => onPick(chip.name)}
+                  onLayout={(frame) => {
+                    rows.current.set(chip.name, frame);
+                    if (chip.name === followed) reveal(chip.name);
+                  }}
+                />
               ))}
-            </HUYStack>
+            </ScrollView>
           )}
           <HUXStack className="flex-wrap items-center gap-2.5">
             {canRetry && (
@@ -208,7 +258,7 @@ export const ServerLoadingOverlay = ({
     return () => clearTimeout(timer);
   }, [notice]);
   const showNotice = !loading && !!notice && expiredNotice !== notice;
-  const seconds = useElapsedSeconds(label);
+  const seconds = useElapsedSeconds(label, loading);
   // Unmounted rather than faded out: Android picture-in-picture hides and restores the app's views, and an
   // opacity-hidden overlay comes back visible afterwards
   if (!loading && !showNotice) return null;

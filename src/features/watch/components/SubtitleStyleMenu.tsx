@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -93,20 +93,13 @@ const PREVIEW_MODES = PREVIEW_TABS.map((tab) => tab.key);
 export const useSubtitleStylePanel = () => {
   const player = useVideoSelector((state) => state.player);
   const isPlaying = useVideoSelector((state) => state.isPlaying);
-  const { hideControls } = useControlsVisibility();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<PreviewMode>('sample');
   const resumeRef = useRef(false);
 
-  // Not on TV: there the toolkit hands the focus to its own surface as the controls hide, taking it from the panel,
-  // which covers them anyway
-  const hide = () => {
-    if (!isTV) hideControls();
-  };
   const show = () => {
     resumeRef.current = isPlaying;
     player?.pause();
-    hide();
     setMode('sample');
     setOpen(true);
   };
@@ -114,7 +107,6 @@ export const useSubtitleStylePanel = () => {
     setMode(next);
     if (next === 'scene') player?.play();
     else player?.pause();
-    hide();
   };
   const close = () => {
     if (mode === 'sample' && resumeRef.current) player?.play();
@@ -258,6 +250,14 @@ export const SubtitleStylePanel = ({ panel }: { panel: SubtitleStylePanelState }
     panel.close();
     return true;
   });
+  // It covers the controls, so they stay hidden while it's open: read here, not in the watch screen, which would
+  // re-render whole each time they show. Not on TV, where the toolkit hands the focus to its own surface as they hide,
+  // taking it from the panel
+  const { controlsVisible, hideControls } = useControlsVisibility();
+  const coversControls = panel.open && !isTV && controlsVisible;
+  useEffect(() => {
+    if (coversControls) hideControls();
+  }, [coversControls, hideControls]);
   if (!panel.open) return null;
 
   const sample = panel.mode === 'sample' && (

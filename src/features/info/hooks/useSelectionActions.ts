@@ -23,7 +23,9 @@ export const useSelectionActions = () => {
   const { episodes, context } = useEpisodeList();
   const { title: showTitle, image: showImage } = useShownTitle();
   const selected = useEpisodeSelectionStore((state) => state.selected);
-  const { clear, selectAll, requestMore } = useEpisodeSelectionStore.getState();
+  const clear = useEpisodeSelectionStore((state) => state.clear);
+  const selectAll = useEpisodeSelectionStore((state) => state.selectAll);
+  const requestMore = useEpisodeSelectionStore((state) => state.requestMore);
   const chosen = selected ? episodes.filter((episode) => selected[episodeKey(episode)]) : [];
 
   const mark = (items: EpisodeItem[], watched: boolean, message: string) => {

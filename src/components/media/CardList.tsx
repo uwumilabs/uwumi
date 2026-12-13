@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo } from 'react';
+import React, { memo, useCallback } from 'react';
 import { useRouter } from 'expo-router';
 import { AnimatedImage } from '@/components/ui/Image';
 import { MediaFeedType, MediaType } from '@/constants/types';
@@ -276,7 +276,7 @@ const CardListView: React.FC<CardListProps> = ({
   const error = queryError(activeResult);
 
   const data = staticData || dynamicData;
-  const filteredItems = useMemo(() => toCardItems(data), [data]);
+  const filteredItems = toCardItems(data);
 
   /*
   this is used in key to force re-render of flashlist when screen width changes,

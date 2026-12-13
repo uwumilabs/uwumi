@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, Text, TVEventHandler, View } from 'react-native';
 import { HUYStack } from '@/components/ui/ui-primitives';
 import { useBackHandler } from '@/hooks/useBackHandler';
@@ -32,33 +32,30 @@ export const TVGoToEpisode = ({
   const [notFound, setNotFound] = useState<string | null>(null);
   const typedRef = useRef('');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const latest = useRef({ episodes, currentUniqueId, onOpen });
-  useEffect(() => {
-    latest.current = { episodes, currentUniqueId, onOpen };
+  // Once the digits stop: the episode typed, from the list on screen now
+  const commit = useEffectEvent(() => {
+    const digits = typedRef.current;
+    typedRef.current = '';
+    setTyped('');
+    const match = findEpisode(episodes, digits);
+    if (!match) {
+      setNotFound(digits);
+      timer.current = setTimeout(() => setNotFound(null), NOT_FOUND_MS);
+      return;
+    }
+    if (match.uniqueId !== currentUniqueId) onOpen(match);
   });
 
   // The remote's keys come from outside React
   useEffect(() => {
     if (!enabled) return;
-    const commit = () => {
-      const digits = typedRef.current;
-      typedRef.current = '';
-      setTyped('');
-      const match = findEpisode(latest.current.episodes, digits);
-      if (!match) {
-        setNotFound(digits);
-        timer.current = setTimeout(() => setNotFound(null), NOT_FOUND_MS);
-        return;
-      }
-      if (match.uniqueId !== latest.current.currentUniqueId) latest.current.onOpen(match);
-    };
     const subscription = TVEventHandler.addListener(({ eventType }) => {
       if (!DIGITS.has(eventType)) return;
       clearTimeout(timer.current);
       setNotFound(null);
       typedRef.current = (typedRef.current + eventType).replace(/^0+/, '').slice(-MAX_DIGITS);
       setTyped(typedRef.current);
-      if (typedRef.current) timer.current = setTimeout(commit, COMMIT_MS);
+      if (typedRef.current) timer.current = setTimeout(() => commit(), COMMIT_MS);
     });
     return () => {
       subscription?.remove();

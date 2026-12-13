@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, TVEventHandler, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
@@ -274,9 +274,10 @@ export const EpisodesTV = ({ onClose }: { onClose: () => void }) => {
     );
   };
 
-  const sidePane = useMemo(() => {
-    if (hasSeasons) {
-      return movieSeasons!.map((season, index) => ({
+  // Plain, so the React Compiler memoizes it: a manual useMemo with its deps rule turned off made it skip the whole view
+  const currentRange = Math.floor((focusedIndex >= 0 ? focusedIndex : startIndex) / 100);
+  const sidePane = hasSeasons
+    ? movieSeasons!.map((season, index) => ({
         key: `s${index}`,
         label: `Season ${index + 1}`,
         detail: season.episodes?.length ? `${season.episodes.length}` : '',
@@ -284,29 +285,24 @@ export const EpisodesTV = ({ onClose }: { onClose: () => void }) => {
         share: 0,
         onPress: () => setSeason(index),
         onFocus: undefined,
+      }))
+    : ranges.map((range, index) => ({
+        key: range.label,
+        label: range.label,
+        detail: `${watched[index]}/${range.end - range.start + 1}`,
+        selected: index === currentRange,
+        share: watched[index] / (range.end - range.start + 1),
+        onPress: () => episodes[range.start] && goTo(episodes[range.start]),
+        onFocus: () => {
+          const { episode: current, fromPane } = useFocusedEpisode.getState();
+          const at = current ? episodes.indexOf(current) : -1;
+          if (!fromPane && at >= 0 && (at < range.start || at > range.end)) {
+            const own = ranges.findIndex(({ start, end }) => at >= start && at <= end);
+            if (own >= 0) return void paneRefs.current[own]?.requestTVFocus?.();
+          }
+          previewRange(range.start, range.end);
+        },
       }));
-    }
-    const current = Math.floor((focusedIndex >= 0 ? focusedIndex : startIndex) / 100);
-    return ranges.map((range, index) => ({
-      key: range.label,
-      label: range.label,
-      detail: `${watched[index]}/${range.end - range.start + 1}`,
-      selected: index === current,
-      share: watched[index] / (range.end - range.start + 1),
-      onPress: () => episodes[range.start] && goTo(episodes[range.start]),
-      onFocus: () => {
-        const { episode: current, fromPane } = useFocusedEpisode.getState();
-        const at = current ? episodes.indexOf(current) : -1;
-        if (!fromPane && at >= 0 && (at < range.start || at > range.end)) {
-          const own = ranges.findIndex(({ start, end }) => at >= start && at <= end);
-          if (own >= 0) return void paneRefs.current[own]?.requestTVFocus?.();
-        }
-        previewRange(range.start, range.end);
-      },
-    }));
-    // goTo and previewRange only read refs, stores and state setters
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasSeasons, movieSeasons, activeSeason, ranges, watched, startIndex, focusedIndex, episodes, setSeason]);
 
   // The pane keeps the current range in view as the list moves through them
   const paneRef = useRef<React.ComponentRef<typeof ScrollView>>(null);

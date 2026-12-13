@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
@@ -23,7 +23,7 @@ import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
 import { continueLabel, useContinueTarget, useWatchedCount } from '@/features/info/hooks/useContinueTarget';
 import type { PageScroll } from '@/features/info/hooks/pageScroll';
 import { usePinnedStrip } from '@/features/info/hooks/usePinnedStrip';
-import { useEpisodeFilterStore, useShowFilters, type EpisodeFilters } from '@/stores/useEpisodeFilterStore';
+import { useEpisodeShowFilters, type EpisodeFilters } from '@/stores/useEpisodeFilterStore';
 import { useEpisodeSelectionStore, useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { episodeKey } from '@/features/info/hooks/useSelectionActions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
@@ -145,7 +145,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const setProvider = useProviderStore((state) => state.setProvider);
   const { target, sharedKey } = useContinueTarget({ episodes, movieSeasons });
   const watched = useWatchedCount(episodes);
-  const filters = useShowFilters(useEpisodeFilterStore, mediaType, nav.id);
+  const filters = useEpisodeShowFilters(mediaType, nav.id);
   const { active: filtersActive, rows: rowsSetting, order } = filters;
   const selecting = useIsSelecting();
 
@@ -219,15 +219,17 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     [shownEpisodes],
   );
   // "More" in the selection's toolbar (in the native header on iOS) opens that episode's actions
+  const openMore = useEffectEvent((moreKey: string) => {
+    useEpisodeSelectionStore.getState().clearMore();
+    const episode = episodes.find((item) => episodeKey(item) === moreKey);
+    if (episode) setSheet({ open: true, episode });
+  });
   useEffect(
     () =>
       useEpisodeSelectionStore.subscribe(({ moreKey }) => {
-        if (!moreKey) return;
-        useEpisodeSelectionStore.getState().clearMore();
-        const episode = episodes.find((item) => episodeKey(item) === moreKey);
-        if (episode) setSheet({ open: true, episode });
+        if (moreKey) openMore(moreKey);
       }),
-    [episodes],
+    [],
   );
   // The player turns the window to landscape over this page, which lays its rows out again and moves the list
   // without a scroll event: keep the row the viewer was at, and go back to it (which refreshes the page's scroll)

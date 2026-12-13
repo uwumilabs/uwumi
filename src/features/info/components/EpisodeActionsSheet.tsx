@@ -123,8 +123,9 @@ const ListState = ({
 const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
   ({ open, onOpenChange, episode, context, startAt }) => {
     const { mediaType, provider, type } = context;
-    const episodeProgress = useWatchProgressStore((state) =>
-      episode?.uniqueId ? state.progresses[episode.uniqueId] : undefined,
+    // Only what it shows: the whole entry changes with every progress save while the episode plays
+    const isCompleted = useWatchProgressStore((state) =>
+      episode?.uniqueId ? (state.progresses[episode.uniqueId]?.isCompleted ?? false) : false,
     );
     const providerName = useProviderName(mediaType, provider);
     const rememberedServer = useLastServerStore((state) => state.servers[lastServerKey(mediaType, provider)]);
@@ -191,18 +192,23 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
     const handleOpenWithQuality = useCallback(
       async (videoUrl: string) => {
         const uniqueId = episode?.uniqueId;
-        let played: Awaited<ReturnType<typeof openStreamInOtherApp>> = null;
-        try {
-          played = await openStreamInOtherApp({
-            url: videoUrl,
-            title: episode ? episodeTitle(episode) : 'Episode',
-            subtitles: data?.subtitles,
-            startAt: uniqueId ? resumeAt(uniqueId) : 0,
-          });
-        } catch (e) {
+        // Worked out before the try: the React Compiler skips a component with a conditional inside one
+        const request = {
+          url: videoUrl,
+          title: episode ? episodeTitle(episode) : 'Episode',
+          subtitles: data?.subtitles,
+          startAt: uniqueId ? resumeAt(uniqueId) : 0,
+        };
+        const failed = (e: unknown) => {
           console.error('❌ Error opening external player:', e);
           const message = String((e as Error).message || 'Unknown error');
           toast.show({ variant: 'danger', label: 'Failed to open external player', description: message });
+        };
+        let played: Awaited<ReturnType<typeof openStreamInOtherApp>> = null;
+        try {
+          played = await openStreamInOtherApp(request);
+        } catch (e) {
+          failed(e);
           return;
         }
         if (played && uniqueId)
@@ -268,9 +274,6 @@ const EpisodeActionsSheet: React.FC<EpisodeActionsSheetProps> = memo(
       if (!selectedServer) setShouldFetchSources(false);
       setSelectedServer(null);
     }, [selectedServer]);
-
-    const progress = episodeProgress ?? null;
-    const isCompleted = progress?.isCompleted ?? false;
 
     const videoSources = data?.sources ?? [];
 

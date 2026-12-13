@@ -180,7 +180,8 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
         ? 'Start watching'
         : 'Play';
 
-  const webviewUrl = episodes[0]?.url || useExtensionStore.getState().getExtensionInfo(currentProvider)?.baseUrl;
+  const siteUrl = useExtensionStore((state) => state.getExtensionInfo(currentProvider)?.baseUrl);
+  const webviewUrl = episodes[0]?.url || siteUrl;
   const trailerId = data?.trailer?.id;
 
   return (

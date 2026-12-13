@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { BackHandler } from 'react-native';
 
 /**
@@ -6,21 +6,11 @@ import { BackHandler } from 'react-native';
  */
 
 export const useBackHandler = (enabled: boolean, onBackPress: () => boolean) => {
-  const onBackPressRef = useRef(onBackPress);
-
-  useEffect(() => {
-    onBackPressRef.current = onBackPress;
-  });
+  const onBack = useEffectEvent(onBackPress);
 
   useEffect(() => {
     if (!enabled) return;
-
-    const backAction = () => {
-      return onBackPressRef.current();
-    };
-
-    const backHandler = BackHandler.addEventListener('hardwareBackPress', backAction);
-
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', () => onBack());
     return () => backHandler.remove();
   }, [enabled]);
 };

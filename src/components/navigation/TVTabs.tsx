@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Image, type ImageSourcePropType, Pressable, Text, TVFocusGuideView, View } from 'react-native';
 import { TABS } from './homeTabs';
 import { Tabs, TabList, TabSlot, TabTrigger, useTabTrigger } from 'expo-router/ui';
@@ -183,6 +183,7 @@ export const TVTabs = () => {
 const RailDestination = ({ onCurrent }: { onCurrent: (name: string) => void }) => {
   const { getTrigger } = useTabTrigger({ name: HOME_TAB });
   const current = currentTab(getTrigger);
-  useEffect(() => onCurrent(current), [current, onCurrent]);
+  const report = useEffectEvent(onCurrent);
+  useEffect(() => report(current), [current]);
   return null;
 };

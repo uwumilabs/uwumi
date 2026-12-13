@@ -68,8 +68,23 @@ export const useCastPlayback = ({
   const client = useRemoteMediaClient();
   const { toast } = useToast();
 
+  // The proxy's errors are plain ones; the receiver's carry Cast codes
+  const castFailed = (error: unknown) => {
+    console.warn('Casting failed:', error);
+    const { code, nativeCode, message } = error as Partial<CastError>;
+    const codes = code === undefined ? undefined : nativeCode === undefined ? code : `${code} ${nativeCode}`;
+    toast.show({
+      variant: 'danger',
+      label: "Couldn't play it on the TV",
+      description: message && codes ? `${message} (${codes})` : (message ?? codes),
+    });
+  };
+
   const load = useEffectEvent(async (remote: NonNullable<typeof client>) => {
     const castable = subtitles.filter((track) => track.format !== 'srt');
+    // Worked out before the try: the React Compiler skips a component with a conditional inside one
+    const contentType = hls ? 'application/x-mpegURL' : 'video/mp4';
+    const images = poster ? [{ url: poster }] : undefined;
     try {
       const [contentUrl, ...trackUrls] = await Promise.all([
         castUrl(url, headers),
@@ -90,8 +105,8 @@ export const useCastPlayback = ({
       await remote.loadMedia({
         mediaInfo: {
           contentUrl,
-          contentType: hls ? 'application/x-mpegURL' : 'video/mp4',
-          metadata: { type: 'movie', title, subtitle, images: poster ? [{ url: poster }] : undefined },
+          contentType,
+          metadata: { type: 'movie', title, subtitle, images },
           mediaTracks,
         },
         startTime: startAt(),
@@ -99,15 +114,7 @@ export const useCastPlayback = ({
       });
       onCasting();
     } catch (error) {
-      // The proxy's errors are plain ones; the receiver's carry Cast codes
-      console.warn('Casting failed:', error);
-      const { code, nativeCode, message } = error as Partial<CastError>;
-      const codes = code === undefined ? undefined : nativeCode === undefined ? code : `${code} ${nativeCode}`;
-      toast.show({
-        variant: 'danger',
-        label: "Couldn't play it on the TV",
-        description: message && codes ? `${message} (${codes})` : (message ?? codes),
-      });
+      castFailed(error);
     }
   });
 

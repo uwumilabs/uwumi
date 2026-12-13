@@ -173,8 +173,10 @@ const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
         snapToInterval={page}
         disableIntervalMomentum
         contentContainerStyle={{ paddingHorizontal: SPOTLIGHT_INSET, gap: SPOTLIGHT_GAP }}
-        // New card widths (a turned tablet) leave the old offset between two cards: back to the one shown
+        // A new width leaves the old offset between two cards: new card widths (a turned tablet), or the frame the player
+        // turned while home was hidden. Back to the card shown
         onContentSizeChange={() => scrollRef.current?.scrollTo({ x: index * page, animated: false })}
+        onLayout={() => scrollRef.current?.scrollTo({ x: index * page, animated: false })}
         onScrollBeginDrag={() => setDragging(true)}
         onScrollEndDrag={() => setDragging(false)}
         // The card more than half in, so the dot moves during a swipe rather than once it has settled

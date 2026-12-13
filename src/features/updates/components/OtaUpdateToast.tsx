@@ -55,10 +55,12 @@ export const OtaUpdateToast = () => {
       toastId.current = null;
       return;
     }
-    toastId.current ??= toast.show({
-      duration: 'persistent',
-      component: (props) => <OtaUpdateToastContent {...props} />,
-    });
+    if (toastId.current === null) {
+      toastId.current = toast.show({
+        duration: 'persistent',
+        component: (props) => <OtaUpdateToastContent {...props} />,
+      });
+    }
     if (status !== 'ready') return;
     const id = toastId.current;
     const timer = setTimeout(() => {

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, TVEventHandler, type EventSubscription } from 'react-native';
+import React, { useEffect, useEffectEvent, useState } from 'react';
+import { Pressable, Text, TVEventHandler } from 'react-native';
 import TVFocusWrapper from './TVFocusWrapper';
 
 /**
@@ -23,14 +23,18 @@ export const TVStepperRow = ({
   ref?: React.Ref<React.ComponentRef<typeof Pressable>>;
 }) => {
   const [focused, setFocused] = useState(false);
-  const subscription = useRef<EventSubscription | null>(null);
-  // The listener lives from focus to blur, across renders: it steps from the value shown now, not the one it was
-  // subscribed with (which left a row going back and forth between two values)
-  const onStepRef = useRef(onStep);
+  // From the value shown now, not the one the listener was subscribed with (which left a row going back and forth
+  // between two values)
+  const step = useEffectEvent((by: 1 | -1) => onStep(by));
+  // While the row has the focus, Left and Right step it
   useEffect(() => {
-    onStepRef.current = onStep;
-  });
-  useEffect(() => () => subscription.current?.remove(), []);
+    if (!focused) return;
+    const subscription = TVEventHandler.addListener(({ eventType }) => {
+      if (eventType === 'left') step(-1);
+      if (eventType === 'right') step(1);
+    });
+    return () => subscription?.remove();
+  }, [focused]);
   return (
     <TVFocusWrapper
       ref={ref}
@@ -39,19 +43,8 @@ export const TVStepperRow = ({
       focusScale={1}
       focusBorderRadius={14}
       accessibilityLabel={`${title}, ${value}`}
-      onFocus={() => {
-        setFocused(true);
-        subscription.current?.remove();
-        subscription.current = TVEventHandler.addListener(({ eventType }) => {
-          if (eventType === 'left') onStepRef.current(-1);
-          if (eventType === 'right') onStepRef.current(1);
-        });
-      }}
-      onBlur={() => {
-        setFocused(false);
-        subscription.current?.remove();
-        subscription.current = null;
-      }}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       onPress={() => onStep(1)}
       className={`h-14 flex-row items-center justify-between rounded-[14px] px-5 ${focused ? 'bg-surface' : ''}`}>
       <Text className="text-lg text-foreground">{title}</Text>

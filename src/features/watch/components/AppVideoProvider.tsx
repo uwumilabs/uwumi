@@ -29,14 +29,20 @@ const DefaultSpeed = () => {
   return null;
 };
 
+/**
+ * Whether the player turns the screen to landscape. Not on a large screen, which turns the way it's held, so fullscreen
+ * fills it as it is: with rotation on, the toolkit sizes fullscreen for landscape (the window's shorter side), which on
+ * a portrait tablet left the video in the top part of the screen
+ */
+export const usePlayerRotates = () => {
+  const rotateToLandscape = usePlayerSettingsStore((state) => state.rotateToLandscape);
+  const { width, height } = useWindowDimensions();
+  return rotateToLandscape && !isLargeScreen(width, height);
+};
+
 export const AppVideoProvider = ({ children }: { children: React.ReactNode }) => {
   const theme = useCurrentTheme();
-  const rotateToLandscape = usePlayerSettingsStore((state) => state.rotateToLandscape);
-  // A large screen turns the way it's held, so fullscreen fills it as it is: with rotation on, the toolkit sizes
-  // fullscreen for landscape (the window's shorter side), which on a portrait tablet left the video in the top part of
-  // the screen
-  const { width, height } = useWindowDimensions();
-  const rotates = rotateToLandscape && !isLargeScreen(width, height);
+  const rotates = usePlayerRotates();
   const controlsHideMs = usePlayerSettingsStore((state) => state.controlsHideMs);
   const pipButton = usePlayerSettingsStore((state) => state.pipButton);
   const doubleTapSeek = usePlayerSettingsStore((state) => state.doubleTapSeek);

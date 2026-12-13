@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useCallback } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { MediaType, SubtitleTrack } from '@/constants/types';
 import { IAnimeInfo, serverDisplayName } from 'react-native-consumet/core';
@@ -15,6 +15,7 @@ import {
 } from '@/features/watch/components/PlayerOverlay';
 import { PlayerCastButton, useCastPlayback } from '@/features/watch/components/Cast';
 import { EpisodesPanel } from '@/features/watch/components/EpisodesPanel';
+import { usePlayerRotates } from '@/features/watch/components/AppVideoProvider';
 import { TVGoToEpisode } from '@/features/watch/components/TVGoToEpisode';
 import {
   AddSubtitlesItem,
@@ -41,6 +42,7 @@ import { pickedSubtitleTrack } from '@/features/watch/subtitleFile';
 import ProviderSelection from '@/features/watch/components/ProviderSelection';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useNavigation, useRouter } from 'expo-router';
+import RNOrientationDirector, { Orientation } from 'react-native-orientation-director';
 import { useNowPlayingStore } from '@/stores/useEpisodesStore';
 import {
   episodeLabel,
@@ -223,18 +225,16 @@ const Watch = () => {
   // fullscreen; otherwise every episode would rotate to portrait and back.
   const leavingRef = useRef(false);
   const wasFullscreenRef = useRef(false);
-  useEffect(() => {
-    if (fullscreen) {
+  const onFullscreenChange = useEffectEvent((isFullscreen: boolean) => {
+    if (isFullscreen) {
       wasFullscreenRef.current = true;
     } else if (!leavingRef.current) {
       if (wasFullscreenRef.current) goBack();
       else enterFullscreen();
     }
-  }, [fullscreen, enterFullscreen, goBack]);
-  const exitFullscreenRef = useRef(exitFullscreen);
-  useEffect(() => {
-    exitFullscreenRef.current = exitFullscreen;
   });
+  useEffect(() => onFullscreenChange(fullscreen), [fullscreen]);
+  const leaveFullscreen = useEffectEvent(() => exitFullscreen());
   // expo-router 58 has no beforeRemove event. By unmount the state shows where we went: another watch route means
   // the episode was replaced (stay in fullscreen); this route on top is React's dev remount
   useEffect(
@@ -242,13 +242,28 @@ const Watch = () => {
       const state = navigation.getState();
       if (state?.routes[state.index]?.name === 'watch/[mediaType]') return;
       leavingRef.current = true;
-      exitFullscreenRef.current();
+      leaveFullscreen();
     },
     [navigation],
   );
 
+  // Details opens the error log upright, and the player turns back to landscape as it shows again
+  const rotates = usePlayerRotates();
+  const uprightRef = useRef(false);
+  const openDetails = () => {
+    if (rotates) {
+      uprightRef.current = true;
+      RNOrientationDirector.lockTo(Orientation.portrait);
+    }
+    router.push(SETTINGS_SCREENS.developer.href);
+  };
+
   useFocusEffect(
     useCallback(() => {
+      if (uprightRef.current) {
+        uprightRef.current = false;
+        RNOrientationDirector.lockTo(Orientation.landscape);
+      }
       if (uniqueId) useNowPlayingStore.getState().setCurrentUniqueId(uniqueId);
       if (playingSeason >= 0) setSeason(playingSeason);
       return () => {
@@ -549,7 +564,10 @@ const Watch = () => {
         subtitles: subtitleTracks,
         startAt: playheadRef.current,
       });
-      if (played && uniqueId) savePlayback(uniqueId, played.position, played.duration);
+      // Nested: the React Compiler skips a component with a logical expression inside a try block
+      if (played) {
+        if (uniqueId) savePlayback(uniqueId, played.position, played.duration);
+      }
     } catch (error) {
       console.warn("Couldn't open another player:", error);
       toast.show({ variant: 'danger', label: 'No app could open this video' });
@@ -621,7 +639,7 @@ const Watch = () => {
               ? () => (missingOnProvider ? refetchList() : serversQuery.refetch())
               : rotation.retryAll
           }
-          onDetails={() => router.push(SETTINGS_SCREENS.developer.href)}
+          onDetails={openDetails}
           changeProvider={
             <ProviderSelection
               mediaType={mediaType}
