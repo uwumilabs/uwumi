@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMediaInfo } from '@/api/infoQueries';
@@ -7,6 +7,7 @@ import { Image } from '@/components/ui/Image';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
+import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { descriptionText } from '@/utils/format';
 import { countryName, formatLabel, infoTitle, isMovieType, nextAiringTime, type MediaItem } from '@/utils/media';
 import { infoHref, useInfoParams } from '@/utils/routes';
@@ -22,6 +23,9 @@ interface Character {
   voiceActors?: { name?: Name; language?: string }[];
 }
 type FuzzyDate = { year?: number; month?: number; day?: number };
+
+// A cast card's width and the gap after it (w-24, gap-3)
+const CAST_CARD_STEP = 108;
 
 const nameOf = (name?: Name) => (typeof name === 'string' ? name : (name?.userPreferred ?? name?.full ?? ''));
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -125,6 +129,12 @@ export const AboutTab = () => {
   const isMovieCast = mediaType === MediaType.MOVIE;
   const characters = (info?.characters ?? []).filter((character) => nameOf(character.name)).slice(0, 20);
   const relations = (info?.relations ?? []).filter((relation) => relation.id).slice(0, 12);
+  // The cast mounts what the screen shows, and the rest once the row is dragged: each card has a picture. Not a list:
+  // the page measures this tab once, and a list that sizes itself later is cut short
+  const [allCast, setAllCast] = useState(false);
+  // A screen's worth and one more: a tablet or TV shows more than a phone, and on TV the row can't be dragged
+  const firstCast = Math.ceil(useShownWindowDimensions().width / CAST_CARD_STEP) + 1;
+  const shownCast = allCast ? characters : characters.slice(0, firstCast);
 
   return (
     <View testID="info-about" className="pb-8">
@@ -150,8 +160,12 @@ export const AboutTab = () => {
 
       {characters.length > 0 && (
         <Section title={mediaType === MediaType.MOVIE ? 'Cast' : 'Characters and voices'}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-4">
-            {characters.map((character, index) => {
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            onScrollBeginDrag={() => setAllCast(true)}
+            contentContainerClassName="gap-3 px-4">
+            {shownCast.map((character, index) => {
               const voice =
                 character.voiceActors?.find(({ language }) => language === 'Japanese') ?? character.voiceActors?.[0];
               return (

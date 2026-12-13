@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Progress } from '@/components/native/progress/Progress';
+import { progressTrack } from '@/components/native/progress/shared';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Button } from '@/components/ui/Button';
 import { TabRow } from '@/components/ui/HorizontalTabs';
@@ -13,6 +13,22 @@ import { useRangeWatchedCounts, type EpisodeRange } from '@/features/info/hooks/
 
 // A chip's width and the gap after it, to scroll the one in view near the end of the row
 const RANGE_CHIP_STEP = 96;
+
+/**
+ * How much of a chip's range is watched, drawn like `Progress` but in plain views: a native bar per chip mounted 25
+ * Compose hosts with the two strips, about 30 ms (dev) each time the chips came back
+ */
+const ChipProgress = ({ share }: { share: number }) => {
+  const theme = useCurrentTheme();
+  return (
+    <View className="h-1 self-stretch overflow-hidden rounded-full" style={{ backgroundColor: progressTrack(theme) }}>
+      <View
+        className="h-full rounded-full"
+        style={{ width: `${Math.round(Math.min(1, share) * 100)}%`, backgroundColor: theme.accent }}
+      />
+    </View>
+  );
+};
 
 /** One chip per 100 episodes, the one in view highlighted and scrolled to, each with how much of it is watched */
 const RangeChips = ({
@@ -54,7 +70,7 @@ const RangeChips = ({
             <Text className={`text-[13px] ${selected ? 'font-bold text-accent' : 'font-semibold text-subtle'}`}>
               {range.label}
             </Text>
-            <Progress value={share * 100} />
+            <ChipProgress share={share} />
           </TVFocusWrapper>
         );
       })}

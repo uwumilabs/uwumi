@@ -155,6 +155,9 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const [rangeIndex, setRangeIndex] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [goToOpen, setGoToOpen] = useState(false);
+  // Mounted the first time it opens: it builds its content on every page render, and most visits never open it
+  const [goToMounted, setGoToMounted] = useState(false);
+  if (goToOpen && !goToMounted) setGoToMounted(true);
   const [sheet, setSheet] = useState<{ open: boolean; episode: EpisodeItem | null; startAt?: 'download' }>({
     open: false,
     episode: null,
@@ -591,14 +594,16 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
         </>
       )}
       <SelectionHint top={headerHeight} />
-      <GoToEpisodeSheet
-        open={goToOpen}
-        onOpenChange={setGoToOpen}
-        episodes={episodes}
-        ranges={allRanges}
-        upNext={target && !hasSeasons ? target.episode : undefined}
-        onGo={goTo}
-      />
+      {goToMounted && (
+        <GoToEpisodeSheet
+          open={goToOpen}
+          onOpenChange={setGoToOpen}
+          episodes={episodes}
+          ranges={allRanges}
+          upNext={target && !hasSeasons ? target.episode : undefined}
+          onGo={goTo}
+        />
+      )}
       <EpisodeFilterSheet
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
