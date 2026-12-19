@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import { Stack } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useAnimatedReaction } from 'react-native-reanimated';
+import { useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useShownTitle } from '@/api/infoQueries';
 import { useInfoActions } from '@/features/info/hooks/useInfoActions';
 import { useSelectionActions } from '@/features/info/hooks/useSelectionActions';
 import { useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { INFO_HERO_HEIGHT } from './InfoHeader';
-import { showsTwoPanes } from '@/utils/layout';
-import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import type { InfoTopBarProps } from './InfoTopBar';
+import { headerFollowsScroll } from '@/modules/header-scroll/headerScroll';
+import { useBarReveal, useBarTitleStyle } from '@/features/info/hooks/pageScroll';
+
+// Both headers' standard look, which UIKit shows once the page scrolls under the bar: glass on a see-through bar
+const GLASS = { headerStyle: { backgroundColor: 'transparent' }, headerBlurEffect: 'systemChromeMaterial' } as const;
 
 /** While episodes are selected: the header says how many, with a way out and Select all; a toolbar acts on them */
 const SelectionHeader = () => {
@@ -23,7 +25,9 @@ const SelectionHeader = () => {
         options={{
           title: `${actions.count.toLocaleString()} selected`,
           headerBackVisible: false,
-          headerStyle: { backgroundColor: theme.screenBackground },
+          headerTitle: undefined,
+          ...GLASS,
+          headerLargeStyle: { backgroundColor: 'transparent' },
         }}
       />
       <Stack.Toolbar placement="left">
@@ -69,25 +73,36 @@ const SelectionHeader = () => {
   );
 };
 
+// Rendered in the native header, outside the screen's ShownScreenLayout: a header shows only with its screen
+const BarTitle = ({ title, shown }: { title: string; shown: SharedValue<number> }) => {
+  const theme = useCurrentTheme();
+  // Clear of the toolbar's buttons
+  const maxWidth = useWindowDimensions().width * 0.55;
+  const style = useBarTitleStyle(shown);
+  return (
+    <Animated.Text
+      numberOfLines={1}
+      style={[{ color: theme.foreground, fontSize: 17, fontWeight: '600', maxWidth }, style]}>
+      {title}
+    </Animated.Text>
+  );
+};
+
 /**
- * The native header, see-through over the artwork. Once the artwork has scrolled under it the header turns solid and
- * shows the title, as Android's top app bar does, so the page's pinned tabs sit below a bar rather than below the
- * rows scrolling behind it. Share and favorite are its toolbar buttons; while episodes are selected it shows the
- * selection instead, with a native toolbar at the bottom.
+ * The native header, see-through over the artwork. As the page scrolls under it the header turns to frosted glass and
+ * shows the title, so the page's pinned tabs sit below a bar rather than below the rows scrolling behind it. UIKit
+ * switches the bar itself between its scroll-edge look (see-through) and its standard one (the glass), following the
+ * list the page marks with `HeaderFollowsScroll`; a binary without that module switches it from here.
  */
 export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
   const { share, favorite } = useInfoActions();
   const { title } = useShownTitle();
-  const theme = useCurrentTheme();
-  const headerHeight = useHeaderHeight();
   const [solid, setSolid] = useState(false);
   const selecting = useIsSelecting();
 
-  // Two panes keep it see-through: the details' pane shows the title, and the list's pane starts below the header
-  const twoPanes = showsTwoPanes(useShownWindowDimensions().width);
-  const solidAt = INFO_HERO_HEIGHT - headerHeight;
+  const { fill, title: titleShown } = useBarReveal(scroll);
   useAnimatedReaction(
-    () => !twoPanes && scroll.y.get() > solidAt,
+    () => !headerFollowsScroll && fill.get() > 0,
     (now, before) => {
       if (now !== before) scheduleOnRN(setSolid, now);
     },
@@ -101,9 +116,12 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
         <>
           <Stack.Screen
             options={{
-              title: solid ? (title ?? '') : '',
+              title: title ?? '',
+              headerTitle: () => <BarTitle title={title ?? ''} shown={titleShown} />,
               headerBackVisible: true,
-              headerStyle: { backgroundColor: solid ? theme.screenBackground : 'transparent' },
+              ...GLASS,
+              // The scroll-edge look, while the page is at the top: an empty style leaves it the glass
+              headerLargeStyle: headerFollowsScroll || !solid ? { backgroundColor: 'transparent' } : {},
             }}
           />
           <Stack.Toolbar placement="right">

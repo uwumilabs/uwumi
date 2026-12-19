@@ -1,12 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Stack, useRouter } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,7 +24,6 @@ import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useShownTitle } from '@/api/infoQueries';
 import { hexToRGB } from '@/utils/format';
 import { isTV } from '@/utils/tv';
-import { INFO_HERO_HEIGHT } from './InfoHeader';
 import { showsTwoPanes, SIDE_PANE_WIDTH } from '@/utils/layout';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { useInfoActions } from '@/features/info/hooks/useInfoActions';
@@ -38,12 +31,11 @@ import { useSelectionActions } from '@/features/info/hooks/useSelectionActions';
 import { useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import type { InfoTopBarProps } from './InfoTopBar';
+import { useBarReveal, useBarTitleStyle } from '@/features/info/hooks/pageScroll';
 import { useMaterialHost } from '@/components/native/materialHost';
 
 // Material 3's small top app bar, below the status bar
 const BAR_HEIGHT = 64;
-const FILL_AT = 4;
-const FADE = { duration: 300, easing: Easing.out(Easing.cubic) };
 
 const BAR_ICONS = [
   'arrow-back',
@@ -112,14 +104,6 @@ const BarButton = ({ icon, label, testID, onPress, tint }: BarButtonProps) => {
   );
 };
 
-const useFadeWhen = (isPast: () => boolean) => {
-  const shown = useSharedValue(0);
-  useAnimatedReaction(isPast, (past, wasPast) => {
-    if (past !== wasPast) shown.set(withTiming(past ? 1 : 0, FADE));
-  });
-  return shown;
-};
-
 /** While episodes are selected: Material's floating toolbar of what to do with them, over the list's bottom */
 const SelectionToolbar = ({ actions }: { actions: ReturnType<typeof useSelectionActions> }) => {
   const theme = useCurrentTheme();
@@ -166,25 +150,12 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
     return true;
   });
 
-  // Two panes keep it see-through: the details' pane shows the title, and the list's pane starts below the bar
+  // With two panes the list's pane starts below the bar, so the scrim covers only the details' pane
   const twoPanes = showsTwoPanes(useShownWindowDimensions().width);
-  const filled = useFadeWhen(() => {
-    'worklet';
-    return !twoPanes && scroll.y.get() > FILL_AT;
-  });
-  // Once the hero has scrolled under the bar, or halfway down a page too short to scroll that far (a movie with few
-  // episodes). Never before the fill, so the title never shows on a see-through bar.
-  const titleAt = INFO_HERO_HEIGHT - height;
-  const titled = useFadeWhen(() => {
-    'worklet';
-    return !twoPanes && scroll.y.get() > Math.max(FILL_AT, Math.min(titleAt, scroll.max.get() / 2));
-  });
-  const fillStyle = useAnimatedStyle(() => ({ opacity: filled.get() }));
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: 1 - filled.get() }));
-  const titleStyle = useAnimatedStyle(() => ({
-    opacity: titled.get(),
-    transform: [{ translateY: (1 - titled.get()) * 8 }],
-  }));
+  const { fill, title: titleShown } = useBarReveal(scroll);
+  const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: 1 - fill.get() }));
+  const titleStyle = useBarTitleStyle(titleShown);
 
   return (
     // The page lays out below the bar as it would below a native header

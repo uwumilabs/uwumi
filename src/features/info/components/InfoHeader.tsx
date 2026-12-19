@@ -33,7 +33,7 @@ import { isTV } from '@/utils/tv';
 import type { EpisodeItem } from '@/utils/episodes';
 
 /** The artwork at the top, which the details overlap */
-export const INFO_HERO_HEIGHT = 300;
+const INFO_HERO_HEIGHT = 300;
 const POSTER_WIDTH = 104;
 const POSTER_HEIGHT = 148;
 

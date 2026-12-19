@@ -1,4 +1,7 @@
-import { LogBox } from 'react-native';
+import { Dimensions, LogBox } from 'react-native';
+import RNOrientationDirector, { Orientation } from 'react-native-orientation-director';
+import { isTV } from '@/utils/tv';
+import { isLargeScreen } from '@/utils/layout';
 import { applyTheme, followDeviceTheme, useThemeStore } from '@/stores/useThemeStore';
 import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
 import { clearCacheOnLaunch } from '@/features/data/cache';
@@ -12,6 +15,18 @@ import { captureIssues, IGNORED_LOGS } from '@/stores/useErrorLogStore';
 // What the app does as it starts, once per JS load. The root layout imports it after the stylesheet, which the theme
 // needs, and Fast Refresh can run it again, so each part is safe to repeat.
 LogBox.ignoreLogs(IGNORED_LOGS);
+
+// TV is landscape; a tablet turns the way it's held, as it does after a video (the toolkit unlocks it); phones stay
+// upright. Once per JS runtime: Fast Refresh runs this file again, and a second lock turned an open player to portrait
+const lockLaunchOrientation = () => {
+  const runtime = globalThis as { launchOrientationSet?: boolean };
+  if (runtime.launchOrientationSet) return;
+  runtime.launchOrientationSet = true;
+  const { width, height } = Dimensions.get('window');
+  if (isTV) RNOrientationDirector.lockTo(Orientation.landscape);
+  else if (isLargeScreen(width, height)) RNOrientationDirector.unlock();
+  else RNOrientationDirector.lockTo(Orientation.portrait);
+};
 
 // Each on its own: a throw here would stop the root layout from loading, leaving an app that never starts and so can't
 // fetch the OTA update that would fix it
@@ -38,4 +53,5 @@ launch(
   runAutoBackupIfDue,
   watchNetwork,
   checkExtensionUpdates,
+  lockLaunchOrientation,
 );

@@ -12,7 +12,7 @@ final class SheetWidthView: ExpoView {
   }
 
   func limitSheet() {
-    guard maxWidth > 0, window != nil, let controller = owningController() else {
+    guard maxWidth > 0, window != nil, let controller = owningViewController() else {
       return
     }
     // The sheet's own hosting controller is the root of the owning controller's parents
@@ -28,16 +28,5 @@ final class SheetWidthView: ExpoView {
       sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = true
       root.preferredContentSize = CGSize(width: maxWidth, height: root.preferredContentSize.height)
     }
-  }
-
-  private func owningController() -> UIViewController? {
-    var responder: UIResponder? = next
-    while let current = responder {
-      if let controller = current as? UIViewController {
-        return controller
-      }
-      responder = current.next
-    }
-    return nil
   }
 }

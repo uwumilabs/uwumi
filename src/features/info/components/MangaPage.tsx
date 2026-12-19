@@ -40,6 +40,7 @@ import { EpisodeFilterSheet } from './EpisodeFilterSheet';
 import { EpisodeScrubber } from './EpisodeScrubber';
 import { EpisodeStrip } from './EpisodeStrip';
 import { InfoHeader } from './InfoHeader';
+import { HeaderFollowsScroll } from '@/modules/header-scroll/headerScroll';
 
 type Tab = 'episodes' | 'about';
 type Row =
@@ -404,6 +405,8 @@ const MangaPageView = ({ scroll }: { scroll: PageScroll }) => {
 
   const header = (
     <View onLayout={strip.onHeaderLayout}>
+      {/* iOS: the native header follows the list; two panes keep it see-through */}
+      {!strip.twoPanes && <HeaderFollowsScroll />}
       <InfoHeader play={play} afterStory={<AnimeAdaptation />} />
     </View>
   );

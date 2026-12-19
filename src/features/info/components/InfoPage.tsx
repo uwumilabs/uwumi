@@ -44,6 +44,7 @@ import { EpisodeStrip } from './EpisodeStrip';
 import { RANGE_SIZE, useEpisodeRanges, type EpisodeRange } from '@/features/info/hooks/useEpisodeRanges';
 import { GoToEpisodeSheet } from './GoToEpisodeSheet';
 import { InfoHeader } from './InfoHeader';
+import { HeaderFollowsScroll } from '@/modules/header-scroll/headerScroll';
 
 type Tab = 'episodes' | 'about';
 type Row =
@@ -486,6 +487,8 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
 
   const header = (
     <View onLayout={strip.onHeaderLayout}>
+      {/* iOS: the native header follows the list; two panes keep it see-through */}
+      {!strip.twoPanes && <HeaderFollowsScroll />}
       <InfoHeader
         onDownload={openDownload}
         focusPlay={drawn}

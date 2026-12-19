@@ -18,7 +18,7 @@ import { useEpisodeAlertTaps } from '@/features/favorites/episodeAlerts';
 import { useNativeHeaderOptions } from '@/hooks/useNativeHeaderOptions';
 import { TopBannerContext } from '@/hooks/useScreenTopInset';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
-import { Dimensions, Platform, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { HeroUINativeProvider } from '@/components/ui/heroui';
 import { KeyboardAvoidingView, KeyboardProvider } from 'react-native-keyboard-controller';
@@ -27,11 +27,10 @@ import { UpdateDialog } from '@/features/updates/components/UpdateDialog';
 import { FirstRunSheet } from '@/features/extensions/components/FirstRunSheet';
 import { AppVideoProvider, VIDEO_PORTAL_HOST } from '@/features/watch/components/AppVideoProvider';
 import { VideoPortalHost } from 'react-native-video-toolkit';
-import RNOrientationDirector, { Orientation } from 'react-native-orientation-director';
 import { isTV } from '@/utils/tv';
-import { isLargeScreen } from '@/utils/layout';
 import { TAB_BAR_HEIGHT, TABS } from '@/components/navigation/homeTabs';
 import { PerfWindows, perfScreenLayout } from '@/perf/perfHarness';
+import { ShownScreenLayout } from '@/hooks/useShownWindowDimensions';
 import { useImagePreviewOpen } from '@/components/ui/ImagePreview';
 // The info page's floating Continue button and selection toolbar, with the gap above them
 const INFO_FLOATING_HEIGHT = 80;
@@ -71,6 +70,10 @@ const IncognitoFrame = ({ children }: { children: (bannerShown: boolean) => Reac
   );
 };
 
+const screenLayout = ({ route, children }: { route: { name: string }; children: React.ReactElement }) => (
+  <ShownScreenLayout>{perfScreenLayout ? perfScreenLayout({ route, children }) : children}</ShownScreenLayout>
+);
+
 const AppContent = () => {
   const headerOptions = useNativeHeaderOptions();
   useOtaUpdates();
@@ -84,11 +87,6 @@ const AppContent = () => {
     if (Platform.OS === 'android') {
       ensureNotificationPermission().catch((error) => console.warn('Notification permission request failed:', error));
     }
-    const { width, height } = Dimensions.get('window');
-    if (isTV) RNOrientationDirector.lockTo(Orientation.landscape);
-    // A tablet turns the way it's held, as it does after a video (the toolkit unlocks it); phones stay upright
-    else if (isLargeScreen(width, height)) RNOrientationDirector.unlock();
-    else RNOrientationDirector.lockTo(Orientation.portrait);
   }, []);
 
   // The launch animation waits for the home feed's first answer, not for the update check (its dialog
@@ -160,7 +158,7 @@ const AppContent = () => {
                   headerShown: false,
                   unstable_nativeProps: bannerShown ? HEADER_UNDER_BANNER : undefined,
                 }}
-                screenLayout={perfScreenLayout}>
+                screenLayout={screenLayout}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="browse/[mediaType]" />
                 <Stack.Screen name="search/[mediaType]" />

@@ -1,5 +1,6 @@
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useCallback } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MediaType, SubtitleTrack } from '@/constants/types';
 import { IAnimeInfo, serverDisplayName } from 'react-native-consumet/core';
 import { queryError, WAITING_FOR_CONNECTION } from '@/utils/errors';
@@ -221,19 +222,13 @@ const Watch = () => {
     if (hasNext) openEpisode(nextEpisode);
   }, [hasNext, nextEpisode, openEpisode]);
 
-  // The watch screen is always fullscreen. Changing episode replaces the route, so only leaving the screen exits
-  // fullscreen; otherwise every episode would rotate to portrait and back.
+  // The watch screen is fullscreen until it leaves. Changing episode replaces the route, so only leaving the screen
+  // exits fullscreen; otherwise every episode would rotate to portrait and back.
   const leavingRef = useRef(false);
-  const wasFullscreenRef = useRef(false);
-  const onFullscreenChange = useEffectEvent((isFullscreen: boolean) => {
-    if (isFullscreen) {
-      wasFullscreenRef.current = true;
-    } else if (!leavingRef.current) {
-      if (wasFullscreenRef.current) goBack();
-      else enterFullscreen();
-    }
+  const keepFullscreen = useEffectEvent((isFullscreen: boolean) => {
+    if (!isFullscreen && !leavingRef.current) enterFullscreen();
   });
-  useEffect(() => onFullscreenChange(fullscreen), [fullscreen]);
+  useEffect(() => keepFullscreen(fullscreen), [fullscreen]);
   const leaveFullscreen = useEffectEvent(() => exitFullscreen());
   // expo-router 58 has no beforeRemove event. By unmount the state shows where we went: another watch route means
   // the episode was replaced (stay in fullscreen); this route on top is React's dev remount
@@ -258,6 +253,52 @@ const Watch = () => {
     router.push(SETTINGS_SCREENS.developer.href);
   };
 
+  // Leaving turns a phone back to portrait. Turned as this screen closed, it drew the player for portrait (Android) or
+  // the screen below for landscape (iOS) during the turn, so the screen goes black and turns first, as other video apps
+  // do, then closes onto an upright screen. Back leaves this way too: the toolkit lets it through (`backExitsFullscreen`)
+  const [leaving, setLeaving] = useState<'cover' | 'turn' | null>(null);
+  const leave = () => {
+    if (leaving) return;
+    if (!rotates) {
+      goBack();
+      return;
+    }
+    setLeaving('cover');
+    // The cover is drawn a frame after React commits it
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        leavingRef.current = true;
+        exitFullscreen();
+        setLeaving('turn');
+      }),
+    );
+  };
+  // The screen below follows the window and the insets again once it's focused, so it shows once the window is upright
+  // and the status bar is back (Android reports the bar a few frames after the turn), or after a second
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { top: topInset } = useSafeAreaInsets();
+  const settled = leaving === 'turn' && windowHeight >= windowWidth && topInset > 0;
+  const wentBackRef = useRef(false);
+  const goBackOnce = useEffectEvent(() => {
+    if (wentBackRef.current) return;
+    wentBackRef.current = true;
+    goBack();
+  });
+  useEffect(() => {
+    if (leaving !== 'turn') return;
+    if (settled) {
+      goBackOnce();
+      return;
+    }
+    const timer = setTimeout(goBackOnce, 1000);
+    return () => clearTimeout(timer);
+  }, [leaving, settled]);
+  useBackHandler(!isTV && focused, () => {
+    leave();
+    return true;
+  });
+  const leavingCover = leaving && <View className="absolute inset-0 bg-black" style={{ zIndex: 10001 }} />;
+
   useFocusEffect(
     useCallback(() => {
       if (uprightRef.current) {
@@ -275,7 +316,6 @@ const Watch = () => {
     }, [uniqueId, playingSeason, setSeason]),
   );
 
-  const { width: windowWidth } = useWindowDimensions();
   const dub = useProviderSelectionStore((state) => state.dub);
   const target = useMemo(
     () =>
@@ -450,6 +490,8 @@ const Watch = () => {
     data?.sources?.find((s) => s.quality === 'auto' || s.quality === 'default')?.url ||
     '';
   const sourceHeaders = localUri ? undefined : data?.headers;
+  const sourceIsHls =
+    !localUri && (!!data?.sources?.find((s) => s.url === source)?.isM3U8 || /\.m3u8(\?|$)/i.test(source));
 
   const downloadedThumbnails = useDownloadedThumbnailsUri(localUri ? uniqueId : undefined);
   const providerThumbnails = data?.thumbnails;
@@ -468,7 +510,7 @@ const Watch = () => {
   useCastPlayback({
     url: source,
     headers: sourceHeaders,
-    hls: !localUri && (!!data?.sources?.find((s) => s.url === source)?.isM3U8 || /\.m3u8(\?|$)/i.test(source)),
+    hls: sourceIsHls,
     subtitles: subtitleTracks,
     title,
     subtitle: isMovieType(type) ? undefined : `Episode ${episodeNumber}`,
@@ -632,7 +674,7 @@ const Watch = () => {
           error={statusError}
           providerName={providerName}
           chips={chips}
-          onBack={goBack}
+          onBack={leave}
           onPick={rotation.pick}
           onRetry={
             phase === 'unavailable'
@@ -649,6 +691,7 @@ const Watch = () => {
             />
           }
         />
+        {leavingCover}
       </ThemedView>
     );
   }
@@ -695,6 +738,7 @@ const Watch = () => {
         customVideoTracks={videoTracks}
         source={{
           uri: source,
+          type: sourceIsHls ? 'm3u8' : undefined,
           headers: sourceHeaders,
           externalSubtitles: subtitleFiles,
           // Progressive files (VegaMovies' MKVs) only: HLS and sources with subtitle files aren't cached
@@ -761,7 +805,7 @@ const Watch = () => {
               <BaseIconButton
                 testID="watch-back"
                 accessibilityLabel="Back"
-                onTap={goBack}
+                onTap={leave}
                 IconComponent={() => <MaterialIconsIcon name="arrow-back" size={26} color="white" />}
               />
             ),
@@ -850,6 +894,7 @@ const Watch = () => {
           onOpen={openEpisode}
         />
       )}
+      {leavingCover}
     </ThemedView>
   );
 };
