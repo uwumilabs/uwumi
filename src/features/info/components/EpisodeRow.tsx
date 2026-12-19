@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 // Swipe to mark watched is off for now: each row's ReanimatedSwipeable and action cost about 2.5 ms (dev) to mount, the
@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 // SWIPE: import React, { memo, useCallback, useRef } from 'react';
 // SWIPE: import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 // SWIPE: import { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
-import Animated, { css } from 'react-native-reanimated';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { create } from 'zustand';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { IoniconsIcon } from '@/components/ui/Icons';
@@ -17,13 +17,18 @@ import { isActive } from '@/features/downloads/model';
 import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
 import { useMinutesLeft } from '@/features/info/hooks/useContinueTarget';
 import { episodeKey } from '@/features/info/hooks/useSelectionActions';
-import { useEpisodeSelectionStore, useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
+import {
+  selectionJustChanged,
+  useEpisodeSelectionStore,
+  useIsSelecting,
+} from '@/features/info/stores/useEpisodeSelectionStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { haptics } from '@/lib/haptics';
 import { useNowPlayingStore } from '@/stores/useEpisodesStore';
 import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { episodeImage, episodeNumber, type EpisodeContext, type EpisodeItem } from '@/utils/episodes';
 import { episodeWatchHref } from '@/utils/routes';
+import { motionStyles, QUICK_MS } from '@/utils/motion';
 import { isTV, TV_SNAP_CENTER } from '@/utils/tv';
 
 const UP_NEXT_RADIUS = 14;
@@ -165,15 +170,32 @@ export interface EpisodeRowProps {
   onDownload?: (item: EpisodeItem) => void;
 }
 
-// The selection circle at the row's start
-const SelectMark = ({ selected }: { selected: boolean }) => {
+// The selection circle, in place of the number or over the thumbnail's corner, so nothing in the row moves as a
+// selection starts. It pops in with the selection, not on rows the list mounts later as it scrolls.
+const SelectMark = ({ selected, overImage }: { selected: boolean; overImage?: boolean }) => {
   const theme = useCurrentTheme();
-  return selected ? (
+  const [pop] = useState(selectionJustChanged);
+  const reducedMotion = useReducedMotion();
+  const mark = selected ? (
     <View className="size-6 items-center justify-center rounded-full bg-accent">
       <IoniconsIcon name="checkmark" size={15} color={theme.accentForeground} />
     </View>
   ) : (
-    <View className="size-6 rounded-full border-2 border-subtle" />
+    <View className={`size-6 rounded-full border-2 ${overImage ? 'border-white bg-black/30' : 'border-subtle'}`} />
+  );
+  return pop && !reducedMotion ? <Animated.View style={motionStyles.popIn}>{mark}</Animated.View> : mark;
+};
+
+// The row's end, which comes back as a selection ends: faded in on the rows on screen then
+const StatusSlot = ({ children }: { children: React.ReactNode }) => {
+  const [fade] = useState(selectionJustChanged);
+  const reducedMotion = useReducedMotion();
+  return fade && !reducedMotion ? (
+    <Animated.View className="w-10 items-center" style={motionStyles.fadeIn}>
+      {children}
+    </Animated.View>
+  ) : (
+    <View className="w-10 items-center">{children}</View>
   );
 };
 
@@ -181,6 +203,7 @@ const SelectMark = ({ selected }: { selected: boolean }) => {
 export const EpisodeRow = memo(
   ({ item, nav, thumbnails, isMovie, isUpNext, duration, now, onLongPress, onDownload }: EpisodeRowProps) => {
     const router = useRouter();
+    const theme = useCurrentTheme();
     const uniqueId = item.uniqueId as string | undefined;
     const isCompleted = useWatchProgressStore((state) => !!(uniqueId && state.progresses[uniqueId]?.isCompleted));
     const progress = useWatchProgressStore((state) =>
@@ -197,8 +220,10 @@ export const EpisodeRow = memo(
     const number = episodeNumber(item);
     const aired = airedAt(item);
     const isNew = !isCompleted && !!aired && aired <= now && now - aired < NEW_FOR_MS;
-    // While selecting, the rows are all alike but for the selection
-    const highlighted = !selecting && (isUpNext || isPlaying);
+    // The next episode's card keeps its size while selecting, so a selection moves no row; only its tint and accent go
+    const card = isUpNext || isPlaying;
+    const highlighted = !selecting && card;
+    const tint = highlighted ? `${theme.accent}1a` : selected ? `${theme.accent}1f` : `${theme.accent}00`;
     const ownDuration = (item as { runtime?: number }).runtime ?? duration;
 
     const press = useCallback(() => {
@@ -235,9 +260,13 @@ export const EpisodeRow = memo(
           focusScale={1}
           focusBorderRadius={UP_NEXT_RADIUS}
           accessibilityState={selecting ? { selected } : undefined}
-          className={highlighted ? 'bg-accent/10' : selected ? 'bg-accent/[0.12]' : undefined}
-          style={[styles.row, highlighted || selected ? styles.highlighted : styles.plain]}>
-          {selecting && <SelectMark selected={selected} />}
+          style={[styles.row, card ? styles.card : selected ? styles.selected : styles.plain]}>
+          {(card || selecting) && (
+            <Animated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, styles.tint, { backgroundColor: tint }]}
+            />
+          )}
           {/* Watched rows dim, apart from the mark */}
           <HUXStack className="min-w-0 flex-1 items-center gap-3" style={isCompleted && !highlighted && styles.watched}>
             {thumbnails ? (
@@ -248,6 +277,15 @@ export const EpisodeRow = memo(
                 {progress > 0 && !isCompleted && (
                   <Progress className="absolute inset-x-0 bottom-0" value={progress} overImage />
                 )}
+                {selecting && (
+                  <View className="absolute left-1.5 top-1.5">
+                    <SelectMark selected={selected} overImage />
+                  </View>
+                )}
+              </View>
+            ) : selecting ? (
+              <View className="w-[52px]">
+                <SelectMark selected={selected} />
               </View>
             ) : (
               !isMovie && (
@@ -260,7 +298,11 @@ export const EpisodeRow = memo(
             )}
             <HUYStack className={`min-w-0 flex-1 ${minutesLeft ? 'gap-1.5' : 'gap-[3px]'}`}>
               {thumbnails && isUpNext && (
-                <Text className="text-[11px] font-semibold uppercase tracking-wider text-accent">Up next</Text>
+                <Animated.Text
+                  className="text-[11px] font-semibold uppercase tracking-wider text-accent"
+                  style={{ opacity: selecting ? 0 : 1, transitionProperty: 'opacity', transitionDuration: QUICK_MS }}>
+                  Up next
+                </Animated.Text>
               )}
               {title}
               <RowDetails
@@ -273,14 +315,17 @@ export const EpisodeRow = memo(
               {thumbnails && minutesLeft ? <Text className="text-xs text-muted">{minutesLeft} min left</Text> : null}
             </HUYStack>
           </HUXStack>
-          {!selecting && (
-            <View className="w-10 items-center">
+          {/* Its room stays while selecting, so the titles don't rewrap */}
+          {selecting ? (
+            <View className="w-10" />
+          ) : (
+            <StatusSlot>
               <RowStatus
                 uniqueId={uniqueId}
                 isCompleted={isCompleted}
                 onDownload={onDownload && (() => onDownload(item))}
               />
-            </View>
+            </StatusSlot>
           )}
         </TVFocusWrapper>
         {pulse ? <PulseBorder key={pulse} /> : null}
@@ -311,7 +356,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72 },
   plain: { paddingVertical: 10, paddingHorizontal: 16 },
   // The next episode sits in a tinted card inset from the edges, its contents still lined up with the other rows
-  highlighted: {
+  card: {
     minHeight: 84,
     marginVertical: 2,
     marginHorizontal: 8,
@@ -319,6 +364,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: UP_NEXT_RADIUS,
   },
+  // A selected row is inset the same way at a plain row's height, so selecting it moves nothing
+  selected: { paddingVertical: 10, marginHorizontal: 8, paddingHorizontal: 8, borderRadius: UP_NEXT_RADIUS },
+  tint: { borderRadius: UP_NEXT_RADIUS, transitionProperty: 'backgroundColor', transitionDuration: QUICK_MS },
   watched: { opacity: 0.5 },
   // SWIPE: swipe: { width: 100, justifyContent: 'center', alignItems: 'center', borderRadius: UP_NEXT_RADIUS },
   // SWIPE: swipeIcon: { ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center' },

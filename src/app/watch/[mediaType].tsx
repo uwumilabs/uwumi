@@ -42,7 +42,7 @@ import {
 import { pickedSubtitleTrack } from '@/features/watch/subtitleFile';
 import ProviderSelection from '@/features/watch/components/ProviderSelection';
 import { useQueryClient } from '@tanstack/react-query';
-import { useFocusEffect, useIsFocused, useNavigation, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useNavigation, useRouter, type NativeStackNavigationProp } from 'expo-router';
 import RNOrientationDirector, { Orientation } from 'react-native-orientation-director';
 import { useNowPlayingStore } from '@/stores/useEpisodesStore';
 import {
@@ -127,7 +127,7 @@ const Watch = () => {
   const autoPip = usePlayerSettingsStore((state) => state.autoPip);
   const focused = useIsFocused();
   const { enterFullscreen, exitFullscreen } = useFullscreen();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   const [episodesOpen, setEpisodesOpen] = useState(false);
   const stylePanel = useSubtitleStylePanel();
   const openEpisodes = useCallback(() => setEpisodesOpen(true), []);
@@ -305,7 +305,6 @@ const Watch = () => {
         uprightRef.current = false;
         RNOrientationDirector.lockTo(Orientation.landscape);
       }
-      if (uniqueId) useNowPlayingStore.getState().setCurrentUniqueId(uniqueId);
       if (playingSeason >= 0) setSeason(playingSeason);
       return () => {
         // The next episode's screen may have taken over already, as replacing the route focuses it first
@@ -314,6 +313,15 @@ const Watch = () => {
         }
       };
     }, [uniqueId, playingSeason, setSeason]),
+  );
+  // The info page still shows while this screen comes in, so the episode is marked as playing only once it's covered:
+  // marked on focus, its row turned into the taller "playing" card mid-transition
+  useEffect(
+    () =>
+      navigation.addListener('transitionEnd', ({ data }) => {
+        if (!data.closing && uniqueId) useNowPlayingStore.getState().setCurrentUniqueId(uniqueId);
+      }),
+    [navigation, uniqueId],
   );
 
   const dub = useProviderSelectionStore((state) => state.dub);

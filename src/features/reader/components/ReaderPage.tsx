@@ -5,6 +5,7 @@ import { useRecyclingState } from '@shopify/flash-list';
 import type { IMangaChapterPage } from 'react-native-consumet/core';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { IoniconsIcon } from '@/components/ui/Icons';
+import { QUICK_MS } from '@/utils/motion';
 
 // A typical manga page (width / height), until the real one is known
 const DEFAULT_RATIO = 0.7;
@@ -64,6 +65,7 @@ export const ReaderPage = memo(
           style={{ flex: 1 }}
           contentFit="contain"
           cachePolicy="memory-disk"
+          transition={QUICK_MS}
           recyclingKey={page.img}
           accessibilityLabel={`Page ${page.page}`}
           onLoad={({ source }) => {

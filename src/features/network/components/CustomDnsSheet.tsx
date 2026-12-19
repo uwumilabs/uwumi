@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Text, TextInput } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Button } from '@/components/ui/Button';
@@ -20,11 +21,12 @@ import {
   serverUrl,
 } from '@/features/network/servers';
 import { useDnsTest } from '@/features/network/hooks/useDnsTest';
+import { motionStyles } from '@/utils/motion';
 import { DnsTestStatus } from './DnsTestStatus';
+import { TALL_SHEET } from '@/components/native/sheet/sheetPlatform';
 
 // Full height on phones, so the keyboard never covers the fields; Compose's sheet only skips its half-open state for a
 // full-height snap point
-const FULL_HEIGHT = ['100%'];
 const ADVANCED = 'advanced';
 const EMPTY: CustomDns = { protocol: 'https', server: '', bootstrapIp: '' };
 
@@ -89,6 +91,9 @@ export const CustomDnsSheet = ({ open, onOpenChange }: { open: boolean; onOpenCh
   const [draft, setDraft] = useState<CustomDns>(saved ?? EMPTY);
   const [advanced, setAdvanced] = useState(!!saved?.bootstrapIp);
   const [focused, setFocused] = useState<Field | null>(null);
+  const reducedMotion = useReducedMotion();
+  // Advanced fades in only as a protocol change brings it back, not with the form
+  const [advancedFades, setAdvancedFades] = useState(false);
 
   // Each opening starts from what's saved
   const [wasOpen, setWasOpen] = useState(open);
@@ -117,7 +122,7 @@ export const CustomDnsSheet = ({ open, onOpenChange }: { open: boolean; onOpenCh
   };
 
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} snapPoints={FULL_HEIGHT} testID="custom-dns-sheet">
+    <BottomSheet open={open} onOpenChange={onOpenChange} snapPoints={TALL_SHEET} testID="custom-dns-sheet">
       <HUYStack className="gap-4 px-4 pb-6">
         <HUXStack className="h-9 items-center justify-between">
           <Text className="text-[17px] font-semibold text-foreground">Custom DNS server</Text>
@@ -143,7 +148,10 @@ export const CustomDnsSheet = ({ open, onOpenChange }: { open: boolean; onOpenCh
             trackClassName="bg-segment"
             tabs={PROTOCOLS.map(({ key, label }) => ({ key, label }))}
             value={draft.protocol}
-            onChange={(key) => edit({ protocol: key as DnsProtocol })}
+            onChange={(key) => {
+              if (plain) setAdvancedFades(true);
+              edit({ protocol: key as DnsProtocol });
+            }}
           />
           <Text className="text-[13px] text-subtle">{protocol.name}</Text>
         </HUYStack>
@@ -165,44 +173,46 @@ export const CustomDnsSheet = ({ open, onOpenChange }: { open: boolean; onOpenCh
         </HUYStack>
 
         {!plain && (
-          // Room for the TV focus ring and a gap inside it, as the accordion clips its item; the text stays in line with the
-          // form
-          <Accordion
-            selectionMode="single"
-            hideSeparator
-            value={advanced ? ADVANCED : undefined}
-            onValueChange={(value: string | undefined) => setAdvanced(value === ADVANCED)}
-            className="-mx-3.5 -my-1.5">
-            <Accordion.Item value={ADVANCED}>
-              <Accordion.Trigger asChild>
-                <TVFocusWrapper
-                  testID="custom-dns-advanced"
-                  focusScale={1}
-                  focusBorderRadius={12}
-                  className="m-1.5 h-11 rounded-xl px-2 py-0">
-                  <Text className="text-[15px] text-foreground">Advanced</Text>
-                  <Accordion.Indicator />
-                </TVFocusWrapper>
-              </Accordion.Trigger>
-              <Accordion.Content className="gap-2 px-3.5 pb-1.5">
-                <Text className={cn('text-[13px]', ipError ? 'text-danger' : 'text-muted')}>
-                  Bootstrap IP (optional)
-                </Text>
-                <Input
-                  testID="custom-dns-bootstrap"
-                  value={draft.bootstrapIp}
-                  onChangeText={(bootstrapIp) => edit({ bootstrapIp })}
-                  placeholder="1.2.3.4"
-                  error={!!ipError}
-                  focused={focused === 'bootstrap'}
-                  onFocus={() => setFocused('bootstrap')}
-                  onBlur={() => setFocused(null)}
-                  keyboardType="numbers-and-punctuation"
-                />
-                <Hint error={ipError}>So your network can't block the DNS server itself</Hint>
-              </Accordion.Content>
-            </Accordion.Item>
-          </Accordion>
+          <Animated.View style={advancedFades && !reducedMotion ? motionStyles.fadeIn : undefined}>
+            {/* Room for the TV focus ring and a gap inside it, as the accordion clips its item; the text stays in line
+                with the form */}
+            <Accordion
+              selectionMode="single"
+              hideSeparator
+              value={advanced ? ADVANCED : undefined}
+              onValueChange={(value: string | undefined) => setAdvanced(value === ADVANCED)}
+              className="-mx-3.5 -my-1.5">
+              <Accordion.Item value={ADVANCED}>
+                <Accordion.Trigger asChild>
+                  <TVFocusWrapper
+                    testID="custom-dns-advanced"
+                    focusScale={1}
+                    focusBorderRadius={12}
+                    className="m-1.5 h-11 rounded-xl px-2 py-0">
+                    <Text className="text-[15px] text-foreground">Advanced</Text>
+                    <Accordion.Indicator />
+                  </TVFocusWrapper>
+                </Accordion.Trigger>
+                <Accordion.Content className="gap-2 px-3.5 pb-1.5">
+                  <Text className={cn('text-[13px]', ipError ? 'text-danger' : 'text-muted')}>
+                    Bootstrap IP (optional)
+                  </Text>
+                  <Input
+                    testID="custom-dns-bootstrap"
+                    value={draft.bootstrapIp}
+                    onChangeText={(bootstrapIp) => edit({ bootstrapIp })}
+                    placeholder="1.2.3.4"
+                    error={!!ipError}
+                    focused={focused === 'bootstrap'}
+                    onFocus={() => setFocused('bootstrap')}
+                    onBlur={() => setFocused(null)}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                  <Hint error={ipError}>So your network can't block the DNS server itself</Hint>
+                </Accordion.Content>
+              </Accordion.Item>
+            </Accordion>
+          </Animated.View>
         )}
 
         {valid && <DnsTestStatus test={test} name={customServerName(draft)} system={false} large={isTV} />}

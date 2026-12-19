@@ -1,5 +1,6 @@
 import React, { type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useSearch, type SearchFilters } from '@/api/mediaQueries';
 import { toCardItems } from '@/components/media/CardList';
@@ -19,6 +20,7 @@ import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { SIDE_PANE_WIDTH } from '@/utils/layout';
 import { isTV } from '@/utils/tv';
+import { motionStyles } from '@/utils/motion';
 
 // Anime and manga share titles, so a search that finds nothing in one may be looking for the other
 const OTHER_TYPE: Partial<Record<MediaType, MediaType>> = {
@@ -77,13 +79,15 @@ export const SearchResults = ({
   // Only for a search without filters: the other type's search doesn't apply them
   const other = useSearch<MediaItem>(otherType ?? mediaType, query, noResults && !!otherType && !filtered);
   const otherMatch = otherType && !filtered ? infoTitle(toCardItems(other.data)[0], titleLanguage) : undefined;
+  const fadeIn = useReducedMotion() ? undefined : motionStyles.fadeIn;
 
   if (search.isLoading) return <LoadingRows />;
 
+  // Keyed, so a state that replaces another (an error, then results) fades in too
   if (error) {
     if (describeError(error).kind === 'offline') {
       return (
-        <View className="flex-1">
+        <Animated.View key="offline" className="flex-1" style={fadeIn}>
           <ListEmptyState
             testID="search-offline"
             title="Search needs a connection"
@@ -93,68 +97,74 @@ export const SearchResults = ({
             </Button>
           </ListEmptyState>
           {offlineExtra}
-        </View>
+        </Animated.View>
       );
     }
     return (
-      <ErrorState error={error} what="results">
-        <Button testID="search-retry" variant="outline" size="sm" onPress={() => search.refetch()}>
-          <Button.Label>Try again</Button.Label>
-        </Button>
-      </ErrorState>
+      <Animated.View key="error" style={fadeIn}>
+        <ErrorState error={error} what="results">
+          <Button testID="search-retry" variant="outline" size="sm" onPress={() => search.refetch()}>
+            <Button.Label>Try again</Button.Label>
+          </Button>
+        </ErrorState>
+      </Animated.View>
     );
   }
 
   if (items.length === 0) {
     const otherLabel = otherType && mediaTypeLabel(otherType);
     return (
-      <ListEmptyState
-        testID="no-results"
-        icon="search-outline"
-        title={`No ${label} for “${query}”`}
-        description={
-          otherMatch
-            ? `It matches a ${otherLabel?.toLowerCase()}: “${otherMatch}”. Search there, or try the English or Japanese title.`
-            : filtered
-              ? 'Nothing matches with these filters. Clear them, or try the English or Japanese title.'
-              : 'Try the English or Japanese title.'
-        }>
-        {otherMatch && otherType && (
-          <Button
-            testID="search-other-type"
-            size="sm"
-            hasTVPreferredFocus
-            onPress={() => router.replace(searchHref(otherType, query))}>
-            <Button.Label>Search {otherLabel}</Button.Label>
-          </Button>
-        )}
-        {filtered && (
-          <Button testID="search-clear-filters" size="sm" variant="ghost" onPress={onClearFilters}>
-            <Button.Label className="text-accent">Clear filters</Button.Label>
-          </Button>
-        )}
-      </ListEmptyState>
+      <Animated.View key="empty" style={fadeIn}>
+        <ListEmptyState
+          testID="no-results"
+          icon="search-outline"
+          title={`No ${label} for “${query}”`}
+          description={
+            otherMatch
+              ? `It matches a ${otherLabel?.toLowerCase()}: “${otherMatch}”. Search there, or try the English or Japanese title.`
+              : filtered
+                ? 'Nothing matches with these filters. Clear them, or try the English or Japanese title.'
+                : 'Try the English or Japanese title.'
+          }>
+          {otherMatch && otherType && (
+            <Button
+              testID="search-other-type"
+              size="sm"
+              hasTVPreferredFocus
+              onPress={() => router.replace(searchHref(otherType, query))}>
+              <Button.Label>Search {otherLabel}</Button.Label>
+            </Button>
+          )}
+          {filtered && (
+            <Button testID="search-clear-filters" size="sm" variant="ghost" onPress={onClearFilters}>
+              <Button.Label className="text-accent">Clear filters</Button.Label>
+            </Button>
+          )}
+        </ListEmptyState>
+      </Animated.View>
     );
   }
 
   return (
-    <List<MediaItem>
-      // A new query or filter starts at the top; FlashList would keep the last first row in view
-      key={`${query}|${JSON.stringify(filters)}|${columns}`}
-      testID="search-results"
-      data={items}
-      numColumns={columns}
-      keyExtractor={(item) => `${item.type}-${item.id}`}
-      keyboardDismissMode="on-drag"
-      keyboardShouldPersistTaps="handled"
-      renderItem={({ item }) => <SearchResultRow item={item} mediaType={mediaType} onOpen={onOpen} />}
-      onEndReached={() => search.hasNextPage && !search.isFetchingNextPage && search.fetchNextPage()}
-      onEndReachedThreshold={0.6}
-      ListFooterComponent={
-        <View className="items-center pb-32 pt-4">
-          {search.isFetchingNextPage && <ActivityIndicator color={theme.muted} />}
-        </View>
-      }
-    />
+    <Animated.View key="results" className="flex-1" style={fadeIn}>
+      <List<MediaItem>
+        // A new query or filter starts at the top; FlashList would keep the last first row in view
+        key={`${query}|${JSON.stringify(filters)}|${columns}`}
+        testID="search-results"
+        data={items}
+        numColumns={columns}
+        keyExtractor={(item) => `${item.type}-${item.id}`}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item }) => <SearchResultRow item={item} mediaType={mediaType} onOpen={onOpen} />}
+        onEndReached={() => search.hasNextPage && !search.isFetchingNextPage && search.fetchNextPage()}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={
+          <View className="items-center pb-32 pt-4">
+            {search.isFetchingNextPage && <ActivityIndicator color={theme.muted} />}
+          </View>
+        }
+      />
+    </Animated.View>
   );
 };

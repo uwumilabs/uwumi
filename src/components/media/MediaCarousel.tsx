@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo } from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
 import { browseHref } from '@/utils/routes';
 import { Text, View } from 'react-native';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
@@ -66,6 +66,9 @@ export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
       select: firstPage,
     });
     const isLoading = !isStatic && feedResult.isLoading && !feedResult.data;
+    // Only cards that replace the skeleton fade in, not a row that opens with cards (the feed cache, a tab opened later)
+    const [waited, setWaited] = useState(isLoading);
+    if (isLoading && !waited) setWaited(true);
     const error = isStatic ? null : feedResult.error;
     const items = useMemo(
       () =>
@@ -112,6 +115,7 @@ export const MediaCarousel: React.FC<MediaCarouselProps> = memo(
           )
         }
         placeholder={placeholder}
+        fadeIn={waited}
         cardHeight={cardWidth * CARD_ASPECT}
         items={items}
         keyExtractor={(item, index) => (item.id != null ? cardKey(item) : `fallback-${index}`)}

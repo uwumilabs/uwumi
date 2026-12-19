@@ -1,4 +1,5 @@
-import React, { memo, useCallback, useMemo } from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AMOLED_SURFACE, useCurrentTheme } from '@/hooks/useCurrentTheme';
 import {
   isDarkTheme,
@@ -22,11 +23,14 @@ import { choiceLabel, type ChoiceOption } from '@/components/ui/ChoiceDialog';
 import { List as NativeList } from '@/components/native/list/List';
 import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
 import { useInSettingsPane } from '@/features/settings/settingsPane';
+import { isFresh, motionStyles } from '@/utils/motion';
 
 interface AccentCardProps {
   themeName: ThemeName;
   currentTheme: ThemeName;
   pureBlackBackground: boolean;
+  /** When an accent was last picked (ms) */
+  pickedAt: number;
   onPress: () => void;
 }
 
@@ -49,6 +53,18 @@ const Circle = memo(
 );
 Circle.displayName = 'Circle';
 
+// Pops in on the card just picked, not on cards the list mounts later as it scrolls
+const PickedMark = ({ theme, pickedAt }: { theme: (typeof themes)[ThemeName]; pickedAt: number }) => {
+  const [pop] = useState(() => isFresh(pickedAt));
+  const reducedMotion = useReducedMotion();
+  const mark = (
+    <Circle size={15} backgroundColor={theme.accent}>
+      <IoniconsIcon name="checkmark" size={12} color={theme.accentForeground} />
+    </Circle>
+  );
+  return pop && !reducedMotion ? <Animated.View style={motionStyles.popIn}>{mark}</Animated.View> : mark;
+};
+
 const ThemeSelector = () => {
   const mode = useThemeStore((state) => state.mode);
   const setMode = useThemeStore((state) => state.setMode);
@@ -65,7 +81,7 @@ const ThemeSelector = () => {
   );
 };
 
-const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, onPress }: AccentCardProps) => {
+const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, pickedAt, onPress }: AccentCardProps) => {
   const theme = themes[themeName];
   const isSelected = currentTheme.startsWith(themeBase(themeName));
   // In TV Settings' pane, the focus stays on the rows until it moves in
@@ -100,11 +116,7 @@ const AccentCard = memo(({ themeName, currentTheme, pureBlackBackground, onPress
         <View style={cardStyle}>
           <HUXStack className="h-8 items-center justify-between px-2">
             <View className="h-3.5 w-3/5 rounded-md" style={{ backgroundColor: theme.foreground }} />
-            {isSelected && (
-              <Circle size={15} backgroundColor={theme.accent}>
-                <IoniconsIcon name="checkmark" size={12} color={theme.accentForeground} />
-              </Circle>
-            )}
+            {isSelected && <PickedMark theme={theme} pickedAt={pickedAt} />}
           </HUXStack>
           <View className="ml-2 w-1/2 rounded-md" style={{ aspectRatio: 2 / 3, backgroundColor: theme.border }}>
             <HUXStack className="m-1 h-3 w-6 overflow-hidden rounded-[4px]">
@@ -141,7 +153,14 @@ const AccentSelector = memo(() => {
     return Array.from(bases);
   }, [themeNames]);
 
-  const handleAccentChange = useCallback((themeName: ThemeName) => setTheme(themeName), [setTheme]);
+  const [pickedAt, setPickedAt] = useState(0);
+  const handleAccentChange = useCallback(
+    (themeName: ThemeName) => {
+      setPickedAt(Date.now());
+      setTheme(themeName);
+    },
+    [setTheme],
+  );
 
   const renderAccentItem = useCallback(
     ({ item: baseName }: { item: string }) => {
@@ -156,11 +175,12 @@ const AccentSelector = memo(() => {
           themeName={target}
           currentTheme={currentTheme}
           pureBlackBackground={pureBlackBackground}
+          pickedAt={pickedAt}
           onPress={() => handleAccentChange(target)}
         />
       );
     },
-    [currentTheme, pureBlackBackground, handleAccentChange, themeNames],
+    [currentTheme, pureBlackBackground, pickedAt, handleAccentChange, themeNames],
   );
 
   const keyExtractor = useCallback((item: any) => item, []);

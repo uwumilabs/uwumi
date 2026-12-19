@@ -41,6 +41,7 @@ import { useHomeHeroStore } from '@/features/home/stores/useHomeHeroStore';
 import { PerfProfiler } from '@/perf/perfHarness';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
+import { motionStyles } from '@/utils/motion';
 
 interface MediaBrowserProps {
   mediaType: MediaType;
@@ -143,16 +144,21 @@ const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
   const [dragging, setDragging] = useState(false);
   const feed = useMediaFeed<MediaItem>(mediaType, 'trending');
   const items = useMemo(() => toCardItems(feed.data?.pages[0]?.results).slice(0, TOP_TRENDING), [feed.data]);
+  const loading = feed.isLoading && !feed.data;
+  // As in the rows below: only cards that replace the skeleton fade in
+  const [waited, setWaited] = useState(loading);
+  if (loading && !waited) setWaited(true);
   const focused = useIsFocused();
   // The card on screen's dot fills over its time and turns to the next card as it ends: none with reduced motion, and
   // held while a finger is on the cards or another tab or screen is shown
-  const turns = !useReducedMotion() && items.length > 1;
+  const reducedMotion = useReducedMotion();
+  const turns = !reducedMotion && items.length > 1;
   const held = dragging || !focused;
 
   // The dots follow the scroll, so turning is only a scroll
   const turn = () => scrollRef.current?.scrollTo({ x: ((index + 1) % items.length) * page, animated: true });
 
-  if (feed.isLoading && !feed.data) {
+  if (loading) {
     return (
       <SkeletonGroup isLoading animation={false}>
         <View style={{ paddingHorizontal: SPOTLIGHT_INSET }}>
@@ -164,7 +170,10 @@ const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
   if (items.length === 0) return null;
 
   return (
-    <View testID="home-spotlight" className="gap-2">
+    <Animated.View
+      testID="home-spotlight"
+      className="gap-2"
+      style={waited && !reducedMotion ? motionStyles.fadeIn : undefined}>
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -214,7 +223,7 @@ const TrendingSpotlight = memo(({ mediaType }: { mediaType: MediaType }) => {
           </Animated.View>
         ))}
       </View>
-    </View>
+    </Animated.View>
   );
 });
 TrendingSpotlight.displayName = 'TrendingSpotlight';
@@ -231,17 +240,20 @@ const NewFromFavoritesRow = memo(
     const unwatched = useUnwatchedCounts(favorites, { startedOnly: true });
     const items = useMemo(() => favorites.filter((item) => unwatched.has(item)), [favorites, unwatched]);
     const openFavorites = useCallback(() => router.push(SETTINGS_SCREENS.favorites.href), [router]);
+    const reducedMotion = useReducedMotion();
 
     if (items.length === 0) return null;
     return (
-      <MediaCarousel
-        title="New from your favorites"
-        items={items}
-        mediaType={mediaType}
-        badges={unwatched}
-        onAll={openFavorites}
-        onItemFocus={onItemFocus}
-      />
+      <Animated.View style={reducedMotion ? undefined : motionStyles.fadeIn}>
+        <MediaCarousel
+          title="New from your favorites"
+          items={items}
+          mediaType={mediaType}
+          badges={unwatched}
+          onAll={openFavorites}
+          onItemFocus={onItemFocus}
+        />
+      </Animated.View>
     );
   },
 );

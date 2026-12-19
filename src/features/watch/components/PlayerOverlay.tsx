@@ -6,6 +6,8 @@ import { BaseButton, VideoPlayer, useProgress, useSettings, useVideoSelector } f
 import { usePlayerSettingsStore } from '@/stores/usePlayerSettingsStore';
 import { type SkipTime } from '@/api/watchQueries';
 import { isTV } from '@/utils/tv';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { motionStyles } from '@/utils/motion';
 
 // An outro that runs this close to the end leads straight into the next episode
 const OUTRO_TAIL_SECONDS = 5;
@@ -99,12 +101,15 @@ export const SkipSlot = ({ skipForward = false, ...props }: SkipProps & { skipFo
   const skip = useShownSkip(props);
   const jump = useForwardJump(props.skipTimes, skipForward);
   const controlsVisible = useVideoSelector((state) => state.controlsVisible);
+  const reducedMotion = useReducedMotion();
   return (
     <HUXStack className="justify-end">
       {jump && !skip.action && (
-        <BaseButton testID="watch-jump" onTap={jump.onPress}>
-          <Button variant="secondary">{jump.label}</Button>
-        </BaseButton>
+        <Animated.View style={reducedMotion ? undefined : motionStyles.fadeIn}>
+          <BaseButton testID="watch-jump" onTap={jump.onPress}>
+            <Button variant="secondary">{jump.label}</Button>
+          </BaseButton>
+        </Animated.View>
       )}
       <View style={skip.action ? undefined : styles.collapsed}>
         <SkipActionButton skip={skip} visible={!!skip.action && controlsVisible} />

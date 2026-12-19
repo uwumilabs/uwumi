@@ -1,5 +1,6 @@
-import React from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Text } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import type { ExtensionManifest } from 'react-native-consumet/core';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
@@ -10,6 +11,7 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { offerLine, versionLine } from '@/features/extensions/extensions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { focusOnMount } from '@/utils/tv';
+import { motionStyles } from '@/utils/motion';
 
 const SectionLabel = ({ children }: { children: string }) => (
   <Text className="pb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-subtle">{children}</Text>
@@ -101,6 +103,13 @@ export const ExtensionDetailSheet = ({
   onUninstall,
 }: ExtensionDetailSheetProps) => {
   const theme = useCurrentTheme();
+  const reducedMotion = useReducedMotion();
+  // The actions fade in when an install or uninstall changes them under the open sheet, not as it opens on another
+  // extension
+  const [shown, setShown] = useState({ id: extension?.id, installed, fades: false });
+  if (shown.id !== extension?.id || shown.installed !== installed) {
+    setShown({ id: extension?.id, installed, fades: open && shown.id === extension?.id });
+  }
   if (!extension) return null;
   const site = extension.baseUrl?.replace(/^https?:\/\//, '').replace(/\/$/, '');
   const status = extension.status ? extension.status.charAt(0).toUpperCase() + extension.status.slice(1) : undefined;
@@ -158,7 +167,10 @@ export const ExtensionDetailSheet = ({
         {actions.length > 0 && (
           <>
             {/* Not clipped: a TV focus ring is drawn outside its row */}
-            <View className="mt-4 rounded-2xl bg-surface">
+            <Animated.View
+              key={String(installed)}
+              className="mt-4 rounded-2xl bg-surface"
+              style={shown.fades && !reducedMotion ? motionStyles.fadeIn : undefined}>
               {actions.map(({ key, ...action }, index) => (
                 <Action
                   key={key}
@@ -168,7 +180,7 @@ export const ExtensionDetailSheet = ({
                   {...action}
                 />
               ))}
-            </View>
+            </Animated.View>
           </>
         )}
         <SectionLabel>Details</SectionLabel>

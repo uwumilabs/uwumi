@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import { Stack, useRouter } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,6 +33,7 @@ import { useBackHandler } from '@/hooks/useBackHandler';
 import type { InfoTopBarProps } from './InfoTopBar';
 import { useBarReveal, useBarTitleStyle } from '@/features/info/hooks/pageScroll';
 import { useMaterialHost } from '@/components/native/materialHost';
+import { motionStyles, QUICK_MS, riseIn, sinkOut } from '@/utils/motion';
 
 // Material 3's small top app bar, below the status bar
 const BAR_HEIGHT = 64;
@@ -110,7 +111,11 @@ const SelectionToolbar = ({ actions }: { actions: ReturnType<typeof useSelection
   const materialHost = useMaterialHost();
   const { bottom } = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={[styles.toolbar, { bottom: bottom + 16 }]}>
+    <Animated.View
+      entering={riseIn}
+      exiting={sinkOut}
+      pointerEvents="box-none"
+      style={[styles.toolbar, { bottom: bottom + 16 }]}>
       <Host {...materialHost} matchContents>
         <HorizontalFloatingToolbar
           colors={{ toolbarContainerColor: theme.surface, toolbarContentColor: theme.foreground }}>
@@ -126,7 +131,7 @@ const SelectionToolbar = ({ actions }: { actions: ReturnType<typeof useSelection
           <BarButton icon="more-horiz" label="More" testID="selection-more" onPress={actions.more} />
         </HorizontalFloatingToolbar>
       </Host>
-    </View>
+    </Animated.View>
   );
 };
 
@@ -156,6 +161,7 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
   const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: 1 - fill.get() }));
   const titleStyle = useBarTitleStyle(titleShown);
+  const reducedMotion = useReducedMotion();
 
   return (
     // The page lays out below the bar as it would below a native header
@@ -178,8 +184,18 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
         />
       </Animated.View>
       <View style={[styles.top, { height }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.barBackground }, fillStyle]} />
+        {/* A selection's bar is solid whatever the scroll: faded in over the scroll's fill rather than jumping to it */}
         <Animated.View
-          style={[StyleSheet.absoluteFill, { backgroundColor: theme.barBackground }, selecting ? undefined : fillStyle]}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: theme.barBackground,
+              opacity: selecting ? 1 : 0,
+              transitionProperty: 'opacity',
+              transitionDuration: QUICK_MS,
+            },
+          ]}
         />
         <Host {...materialHost} style={StyleSheet.absoluteFill}>
           <TopAppBar windowInsets={{ top }} colors={{ containerColor: 'transparent' }}>
@@ -194,9 +210,11 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
               {/* React Native text, so it can follow the same animated values as the fill */}
               <RNHostView matchContents={{ vertical: true }}>
                 <Animated.Text
+                  // Mounted afresh as a selection starts, so its count fades in
+                  key={selecting ? 'selection' : 'title'}
                   className="text-foreground text-xl font-medium"
                   numberOfLines={1}
-                  style={selecting ? undefined : titleStyle}>
+                  style={selecting ? (reducedMotion ? undefined : motionStyles.fadeIn) : titleStyle}>
                   {selecting ? `${selection.count.toLocaleString()} selected` : title}
                 </Animated.Text>
               </RNHostView>

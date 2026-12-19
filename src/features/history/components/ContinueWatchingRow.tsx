@@ -12,6 +12,7 @@ import {
 } from '@/features/history/hooks/useHistory';
 import React, { memo, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
 import { CardRow, ROW, rowCardWidth } from '@/components/tv/TVRow';
@@ -28,6 +29,7 @@ import { CardScrim } from '@/components/media/CardList';
 import { Progress } from '@/components/native/progress/Progress';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { ContextMenu, type CardPressProps, type MenuAction } from '@/components/native/context-menu/ContextMenu';
+import { motionStyles } from '@/utils/motion';
 
 const CARDS_PER_SCREEN = isTV ? 3.5 : 1.6;
 const THUMBNAIL_ASPECT = 9 / 16;
@@ -190,25 +192,28 @@ export const ContinueWatchingRow = memo(
     const [drawn, setDrawn] = useState(false);
     const { width: screenWidth } = useShownWindowDimensions();
     const cardWidth = rowCardWidth(screenWidth, CARDS_PER_SCREEN);
+    const reducedMotion = useReducedMotion();
     if (items.length === 0) return null;
 
     return (
-      <CardRow<ContinueWatchingEntry>
-        testID="continue-watching-row"
-        title="Continue watching"
-        cardHeight={cardWidth * THUMBNAIL_ASPECT}
-        items={items}
-        keyExtractor={(entry) => entry.key}
-        onLoad={isTV ? () => setDrawn(true) : undefined}
-        renderItem={(entry, index) => (
-          <ContinueWatchingCard
-            entry={entry}
-            width={cardWidth}
-            preferredFocus={drawn && index === 0}
-            onFocus={onItemFocus}
-          />
-        )}
-      />
+      <Animated.View style={reducedMotion ? undefined : motionStyles.fadeIn}>
+        <CardRow<ContinueWatchingEntry>
+          testID="continue-watching-row"
+          title="Continue watching"
+          cardHeight={cardWidth * THUMBNAIL_ASPECT}
+          items={items}
+          keyExtractor={(entry) => entry.key}
+          onLoad={isTV ? () => setDrawn(true) : undefined}
+          renderItem={(entry, index) => (
+            <ContinueWatchingCard
+              entry={entry}
+              width={cardWidth}
+              preferredFocus={drawn && index === 0}
+              onFocus={onItemFocus}
+            />
+          )}
+        />
+      </Animated.View>
     );
   },
 );
@@ -267,18 +272,21 @@ export const ContinueReadingRow = memo(() => {
   const { width: screenWidth } = useShownWindowDimensions();
   const cardWidth = rowCardWidth(screenWidth, MANGA_CARDS_PER_SCREEN);
   const items = history.slice(0, ROW.maxItems);
+  const reducedMotion = useReducedMotion();
 
   if (items.length === 0) return null;
 
   return (
-    <CardRow<MangaHistoryEntry>
-      testID="continue-reading-row"
-      title="Continue reading"
-      cardHeight={cardWidth * COVER_ASPECT}
-      items={items}
-      keyExtractor={(entry) => entry.key}
-      renderItem={(entry) => <ContinueReadingCard entry={entry} width={cardWidth} />}
-    />
+    <Animated.View style={reducedMotion ? undefined : motionStyles.fadeIn}>
+      <CardRow<MangaHistoryEntry>
+        testID="continue-reading-row"
+        title="Continue reading"
+        cardHeight={cardWidth * COVER_ASPECT}
+        items={items}
+        keyExtractor={(entry) => entry.key}
+        renderItem={(entry) => <ContinueReadingCard entry={entry} width={cardWidth} />}
+      />
+    </Animated.View>
   );
 });
 ContinueReadingRow.displayName = 'ContinueReadingRow';

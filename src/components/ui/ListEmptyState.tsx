@@ -1,6 +1,7 @@
 import React, { Children, ReactNode, useState } from 'react';
 import { SETTINGS_SCREENS } from '@/utils/routes';
 import { Text, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { cn } from './heroui';
 import { Button } from './Button';
@@ -9,6 +10,7 @@ import { useNetworkStore } from '@/stores/useNetworkStore';
 import { dnsAvailable } from '@/lib/dns';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { describeError, type ErrorKind } from '@/utils/errors';
+import { motionStyles } from '@/utils/motion';
 import { IoniconProps, IoniconsIcon } from './Icons';
 import { HUXStack, HUYStack } from './ui-primitives';
 
@@ -41,7 +43,9 @@ export const ListEmptyState = ({
 }: ListEmptyStateProps) => {
   const currentTheme = useCurrentTheme();
   const [showDetail, setShowDetail] = useState(false);
+  const reducedMotion = useReducedMotion();
   const card = variant === 'card';
+  const fade = reducedMotion ? undefined : motionStyles.fadeIn;
 
   const details =
     !!detail &&
@@ -62,7 +66,10 @@ export const ListEmptyState = ({
 
   if (card) {
     return (
-      <View testID={testID ?? 'empty-state'} className="mx-4 mt-4 gap-3 rounded-[18px] bg-surface p-[18px]">
+      <Animated.View
+        testID={testID ?? 'empty-state'}
+        className="mx-4 mt-4 gap-3 rounded-[18px] bg-surface p-[18px]"
+        style={fade}>
         <Text className="text-[17px] font-bold text-foreground">{title}</Text>
         {!!description && <Text className="text-sm text-muted">{description}</Text>}
         {children && (
@@ -71,18 +78,18 @@ export const ListEmptyState = ({
           </HUXStack>
         )}
         {details}
-      </View>
+      </Animated.View>
     );
   }
 
   return (
-    <HUYStack testID={testID ?? 'empty-state'} className="items-center gap-3.5 px-8 pt-16 pb-8">
+    <Animated.View testID={testID ?? 'empty-state'} className="items-center gap-3.5 px-8 pt-16 pb-8" style={fade}>
       {icon ? <IoniconsIcon name={icon} size={44} color={currentTheme.subtle} /> : null}
       <Text className="text-center text-xl font-bold text-foreground">{title}</Text>
       {!!description && <Text className="text-center text-[15px] leading-[21px] text-muted">{description}</Text>}
       {children && <HUYStack className="items-center gap-1">{children}</HUYStack>}
       {details}
-    </HUYStack>
+    </Animated.View>
   );
 };
 

@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useKeepAwake } from 'expo-keep-awake';
 import { infoHref, readerHref, useReaderParams } from '@/utils/routes';
 import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useNavigation, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
@@ -36,6 +37,7 @@ import {
 } from '@/stores/useReaderSettingsStore';
 import { type ChapterSource, useChapterPages, useChaptersPages, useMangaChapters } from '@/api/mangaQueries';
 import { adjacentChapters, chapterTitle } from '@/utils/manga';
+import { motionStyles } from '@/utils/motion';
 
 const BACKGROUNDS: Record<Exclude<ReaderBackground, 'theme'>, string> = {
   black: '#000000',
@@ -73,6 +75,7 @@ const Read = () => {
   const navigation = useNavigation();
   const queryClient = useQueryClient();
   const theme = useCurrentTheme();
+  const reducedMotion = useReducedMotion();
   const { id, chapter: chapterParam, provider, title: mangaTitle, image: mangaImage } = useReaderParams();
   const progressKey = mangaProgressKey(id, provider);
   // The chapter the list starts from and where in it: the one opened, where it was left (read once, as the page
@@ -411,7 +414,9 @@ const Read = () => {
     );
   } else if (!ready) {
     body = (
-      <View className="flex-1" style={{ paddingTop: topInset }}>
+      <Animated.View
+        className="flex-1"
+        style={[{ paddingTop: topInset }, reducedMotion ? undefined : motionStyles.fadeIn]}>
         <ReaderError
           id={id}
           provider={provider}
@@ -422,7 +427,7 @@ const Read = () => {
           onUseSource={switchSource}
         />
         <ChapterNav previous={previous} next={next} onOpen={openChapter} />
-      </View>
+      </Animated.View>
     );
   } else {
     const listKey = `${opening.chapterId}-${readingMode}`;

@@ -1,28 +1,40 @@
 import React, { ReactNode } from 'react';
 import { Text } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { Button } from '@/components/ui/Button';
 import { ListEmptyState } from '@/components/ui/ListEmptyState';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { HUXStack } from '@/components/ui/ui-primitives';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { dropIn, liftOut } from '@/utils/motion';
 
 /** At the top of a screen "Downloaded only" filters (History, Favorites): says it's on, with a way to turn it off */
 export const DownloadedOnlyBanner = () => {
   const downloadedOnly = usePreferencesStore((state) => state.downloadedOnly);
   const setDownloadedOnly = usePreferencesStore((state) => state.setDownloadedOnly);
   const theme = useCurrentTheme();
-  if (!downloadedOnly) return null;
   return (
-    <HUXStack
-      testID="downloaded-only-banner"
-      className="mx-4 mt-3 h-12 items-center gap-2.5 rounded-[14px] bg-accent/12 pl-3.5 pr-1">
-      <IoniconsIcon name="download-outline" size={18} color={theme.accent} />
-      <Text className="flex-1 text-sm text-foreground">Downloaded only is on</Text>
-      <Button testID="downloaded-only-turn-off" size="sm" variant="ghost" onPress={() => setDownloadedOnly(false)}>
-        <Button.Label className="font-bold text-accent">Turn off</Button.Label>
-      </Button>
-    </HUXStack>
+    // Not as the screen opens with it on: only when it's turned on or off in place
+    <LayoutAnimationConfig skipEntering>
+      {downloadedOnly && (
+        <Animated.View entering={dropIn} exiting={liftOut}>
+          <HUXStack
+            testID="downloaded-only-banner"
+            className="mx-4 mt-3 h-12 items-center gap-2.5 rounded-[14px] bg-accent/12 pl-3.5 pr-1">
+            <IoniconsIcon name="download-outline" size={18} color={theme.accent} />
+            <Text className="flex-1 text-sm text-foreground">Downloaded only is on</Text>
+            <Button
+              testID="downloaded-only-turn-off"
+              size="sm"
+              variant="ghost"
+              onPress={() => setDownloadedOnly(false)}>
+              <Button.Label className="font-bold text-accent">Turn off</Button.Label>
+            </Button>
+          </HUXStack>
+        </Animated.View>
+      )}
+    </LayoutAnimationConfig>
   );
 };
 

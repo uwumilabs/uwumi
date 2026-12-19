@@ -9,8 +9,8 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { episodeNumber, type EpisodeItem } from '@/utils/episodes';
 import { useRangeWatchedCounts, type EpisodeRange } from '@/features/info/hooks/useEpisodeRanges';
+import { TALL_SHEET } from '@/components/native/sheet/sheetPlatform';
 
-const FULL_HEIGHT = ['100%'];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 /** The episode a typed number or title points at: by number first, else the first title containing it */
@@ -65,12 +65,7 @@ export const GoToEpisodeSheet = ({ open, onOpenChange, episodes, ranges, upNext,
   return (
     // Full height on phones, the number field at the top above the keyboard; Compose's sheet only skips its half-open
     // state for a full-height snap point
-    <BottomSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      snapPoints={FULL_HEIGHT}
-      scrollable={false}
-      testID="goto-sheet">
+    <BottomSheet open={open} onOpenChange={onOpenChange} snapPoints={TALL_SHEET} scrollable={false} testID="goto-sheet">
       <HUYStack className="gap-3 px-4 pb-4">
         <HUXStack className="h-9 items-center justify-between">
           <Text className="text-[17px] font-semibold text-foreground">Go to episode</Text>

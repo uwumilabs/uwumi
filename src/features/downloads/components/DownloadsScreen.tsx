@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Text, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Stack, useRouter } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 import { MenuDialog, type MenuAction } from '@/components/native/context-menu/MenuDialog';
@@ -16,6 +17,7 @@ import { DownloadList } from './DownloadList';
 import { DownloadListTV } from './DownloadListTV';
 import { StorageBar } from './StorageBar';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { motionStyles } from '@/utils/motion';
 
 const plural = (n: number) => `${n} download${n === 1 ? '' : 's'}`;
 
@@ -56,6 +58,9 @@ export const DownloadsScreen = () => {
   const theme = useCurrentTheme();
   const { toast } = useToast();
   const isInitialized = useDownloadStore((state) => state.isInitialized);
+  // The list fades in only in place of the spinner, not as the screen opens on a list that's ready
+  const [waited] = useState(!isInitialized);
+  const reducedMotion = useReducedMotion();
   const groups = useDownloadGroups();
   const completed = useDownloadStore(
     useShallow((state) =>
@@ -119,7 +124,9 @@ export const DownloadsScreen = () => {
   return (
     <ThemedView testID="downloads-screen">
       {!isTV && menu.length > 0 && <HeaderMenu actions={menu} />}
-      <List groups={groups} header={header} onBrowse={() => router.navigate('/')} />
+      <Animated.View className="flex-1" style={waited && !reducedMotion ? motionStyles.fadeIn : undefined}>
+        <List groups={groups} header={header} onBrowse={() => router.navigate('/')} />
+      </Animated.View>
       <ConfirmDialog
         testID="downloads-clear-all-dialog"
         open={clearAllOpen}

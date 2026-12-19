@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, type Share
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptics } from '@/lib/haptics';
 import type { PageScroll } from '@/features/info/hooks/pageScroll';
+import { fadeIn, fadeOut } from '@/utils/motion';
 
 const THUMB_HEIGHT = 48;
 // The touch area at the screen's right edge, wider than the thumb
@@ -110,7 +111,9 @@ export const EpisodeScrubber = ({
   }));
 
   return (
-    <View
+    <Animated.View
+      entering={fadeIn}
+      exiting={fadeOut}
       pointerEvents="box-none"
       style={{ position: 'absolute', right: 0, top, bottom }}
       onLayout={(event) => trackHeight.set(event.nativeEvent.layout.height)}>
@@ -135,6 +138,6 @@ export const EpisodeScrubber = ({
           {label}
         </Text>
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 };

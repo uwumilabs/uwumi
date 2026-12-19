@@ -1,9 +1,11 @@
 import React, { createContext, useContext } from 'react';
 import { Text, TVFocusGuideView, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { isTV, tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
 import { MEDIUM_WIDTH } from '@/utils/layout';
 import { HUXStack } from '@/components/ui/ui-primitives';
 import { List } from '@/components/ui/List';
+import { motionStyles } from '@/utils/motion';
 
 /** The home rows' layout, shared so they line up */
 export const ROW = {
@@ -66,6 +68,8 @@ interface CardRowProps<T> {
   placeholder?: React.ReactNode;
   /** The cards are drawn: a TV card can take the focus from here on, as one that asks sooner loses it */
   onLoad?: () => void;
+  /** The cards fade in as they take `placeholder`'s place */
+  fadeIn?: boolean;
 }
 
 /** A home row: its title, then the cards, scrolling sideways */
@@ -81,35 +85,42 @@ export const CardRow = <T,>({
   footer = null,
   placeholder,
   onLoad,
-}: CardRowProps<T>) => (
-  // TV: a row lands with its title at the top of the scroll area; centred, a row as tall as the area below the home
-  // hero would cut its title off
-  <View testID={testID} className="gap-2" scrollSnapOffset={isTV ? ROW_SNAP_OFFSET : undefined}>
-    <HUXStack className="items-center justify-between" style={{ paddingLeft: ROW.padding + 4 }}>
-      <Text className="text-xl font-bold text-foreground">{title}</Text>
-      {action}
-    </HUXStack>
-    {placeholder ?? (
-      <TVRow style={{ height: cardHeight + ROW.verticalPadding * 2 }}>
-        <List<T>
-          horizontal
-          data={items}
-          keyExtractor={keyExtractor}
-          showsHorizontalScrollIndicator={false}
-          scrollsToTop={false}
-          contentContainerStyle={{ paddingHorizontal: ROW.padding, paddingVertical: ROW.verticalPadding }}
-          {...tvFocusScrollProps(ROW.padding)}
-          // FlashList ignores `gap` in contentContainerStyle
-          ItemSeparatorComponent={() => <View style={{ width: ROW.gap }} />}
-          renderItem={({ item, index }) => (
-            <View style={itemStyle} scrollSnapAlign={TV_SNAP_CENTER}>
-              {renderItem(item, index)}
-            </View>
-          )}
-          ListFooterComponent={footer}
-          onLoad={onLoad}
-        />
-      </TVRow>
-    )}
-  </View>
-);
+  fadeIn = false,
+}: CardRowProps<T>) => {
+  const reducedMotion = useReducedMotion();
+  const cards = (
+    <TVRow style={{ height: cardHeight + ROW.verticalPadding * 2 }}>
+      <List<T>
+        horizontal
+        data={items}
+        keyExtractor={keyExtractor}
+        showsHorizontalScrollIndicator={false}
+        scrollsToTop={false}
+        contentContainerStyle={{ paddingHorizontal: ROW.padding, paddingVertical: ROW.verticalPadding }}
+        {...tvFocusScrollProps(ROW.padding)}
+        // FlashList ignores `gap` in contentContainerStyle
+        ItemSeparatorComponent={() => <View style={{ width: ROW.gap }} />}
+        renderItem={({ item, index }) => (
+          <View style={itemStyle} scrollSnapAlign={TV_SNAP_CENTER}>
+            {renderItem(item, index)}
+          </View>
+        )}
+        ListFooterComponent={footer}
+        onLoad={onLoad}
+      />
+    </TVRow>
+  );
+
+  return (
+    // TV: a row lands with its title at the top of the scroll area; centred, a row as tall as the area below the home
+    // hero would cut its title off
+    <View testID={testID} className="gap-2" scrollSnapOffset={isTV ? ROW_SNAP_OFFSET : undefined}>
+      <HUXStack className="items-center justify-between" style={{ paddingLeft: ROW.padding + 4 }}>
+        <Text className="text-xl font-bold text-foreground">{title}</Text>
+        {action}
+      </HUXStack>
+      {placeholder ??
+        (fadeIn && !reducedMotion ? <Animated.View style={motionStyles.fadeIn}>{cards}</Animated.View> : cards)}
+    </View>
+  );
+};

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { List as NativeList } from '@/components/native/list/List';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import { Button } from '@/components/ui/Button';
@@ -22,8 +23,8 @@ import { useRepositoriesParams } from '@/utils/routes';
 import { DASH_HOST, EXTERNAL_LINKS } from '@/constants/config';
 import { openBrowser } from '@/lib/share';
 import { focusOnMount, isTV } from '@/utils/tv';
-
-const FULL_HEIGHT = ['100%'];
+import { motionStyles } from '@/utils/motion';
+import { TALL_SHEET } from '@/components/native/sheet/sheetPlatform';
 
 /** A key as people compare it: its first 16 hex digits in fours ("b9ad 0544 0131 46b7") */
 const fingerprint = (key: string) => key.slice(0, 16).match(/.{4}/g)?.join(' ') ?? key;
@@ -62,6 +63,11 @@ const AddRepositorySheet = ({
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<RepositoryPreview | null>(null);
+  const reducedMotion = useReducedMotion();
+  const fade = reducedMotion ? undefined : motionStyles.fadeIn;
+  // The form fades in coming back from a preview, not as the sheet opens
+  const [formFades, setFormFades] = useState(false);
+  if (preview && !formFades) setFormFades(true);
 
   const close = () => {
     onOpenChange(false);
@@ -92,7 +98,7 @@ const AddRepositorySheet = ({
     <BottomSheet
       open={open}
       onOpenChange={(isOpen) => (isOpen ? onOpenChange(true) : close())}
-      snapPoints={FULL_HEIGHT}
+      snapPoints={TALL_SHEET}
       scrollable={false}
       testID="repository-add-sheet">
       <HUYStack className="gap-3 px-4 pb-4">
@@ -109,7 +115,7 @@ const AddRepositorySheet = ({
         </HUXStack>
 
         {preview ? (
-          <HUYStack testID="repository-preview" className="gap-3">
+          <Animated.View key="preview" testID="repository-preview" className="gap-3" style={fade}>
             <View className="gap-1 rounded-2xl bg-surface p-4">
               <Text className="text-[17px] font-semibold text-foreground">{preview.repo.name}</Text>
               <Text
@@ -139,9 +145,9 @@ const AddRepositorySheet = ({
                 <Button.Label>Add</Button.Label>
               </Button>
             </HUXStack>
-          </HUYStack>
+          </Animated.View>
         ) : (
-          <HUYStack className="gap-2">
+          <Animated.View key="form" className="gap-2" style={formFades ? fade : undefined}>
             <Text className="text-xs text-subtle">Repository address</Text>
             <TextInput
               testID="repository-add-input"
@@ -167,7 +173,7 @@ const AddRepositorySheet = ({
               {checking ? <ActivityIndicator color={theme.accentForeground} /> : <Button.Label>Continue</Button.Label>}
             </Button>
             <RepositoryGuideLink />
-          </HUYStack>
+          </Animated.View>
         )}
       </HUYStack>
     </BottomSheet>
@@ -185,6 +191,11 @@ export const RepositoriesScreen = () => {
   const isLoading = useExtensionStore((state) => state.isLoading);
   const [adding, setAdding] = useState(!!add);
   const [removing, setRemoving] = useState<Repository | null>(null);
+  const empty = repositories.length === 0;
+  // The list fades in only in place of the empty state, not as the screen opens on it
+  const [listFades, setListFades] = useState(empty);
+  if (empty && !listFades) setListFades(true);
+  const reducedMotion = useReducedMotion();
   const removingCount = removing ? listedExtensionCount(removing, registry) : 0;
 
   const addButton = (
@@ -195,7 +206,7 @@ export const RepositoriesScreen = () => {
 
   return (
     <ThemedView testID="repositories-screen">
-      {repositories.length === 0 ? (
+      {empty ? (
         <ListEmptyState
           testID="repositories-empty"
           icon="git-network-outline"
@@ -205,8 +216,9 @@ export const RepositoriesScreen = () => {
           <RepositoryGuideLink />
         </ListEmptyState>
       ) : (
-        <ScrollView
+        <Animated.ScrollView
           testID="repositories-list"
+          style={listFades && !reducedMotion ? motionStyles.fadeIn : undefined}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={{ paddingBottom: 32 }}
           refreshControl={
@@ -241,7 +253,7 @@ export const RepositoriesScreen = () => {
           </View>
           <View className="items-start px-4 pt-4">{addButton}</View>
           <Text className="px-8 pt-3 text-[13px] text-subtle">{TRUST_NOTE}</Text>
-        </ScrollView>
+        </Animated.ScrollView>
       )}
 
       <AddRepositorySheet open={adding} onOpenChange={setAdding} initialUrl={typeof url === 'string' ? url : ''} />

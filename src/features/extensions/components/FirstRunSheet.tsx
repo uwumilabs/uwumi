@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { create } from 'zustand';
 import { isCompatibleEntry, type ExtensionManifest } from 'react-native-consumet/core';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
@@ -15,10 +15,10 @@ import { storage } from '@/lib/MMKV';
 import { useExtensionStore } from '@/stores/useExtensionStore';
 import { useProviderStore } from '@/stores/useProviderStore';
 import { focusOnMount } from '@/utils/tv';
+import { TALL_SHEET } from '@/components/native/sheet/sheetPlatform';
 
 // Asked once per device: set by Install or Later, so the sheet never comes back
 const HANDLED_KEY = 'sourcesPicked';
-const FULL_HEIGHT = ['100%'];
 
 /** Whether the sheet is up; opened by itself on a first run, and in development with `useFirstRunStore.setState` */
 export const useFirstRunStore = create<{ open: boolean }>(() => ({ open: false }));
@@ -190,7 +190,7 @@ export const FirstRunSheet = () => {
       open={shown}
       onOpenChange={(isOpen) => !isOpen && close()}
       // Compose's sheet opens half-expanded, which would leave Install below the screen's edge
-      snapPoints={Platform.OS === 'android' ? FULL_HEIGHT : undefined}
+      snapPoints={TALL_SHEET}
       testID="first-run-sheet">
       {content}
     </BottomSheet>

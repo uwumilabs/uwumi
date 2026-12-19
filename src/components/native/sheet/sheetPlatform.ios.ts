@@ -15,6 +15,9 @@ export const sheetPlatformProps = ({
   contentPadding: { top: 16 },
 });
 
+// iOS sizes a sheet to its content and keeps it above the keyboard, and draws only a sheet short of full height as glass
+export const TALL_SHEET: (string | number)[] | undefined = undefined;
+
 // UIKit decides an iPhone sheet's width (SheetWidthLimit only asks for one), so the content takes the sheet's width
 // rather than a fixed one that could overflow it
 export const sheetContentLayout = (

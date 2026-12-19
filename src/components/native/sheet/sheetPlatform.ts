@@ -8,6 +8,12 @@ export interface SheetLayout {
   background: string;
 }
 
+/**
+ * Snap points for a sheet with a text field or more than half a screen of content: Compose opens a sheet half-expanded,
+ * where the keyboard covers the field and the rest sits under the navigation bar, so it takes the full height
+ */
+export const TALL_SHEET: (string | number)[] | undefined = ['100%'];
+
 /** Compose's sheet keeps its content at the top and gives the handle a row of its own */
 export const sheetPlatformProps = ({
   background,

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { isCompatibleEntry, type ExtensionManifest } from 'react-native-consumet/core';
 import { List as NativeList } from '@/components/native/list/List';
 import { Button } from '@/components/ui/Button';
@@ -21,6 +22,7 @@ import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { checkExtensionUpdates } from '@/features/extensions/autoUpdate';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { motionStyles } from '@/utils/motion';
 
 type ExtensionTab = 'anime' | 'manga' | 'movies';
 
@@ -85,7 +87,16 @@ export const ExtensionsScreen = () => {
   const available = ofTab.filter(({ id }) => !installed[id]);
   const open = detail?.extension;
 
-  if (repositoryCount === 0) {
+  const view =
+    repositoryCount === 0 ? 'no-repositories' : registry.extensions.length ? 'list' : isLoading ? 'loading' : 'empty';
+  // Only a state that takes another's place fades in, not the one the screen opens on; the empty states fade themselves
+  const [openedOn] = useState(view);
+  const [changed, setChanged] = useState(false);
+  if (view !== openedOn && !changed) setChanged(true);
+  const reducedMotion = useReducedMotion();
+  const fade = changed && !reducedMotion ? motionStyles.fadeIn : undefined;
+
+  if (view === 'no-repositories') {
     return (
       <ThemedView testID="extensions-screen">
         <ListEmptyState
@@ -105,13 +116,13 @@ export const ExtensionsScreen = () => {
     );
   }
 
-  if (registry.extensions.length === 0) {
+  if (view !== 'list') {
     return (
       <ThemedView testID="extensions-screen">
-        {isLoading ? (
-          <View className="flex-1 items-center justify-center">
+        {view === 'loading' ? (
+          <Animated.View className="flex-1 items-center justify-center" style={fade}>
             <ActivityIndicator testID="extensions-loading" size="large" color={theme.muted} />
-          </View>
+          </Animated.View>
         ) : (
           <ListEmptyState
             testID="extensions-empty"
@@ -132,8 +143,9 @@ export const ExtensionsScreen = () => {
 
   return (
     <ThemedView testID="extensions-screen">
-      <ScrollView
+      <Animated.ScrollView
         testID="extensions-list"
+        style={fade}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
@@ -251,7 +263,7 @@ export const ExtensionsScreen = () => {
             />
           </NativeList>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <ExtensionDetailSheet
         extension={open ?? null}

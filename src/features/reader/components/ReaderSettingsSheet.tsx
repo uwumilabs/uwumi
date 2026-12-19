@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
 import { Switch } from '@/components/native/switch/Switch';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
@@ -16,6 +16,7 @@ import {
 } from '@/stores/useReaderSettingsStore';
 import { isTV } from '@/utils/tv';
 import { useReaderStore } from '@/features/reader/stores/useReaderStore';
+import { TALL_SHEET } from '@/components/native/sheet/sheetPlatform';
 
 // The same choices, in the same words, as Settings › Reader
 const BACKGROUNDS: { key: ReaderBackground; label: string }[] = [
@@ -38,8 +39,6 @@ const INVERTS: { key: InvertTapZones; label: string }[] = [
   { key: 'vertical', label: 'Vertical' },
   { key: 'both', label: 'Both' },
 ];
-
-const FULL_HEIGHT = ['100%'];
 
 const SectionLabel = ({ children }: { children: string }) => (
   <Text className="pb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-subtle">{children}</Text>
@@ -95,7 +94,7 @@ const SettingsSheet = ({ open, readingMode, onModeChange }: ReaderSettingsSheetP
       open={open}
       onOpenChange={setSettingsOpen}
       // Compose's sheet opens half-expanded, which would leave the tap zones under the navigation bar
-      snapPoints={Platform.OS === 'android' ? FULL_HEIGHT : undefined}
+      snapPoints={TALL_SHEET}
       testID="reader-settings-sheet">
       <HUYStack className="px-4 pb-4">
         <Text className="pt-1 text-xl font-bold text-foreground">Reader settings</Text>

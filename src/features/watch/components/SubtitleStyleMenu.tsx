@@ -34,6 +34,8 @@ import {
 } from '@/utils/subtitleStyle';
 import { focusOnMount, isTV, requestTVFocus } from '@/utils/tv';
 import { MenuRow } from './MenuRow';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { fadeIn, fadeOut, motionStyles, riseIn, slideInRight } from '@/utils/motion';
 
 /** The settings menu's row: it closes the menu and opens the panel beside the video */
 export const SubtitleStyleItem = ({ onOpen }: { onOpen: () => void }) => {
@@ -133,19 +135,23 @@ const StyleRow = ({ row }: { row: SubtitleStyleRow }) => {
 // With no box and no edge, nothing separates the letters from the picture (iOS always draws its own box)
 const ReadabilityHint = () => {
   const style = useSubtitleStyle();
+  const reducedMotion = useReducedMotion();
   const bare =
     !IOS &&
     subtitleChoice('subtitleBackground', style.subtitleBackground).value === 'none' &&
     subtitleChoice('subtitleEdge', style.subtitleEdge).value === 'none';
   if (!bare) return null;
   return (
-    <HUYStack testID="subtitle-style-panel-hint" className="gap-1 rounded-xl bg-surface p-3">
+    <Animated.View
+      testID="subtitle-style-panel-hint"
+      className="gap-1 rounded-xl bg-surface p-3"
+      style={reducedMotion ? undefined : motionStyles.fadeIn}>
       <Text className="text-[13px] font-bold text-accent">Hard to read on some scenes</Text>
       <Text className="text-[13px] leading-[18px] text-muted">
         With no background and no edge, lines can vanish on a bright or busy picture. An outline or a dark box keeps
         them readable.
       </Text>
-    </HUYStack>
+    </Animated.View>
   );
 };
 
@@ -153,14 +159,17 @@ const ReadabilityHint = () => {
 const PhoneControls = ({ panel }: { panel: SubtitleStylePanelState }) => {
   const theme = useCurrentTheme();
   const isDefault = useIsDefaultSubtitleStyle();
+  const reducedMotion = useReducedMotion();
   return (
     <ScrollView contentContainerClassName="gap-4 p-4">
       <HUXStack className="items-center gap-1">
         <Text className="flex-1 text-base font-bold text-foreground">{SETTINGS_SCREENS.subtitles.title}</Text>
         {!isDefault && (
-          <Button testID="subtitle-style-panel-reset" size="sm" variant="ghost" onPress={resetSubtitleStyle}>
-            <Button.Label>Reset</Button.Label>
-          </Button>
+          <Animated.View style={reducedMotion ? undefined : motionStyles.fadeIn}>
+            <Button testID="subtitle-style-panel-reset" size="sm" variant="ghost" onPress={resetSubtitleStyle}>
+              <Button.Label>Reset</Button.Label>
+            </Button>
+          </Animated.View>
         )}
         <Button
           testID="subtitle-style-panel-close"
@@ -265,7 +274,11 @@ export const SubtitleStylePanel = ({ panel }: { panel: SubtitleStylePanelState }
   const videoSide = [beside ? styles.outside : styles.above, panel.mode === 'sample' && styles.dimmed];
 
   return (
-    <View testID="subtitle-style-panel" style={[StyleSheet.absoluteFill, styles.root, beside && styles.layer]}>
+    <Animated.View
+      testID="subtitle-style-panel"
+      entering={fadeIn}
+      exiting={fadeOut}
+      style={[StyleSheet.absoluteFill, styles.root, beside && styles.layer]}>
       {/* On TV the video side isn't a button: the focus stays in the panel */}
       {isTV ? (
         <View style={videoSide}>{sample}</View>
@@ -278,10 +291,12 @@ export const SubtitleStylePanel = ({ panel }: { panel: SubtitleStylePanelState }
           {sample}
         </Pressable>
       )}
-      <View style={[beside ? styles.panel : styles.below, { backgroundColor: theme.sheetBackground }]}>
+      <Animated.View
+        entering={beside ? slideInRight : riseIn}
+        style={[beside ? styles.panel : styles.below, { backgroundColor: theme.sheetBackground }]}>
         {isTV ? <TVControls panel={panel} /> : <PhoneControls panel={panel} />}
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 };
 

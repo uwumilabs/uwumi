@@ -45,6 +45,7 @@ import { RANGE_SIZE, useEpisodeRanges, type EpisodeRange } from '@/features/info
 import { GoToEpisodeSheet } from './GoToEpisodeSheet';
 import { InfoHeader } from './InfoHeader';
 import { HeaderFollowsScroll } from '@/modules/header-scroll/headerScroll';
+import { dropIn, liftOut, riseIn, sinkOut } from '@/utils/motion';
 
 type Tab = 'episodes' | 'about';
 type Row =
@@ -116,7 +117,9 @@ const SelectionHint = ({ top }: { top: number }) => {
   const selecting = useIsSelecting();
   if (!selecting) return null;
   return (
-    <View
+    <Animated.View
+      entering={dropIn}
+      exiting={liftOut}
       pointerEvents="none"
       className="absolute inset-x-0 flex-row items-center gap-2 px-4 py-2"
       style={{ top, backgroundColor: theme.screenBackground, zIndex: 20, elevation: 20 }}>
@@ -124,7 +127,7 @@ const SelectionHint = ({ top }: { top: number }) => {
       <Text className="flex-1 text-[13px] leading-[18px] text-muted">
         Long-press another episode to select everything between.
       </Text>
-    </View>
+    </Animated.View>
   );
 };
 
@@ -547,7 +550,11 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
         />
       )}
       {tab === 'episodes' && target && strip.pinned && !selecting && !isTV && (
-        <View pointerEvents="box-none" className="absolute bottom-8 right-4">
+        <Animated.View
+          entering={riseIn}
+          exiting={sinkOut}
+          pointerEvents="box-none"
+          className="absolute bottom-8 right-4">
           <Button
             testID="episode-continue"
             className="h-[52px] gap-2 rounded-2xl pl-4 pr-5 shadow-lg"
@@ -557,7 +564,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
               Continue {continueLabel(target, hasSeasons).replace('Ep ', '')}
             </Button.Label>
           </Button>
-        </View>
+        </Animated.View>
       )}
     </>
   );
