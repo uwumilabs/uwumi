@@ -1,5 +1,10 @@
 import type React from 'react';
 
+export interface SliderSegment {
+  start: number;
+  end: number;
+}
+
 export interface NativeSliderProps {
   value: number;
   min: number;
@@ -12,6 +17,8 @@ export interface NativeSliderProps {
   /** Runs from right to left: `min` at the right end */
   rtl?: boolean;
   disabled?: boolean;
+  /** Parts to set apart, such as an intro, in `min...max` units: the track is cut where each begins and ends */
+  segments?: SliderSegment[];
   onValueChange: (value: number) => void;
   onSlidingStart?: () => void;
   onSlidingEnd: () => void;

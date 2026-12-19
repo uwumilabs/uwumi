@@ -15,7 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useOtaUpdates } from '@/features/updates/hooks/useOtaUpdates';
 import { useEpisodeAlertTaps } from '@/features/favorites/episodeAlerts';
-import { useNativeHeaderOptions } from '@/hooks/useNativeHeaderOptions';
+import { HEADER_OVER_PAGE, useNativeHeaderOptions } from '@/hooks/useNativeHeaderOptions';
 import { TopBannerContext } from '@/hooks/useScreenTopInset';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { Platform, Text, View } from 'react-native';
@@ -162,22 +162,11 @@ const AppContent = () => {
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="browse/[mediaType]" />
                 <Stack.Screen name="search/[mediaType]" />
-                <Stack.Screen
-                  name="info/[mediaType]"
-                  options={{
-                    ...headerOptions,
-                    headerShown: true,
-                    headerTransparent: true,
-                    headerStyle: { backgroundColor: 'transparent' },
-                    title: '',
-                  }}
-                />
+                <Stack.Screen name="info/[mediaType]" options={{ ...headerOptions, ...HEADER_OVER_PAGE }} />
                 <Stack.Screen name="watch/[mediaType]" />
-                {/* Over the pages, so the reader's menu tap can hide it without moving them */}
-                <Stack.Screen
-                  name="read/[id]"
-                  options={{ ...headerOptions, headerShown: true, headerTransparent: true, title: '' }}
-                />
+                {/* Over the pages, so the reader's menu tap can hide it without moving them; the reader gives it
+                    its look */}
+                <Stack.Screen name="read/[id]" options={{ ...headerOptions, ...HEADER_OVER_PAGE }} />
                 {/* In the root stack rather than a nested one, so iOS gives the first of them a native back button too */}
                 {Object.entries(SETTINGS_SCREENS).map(([name, { title }]) => (
                   <Stack.Screen

@@ -67,13 +67,13 @@ export const AppVideoProvider = ({ children }: { children: React.ReactNode }) =>
         sliderTrackInactive: theme.default,
         sliderThumb: theme.accent,
         spinner: theme.accent,
-        menuBackground: theme.sheetBackground,
+        // On phones the menu sits in the app's sheet, which has its own background (iOS's glass); TV uses the
+        // toolkit's panel
+        menuBackground: isTV ? theme.sheetBackground : 'transparent',
         menuBorder: theme.border,
         buttonPrimaryBackground: theme.accent,
         buttonPrimaryText: theme.accentForeground,
         buttonSecondaryBorder: theme.border,
-        // Intro and outro marks on the seek bar, lighter than the unplayed track
-        sliderSegment: 'rgba(255, 255, 255, 0.55)',
       },
       subtitles: subtitlesTheme(subtitleStyle),
     }),

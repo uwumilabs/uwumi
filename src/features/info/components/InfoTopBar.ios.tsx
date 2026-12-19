@@ -8,12 +8,10 @@ import { useInfoActions } from '@/features/info/hooks/useInfoActions';
 import { useSelectionActions } from '@/features/info/hooks/useSelectionActions';
 import { useIsSelecting } from '@/features/info/stores/useEpisodeSelectionStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { GLASS_HEADER } from '@/hooks/useNativeHeaderOptions';
 import type { InfoTopBarProps } from './InfoTopBar';
 import { headerFollowsScroll } from '@/modules/header-scroll/headerScroll';
 import { useBarReveal, useBarTitleStyle } from '@/features/info/hooks/pageScroll';
-
-// Both headers' standard look, which UIKit shows once the page scrolls under the bar: glass on a see-through bar
-const GLASS = { headerStyle: { backgroundColor: 'transparent' }, headerBlurEffect: 'systemChromeMaterial' } as const;
 
 /** While episodes are selected: the header says how many, with a way out and Select all; a toolbar acts on them */
 const SelectionHeader = () => {
@@ -26,7 +24,7 @@ const SelectionHeader = () => {
           title: `${actions.count.toLocaleString()} selected`,
           headerBackVisible: false,
           headerTitle: undefined,
-          ...GLASS,
+          ...GLASS_HEADER,
           headerLargeStyle: { backgroundColor: 'transparent' },
         }}
       />
@@ -119,7 +117,7 @@ export const InfoTopBar = ({ scroll, children }: InfoTopBarProps) => {
               title: title ?? '',
               headerTitle: () => <BarTitle title={title ?? ''} shown={titleShown} />,
               headerBackVisible: true,
-              ...GLASS,
+              ...GLASS_HEADER,
               // The scroll-edge look, while the page is at the top: an empty style leaves it the glass
               headerLargeStyle: headerFollowsScroll || !solid ? { backgroundColor: 'transparent' } : {},
             }}

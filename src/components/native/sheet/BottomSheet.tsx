@@ -66,8 +66,7 @@ const NativeSheet = ({
       onDismiss={dismiss}
       showDragIndicator
       snapPoints={fitsContent ? undefined : snapPoints.map(toSnapPoint)}
-      {...sheetPlatformProps({ fitsContent })}
-      containerColor={theme.sheetBackground}
+      {...sheetPlatformProps({ fitsContent, background: theme.sheetBackground })}
       contentColor={theme.foreground}>
       {/* matchContents lets content-sized sheets (no snapPoints) measure the RN content. */}
       <RNHostView matchContents={content.matchContents}>

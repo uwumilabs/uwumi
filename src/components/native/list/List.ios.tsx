@@ -23,7 +23,6 @@ import {
   foregroundStyle,
   frame,
   padding,
-  presentationBackground,
   shapes,
   tint,
   accessibilityAddTraits,
@@ -211,10 +210,7 @@ const InfoButton = ({ title, text }: NonNullable<ListItemProps['info']>) => {
         </Button>
       </Popover.Trigger>
       <Popover.Content>
-        <VStack
-          alignment="leading"
-          spacing={6}
-          modifiers={[padding({ all: 16 }), frame({ width: 300 }), presentationBackground(theme.overlay)]}>
+        <VStack alignment="leading" spacing={6} modifiers={[padding({ all: 16 }), frame({ width: 300 })]}>
           <Text modifiers={[font({ size: 16, weight: 'semibold' }), foregroundStyle(theme.foreground)]}>{title}</Text>
           <Text
             modifiers={[

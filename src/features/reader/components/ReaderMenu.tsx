@@ -13,6 +13,7 @@ import { IoniconsIcon, MaterialIconsIcon } from '@/components/ui/Icons';
 import { LinearGradient } from '@/components/ui/LinearGradient';
 import { HUXStack, RippleButton } from '@/components/ui/ui-primitives';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { GLASS_HEADER } from '@/hooks/useNativeHeaderOptions';
 import { READING_MODES, type ReadingMode } from '@/stores/useReaderSettingsStore';
 import { adjacentChapters } from '@/utils/manga';
 import { chapterLabel } from '@/features/reader/pages';
@@ -75,8 +76,9 @@ const Title = ({ series, chapter }: { series?: string; chapter: string }) => (
 );
 
 /**
- * The native header, see-through over the pages with a shade behind it, naming the series and the chapter on screen,
- * with the reader settings. It hides with the system bars, and takes no room from the pages, so showing it moves nothing.
+ * The native header over the pages, naming the series and the chapter on screen, with the reader settings: frosted
+ * glass on iOS, as the info page's, and a shade on Android. It hides with the system bars, and takes no room from the
+ * pages, so showing it moves nothing.
  */
 const Header = ({
   ready,
@@ -103,9 +105,13 @@ const Header = ({
           statusBarAnimation: 'fade',
           headerTitleAlign: Platform.OS === 'ios' ? 'center' : 'left',
           headerTitle: () => <Title series={series} chapter={label} />,
-          headerBackground: () => (
-            <LinearGradient colors={[`${shade}d9`, `${shade}00`]} style={StyleSheet.absoluteFill} />
-          ),
+          ...(Platform.OS === 'ios'
+            ? GLASS_HEADER
+            : {
+                headerBackground: () => (
+                  <LinearGradient colors={[`${shade}d9`, `${shade}00`]} style={StyleSheet.absoluteFill} />
+                ),
+              }),
           headerRight: ready
             ? () => (
                 <RippleButton
