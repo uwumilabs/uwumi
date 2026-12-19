@@ -41,7 +41,7 @@ import { useHomeHeroStore } from '@/features/home/stores/useHomeHeroStore';
 import { PerfProfiler } from '@/perf/perfHarness';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 import { ThemedRefreshControl } from '@/components/ui/ThemedRefreshControl';
-import { motionStyles } from '@/utils/motion';
+import { motionStyles, closeGap } from '@/utils/motion';
 
 interface MediaBrowserProps {
   mediaType: MediaType;
@@ -343,27 +343,30 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
       {mediaType === MediaType.MANGA ? (
         <ContinueReadingRow />
       ) : (
-        <>
-          <ContinueWatchingRow mediaType={mediaType} onItemFocus={isTV ? heroFromHistory : undefined} />
+        <ContinueWatchingRow mediaType={mediaType} onItemFocus={isTV ? heroFromHistory : undefined} />
+      )}
+
+      {/* Moves up into the room the Continue row leaves when its last card is removed */}
+      <Animated.View className="gap-6" layout={closeGap}>
+        {mediaType !== MediaType.MANGA && (
           <NewFromFavoritesRow
             mediaType={mediaType}
             onItemFocus={isTV ? heroFromCard('New from your favorites') : undefined}
           />
-        </>
-      )}
-
-      {rows.map(({ feed, title }, index) => (
-        <MediaCarousel
-          key={feed}
-          title={title}
-          browseTitle={`${title} ${label}`}
-          feed={feed}
-          mediaType={mediaType}
-          isFirstRow={index === 0 && !hasContinueRow}
-          onItemFocus={isTV ? heroFromCard(title, feed === 'trending') : undefined}
-          skip={!isTV && feed === 'trending' ? TOP_TRENDING : undefined}
-        />
-      ))}
+        )}
+        {rows.map(({ feed, title }, index) => (
+          <MediaCarousel
+            key={feed}
+            title={title}
+            browseTitle={`${title} ${label}`}
+            feed={feed}
+            mediaType={mediaType}
+            isFirstRow={index === 0 && !hasContinueRow}
+            onItemFocus={isTV ? heroFromCard(title, feed === 'trending') : undefined}
+            skip={!isTV && feed === 'trending' ? TOP_TRENDING : undefined}
+          />
+        ))}
+      </Animated.View>
     </ScrollView>
   );
 

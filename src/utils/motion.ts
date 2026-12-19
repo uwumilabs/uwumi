@@ -10,6 +10,12 @@ import {
   FadeOutDown,
   FadeOutRight,
   FadeOutUp,
+  ReduceMotion,
+  SharedTransition,
+  SharedTransitionType,
+  withTiming,
+  type LayoutAnimationFunction,
+  type ProgressSharedTransitionAnimation,
 } from 'react-native-reanimated';
 
 // Material 3's timings and emphasized curves: things come in decelerating and leave accelerating, a little faster
@@ -19,6 +25,8 @@ export const EXIT_MS = 150;
 export const QUICK_MS = 120;
 export const ENTER_EASING = Easing.bezier(0.05, 0.7, 0.1, 1);
 export const EXIT_EASING = Easing.bezier(0.3, 0, 0.8, 0.15);
+/** For things on screen moving to another place */
+const MOVE_EASING = Easing.bezier(0.2, 0, 0, 1);
 const CSS_ENTER_EASING = cubicBezier(0.05, 0.7, 0.1, 1);
 
 // How far things travel as they come and go: enough to read as motion, little enough to stay quiet
@@ -55,6 +63,62 @@ export const slideOutRight = FadeOutRight.duration(EXIT_MS)
 
 export const fadeIn = FadeIn.duration(QUICK_MS);
 export const fadeOut = FadeOut.duration(QUICK_MS);
+
+/**
+ * For views after ones that come and go: they move up or towards the start into the room a removed one leaves. One
+ * coming in pushes them along at once, as content arriving does, and only it fades in: they'd otherwise slide over it.
+ */
+export const closeGap: LayoutAnimationFunction = (values) => {
+  'worklet';
+  const closing = values.targetOriginX < values.currentOriginX || values.targetOriginY < values.currentOriginY;
+  const config = { duration: closing ? 300 : 0, easing: MOVE_EASING, reduceMotion: ReduceMotion.System };
+  return {
+    initialValues: { originX: values.currentOriginX, originY: values.currentOriginY },
+    animations: {
+      originX: withTiming(values.targetOriginX, config),
+      originY: withTiming(values.targetOriginY, config),
+    },
+  };
+};
+
+/*
+ * A card's poster and title flying to the info screen it opens, and back. Give both views each one: the way there uses
+ * the card's, the way back the info screen's. Material's container-transform length, on its emphasized curve.
+ */
+const FLIGHT_MS = 400;
+export const posterFlight = SharedTransition.duration(FLIGHT_MS).easing(MOVE_EASING).reduceMotion(ReduceMotion.System);
+
+// A text keeps its font size until it lands, so the title grows by a scale instead: it keeps its own width and lines,
+// moves from its top-left corner to the other's, and fades into the other title over the last part of the way
+const growTitle =
+  (scale: number): ProgressSharedTransitionAnimation =>
+  (values, progress) => {
+    'worklet';
+    const size = 1 + (scale - 1) * progress;
+    return {
+      originX: values.currentOriginX + (values.targetOriginX - values.currentOriginX) * progress,
+      originY: values.currentOriginY + (values.targetOriginY - values.currentOriginY) * progress,
+      transformOrigin: [0, 0, 0],
+      transform: [{ matrix: [size, 0, 0, 0, 0, size, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }],
+      contentOpacity: Math.min(1, (1 - progress) / 0.05),
+    };
+  };
+
+const titleFlight = (fontSize: number, toFontSize: number) =>
+  SharedTransition.duration(FLIGHT_MS)
+    .easing(MOVE_EASING)
+    .fadeContent({ fadeIn: { duration: QUICK_MS } })
+    .progressAnimation(growTitle(toFontSize / fontSize))
+    .defaultTransitionType(SharedTransitionType.PROGRESS_ANIMATION)
+    .reduceMotion(ReduceMotion.System);
+
+/** The font sizes of a phone card's title and the info page's, which the title flight grows between */
+export const CARD_TITLE_SIZE = 13;
+export const INFO_TITLE_SIZE = 26;
+/** For a view around a card's title */
+export const titleToInfo = titleFlight(CARD_TITLE_SIZE, INFO_TITLE_SIZE);
+/** For a view around the info page's title */
+export const titleToCard = titleFlight(INFO_TITLE_SIZE, CARD_TITLE_SIZE);
 
 /*
  * CSS animations that run once as a view mounts, on the UI thread: safe anywhere, list cells included. Leave them off

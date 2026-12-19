@@ -98,10 +98,10 @@ export const infoShareLink = ({
   return `${EXTERNAL_LINKS.SHARE_LINK_BASE}/info/${mediaType}?${query}`;
 };
 
-/** The shared-element transition between a card and the info screen it opens */
-export const sharedTransitionTags = (id: string | number, sharedTag?: string) => {
-  const tag = sharedTag ?? id;
-  return { image: `shared-image-${tag}`, title: `shared-title-${tag}` };
+/** The tags that fly a card's poster and title to the info screen it opens: one per card on a screen, as anime, manga and TMDB ids overlap */
+export const sharedTransitionTags = (mediaType: MediaType, id: string | number, sharedTag?: string) => {
+  const tag = `${mediaType}-${sharedTag ?? id}`;
+  return { poster: `poster-${tag}`, title: `title-${tag}` };
 };
 
 export type ReaderParams = {

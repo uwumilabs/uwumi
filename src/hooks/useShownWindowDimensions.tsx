@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState } from 'react';
 import { Dimensions, useWindowDimensions, View, type DisplayMetrics, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from 'expo-router';
+import { SharedTransitionBoundary } from 'react-native-reanimated';
 
 const ShownWindowContext = createContext<DisplayMetrics | null>(null);
 const FILL = { flex: 1 };
@@ -10,7 +11,8 @@ const FILL = { flex: 1 };
  * Each root stack screen's `screenLayout`: keeps a hidden screen as it was last shown, its size, its safe-area insets
  * and the window size its layouts read. The player turns the window to landscape and hides the system bars over the
  * screens below it, which relaid out for both, and again on the way back, their lists and pictures blank for a moment.
- * Nothing in the stack can be frozen instead (CLAUDE.md).
+ * Nothing in the stack can be frozen instead (CLAUDE.md). It's also the screen's shared-transition boundary: Reanimated
+ * moves a tagged view only between the screens of the boundaries that become active and inactive.
  */
 export const ShownScreenLayout = ({ children }: { children: React.ReactNode }) => {
   const focused = useIsFocused();
@@ -27,9 +29,11 @@ export const ShownScreenLayout = ({ children }: { children: React.ReactNode }) =
   return (
     <ShownWindowContext.Provider value={shown.window}>
       <SafeAreaInsetsContext.Provider value={shown.insets}>
-        <View style={focused || !size ? FILL : size} onLayout={focused ? measure : undefined}>
-          {children}
-        </View>
+        <SharedTransitionBoundary isActive={focused}>
+          <View style={focused || !size ? FILL : size} onLayout={focused ? measure : undefined}>
+            {children}
+          </View>
+        </SharedTransitionBoundary>
       </SafeAreaInsetsContext.Provider>
     </ShownWindowContext.Provider>
   );

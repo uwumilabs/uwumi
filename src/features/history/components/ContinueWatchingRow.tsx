@@ -29,7 +29,7 @@ import { CardScrim } from '@/components/media/CardList';
 import { Progress } from '@/components/native/progress/Progress';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { ContextMenu, type CardPressProps, type MenuAction } from '@/components/native/context-menu/ContextMenu';
-import { motionStyles } from '@/utils/motion';
+import { fadeOut, motionStyles } from '@/utils/motion';
 
 const CARDS_PER_SCREEN = isTV ? 3.5 : 1.6;
 const THUMBNAIL_ASPECT = 9 / 16;
@@ -196,10 +196,11 @@ export const ContinueWatchingRow = memo(
     if (items.length === 0) return null;
 
     return (
-      <Animated.View style={reducedMotion ? undefined : motionStyles.fadeIn}>
+      <Animated.View style={reducedMotion ? undefined : motionStyles.fadeIn} exiting={fadeOut}>
         <CardRow<ContinueWatchingEntry>
           testID="continue-watching-row"
           title="Continue watching"
+          animateChanges
           cardHeight={cardWidth * THUMBNAIL_ASPECT}
           items={items}
           keyExtractor={(entry) => entry.key}
@@ -277,10 +278,11 @@ export const ContinueReadingRow = memo(() => {
   if (items.length === 0) return null;
 
   return (
-    <Animated.View style={reducedMotion ? undefined : motionStyles.fadeIn}>
+    <Animated.View style={reducedMotion ? undefined : motionStyles.fadeIn} exiting={fadeOut}>
       <CardRow<MangaHistoryEntry>
         testID="continue-reading-row"
         title="Continue reading"
+        animateChanges
         cardHeight={cardWidth * COVER_ASPECT}
         items={items}
         keyExtractor={(entry) => entry.key}

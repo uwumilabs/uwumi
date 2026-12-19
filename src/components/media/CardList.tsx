@@ -13,6 +13,7 @@ import { describeError, queryError } from '@/utils/errors';
 import { Button } from '@/components/ui/Button';
 import { useMediaFeed, useSearch } from '@/api/mediaQueries';
 import { useCardGridDimensions } from '@/hooks/useCardGridDimensions';
+import { CARD_TITLE_SIZE, posterFlight, titleToInfo } from '@/utils/motion';
 import { infoHref, sharedTransitionTags } from '@/utils/routes';
 import { formatLabel, infoTitle, mediaDetails, scoreValue, type MediaItem } from '@/utils/media';
 import { List } from '@/components/ui/List';
@@ -109,7 +110,6 @@ export interface MediaCardProps {
 // TMDB movie and TV ids share a numeric space, so the id alone isn't unique.
 export const cardKey = (item: MediaItem) => `${item.type}-${item.id}`;
 const AnimatedStyledCard = Animated.createAnimatedComponent(Card);
-const AnimatedStyledCardTitle = Animated.createAnimatedComponent(Card.Title);
 
 const isInfiniteData = (
   data: InfiniteData<ISearch<MediaItem>> | MediaItem[] | undefined,
@@ -162,7 +162,7 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
   ({ item, index, mediaType, isSearch, preferredFocus, animateEntry = true, sharedTag, onPress, onFocus, badge }) => {
     const router = useRouter();
     const title = infoTitle(item, useTitleLanguage());
-    const transitionTags = isSearch ? undefined : sharedTransitionTags(item.id, sharedTag);
+    const tags = isSearch ? undefined : sharedTransitionTags(mediaType, item.id, sharedTag);
     const score = scoreValue(item.rating as number | undefined);
     const details = mediaDetails(item, mediaType);
     const format = formatLabel(item.type);
@@ -207,7 +207,9 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
               style={{ borderRadius: CARD_RADIUS, zIndex: 0 }}
               width="100%"
               height="100%"
-              sharedTransitionTag={transitionTags?.image}
+              sharedTransitionTag={tags?.poster}
+              sharedTransitionStyle={tags ? posterFlight : undefined}
+              allowDownscaling={!tags}
               className="absolute inset-0"
             />
             <CardScrim />
@@ -216,15 +218,14 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
               {!!format && <CardChip label={format} shrink />}
             </View>
             <View className={cn('absolute gap-0.5', isTV ? 'inset-x-2.5 bottom-2.5' : 'inset-x-2 bottom-2')}>
-              <AnimatedStyledCardTitle
-                className={cn(
-                  'm-0 p-0 font-bold text-white',
-                  isTV ? 'text-[15px] leading-[19px]' : 'text-[13px] leading-4',
-                )}
-                numberOfLines={2}
-                sharedTransitionTag={transitionTags?.title}>
-                {title}
-              </AnimatedStyledCardTitle>
+              <Animated.View sharedTransitionTag={tags?.title} sharedTransitionStyle={tags ? titleToInfo : undefined}>
+                <Card.Title
+                  className={cn('m-0 p-0 font-bold text-white', isTV ? 'text-[15px] leading-[19px]' : 'leading-4')}
+                  style={isTV ? undefined : { fontSize: CARD_TITLE_SIZE }}
+                  numberOfLines={2}>
+                  {title}
+                </Card.Title>
+              </Animated.View>
               {!!(details || (badge && score)) && (
                 <Text
                   className={cn('text-white/75', isTV ? 'text-[12px] leading-4' : 'text-[11px] leading-[14px]')}

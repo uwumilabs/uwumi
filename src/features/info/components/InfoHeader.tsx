@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRouter } from 'expo-router';
-import Animated from 'react-native-reanimated';
 import { MediaStatus } from 'react-native-consumet/core';
 import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
 import { MediaCarousel } from '@/components/media/MediaCarousel';
@@ -12,6 +11,7 @@ import { IoniconsIcon } from '@/components/ui/Icons';
 import { AnimatedImage, Image } from '@/components/ui/Image';
 import { ImagePreview } from '@/components/ui/ImagePreview';
 import { Progress } from '@/components/native/progress/Progress';
+import Animated from 'react-native-reanimated';
 import { LinearGradient } from '@/components/ui/LinearGradient';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
@@ -28,6 +28,7 @@ import { useExtensionStore } from '@/stores/useExtensionStore';
 import { useActiveProvider } from '@/stores/useProviderStore';
 import { descriptionText, hexToRGB } from '@/utils/format';
 import { countryName, formatLabel, isMovieType, nextAiringTime, type MediaItem } from '@/utils/media';
+import { INFO_TITLE_SIZE, posterFlight, titleToCard } from '@/utils/motion';
 import { episodeWatchHref, sharedTransitionTags, useInfoParams } from '@/utils/routes';
 import { isTV } from '@/utils/tv';
 import type { EpisodeItem } from '@/utils/episodes';
@@ -117,7 +118,7 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
   const { data } = useMediaInfo();
   const { mediaType, id, sharedTag, type } = useInfoParams();
   const { title: shownTitle, image: poster } = useShownTitle();
-  const transitionTags = sharedTransitionTags(id, sharedTag);
+  const tags = sharedTransitionTags(mediaType, id, sharedTag);
   const headerHeight = useHeaderHeight();
   const theme = useCurrentTheme();
   const currentProvider = useActiveProvider(mediaType);
@@ -205,7 +206,9 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
             accessibilityRole="imagebutton"
             accessibilityLabel="View cover">
             <AnimatedImage
-              sharedTransitionTag={transitionTags.image}
+              sharedTransitionTag={tags.poster}
+              sharedTransitionStyle={posterFlight}
+              allowDownscaling={false}
               source={{ uri: poster }}
               style={{ width: POSTER_WIDTH, height: POSTER_HEIGHT, borderRadius: 10 }}
             />
@@ -214,12 +217,14 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
             {!!status && (
               <Text className="text-[11px] font-semibold uppercase tracking-wider text-warning">{status}</Text>
             )}
-            <Animated.Text
-              className="text-[26px] font-bold leading-[31px] text-foreground"
-              numberOfLines={3}
-              sharedTransitionTag={transitionTags.title}>
-              {shownTitle}
-            </Animated.Text>
+            <Animated.View sharedTransitionTag={tags.title} sharedTransitionStyle={titleToCard}>
+              <Text
+                className="font-bold leading-[31px] text-foreground"
+                style={{ fontSize: INFO_TITLE_SIZE }}
+                numberOfLines={3}>
+                {shownTitle}
+              </Text>
+            </Animated.View>
             {!!info?.studios?.[0] && <Text className="text-sm text-muted">{info.studios[0]}</Text>}
             {!!details && <Text className="text-[13px] text-subtle">{details}</Text>}
           </HUYStack>

@@ -1,11 +1,11 @@
 import React, { createContext, useContext } from 'react';
 import { Text, TVFocusGuideView, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { isTV, tvFocusScrollProps, TV_SNAP_CENTER } from '@/utils/tv';
 import { MEDIUM_WIDTH } from '@/utils/layout';
 import { HUXStack } from '@/components/ui/ui-primitives';
 import { List } from '@/components/ui/List';
-import { motionStyles } from '@/utils/motion';
+import { fadeIn as cardIn, fadeOut as cardOut, motionStyles, closeGap } from '@/utils/motion';
 
 /** The home rows' layout, shared so they line up */
 export const ROW = {
@@ -70,6 +70,11 @@ interface CardRowProps<T> {
   onLoad?: () => void;
   /** The cards fade in as they take `placeholder`'s place */
   fadeIn?: boolean;
+  /**
+   * For a few cards the user removes and brings back: a card fades in and out and the others move over. They sit in a
+   * plain scroll view, as layout animations on FlashList cells crash Fabric.
+   */
+  animateChanges?: boolean;
 }
 
 /** A home row: its title, then the cards, scrolling sideways */
@@ -86,28 +91,58 @@ export const CardRow = <T,>({
   placeholder,
   onLoad,
   fadeIn = false,
+  animateChanges = false,
 }: CardRowProps<T>) => {
   const reducedMotion = useReducedMotion();
   const cards = (
     <TVRow style={{ height: cardHeight + ROW.verticalPadding * 2 }}>
-      <List<T>
-        horizontal
-        data={items}
-        keyExtractor={keyExtractor}
-        showsHorizontalScrollIndicator={false}
-        scrollsToTop={false}
-        contentContainerStyle={{ paddingHorizontal: ROW.padding, paddingVertical: ROW.verticalPadding }}
-        {...tvFocusScrollProps(ROW.padding)}
-        // FlashList ignores `gap` in contentContainerStyle
-        ItemSeparatorComponent={() => <View style={{ width: ROW.gap }} />}
-        renderItem={({ item, index }) => (
-          <View style={itemStyle} scrollSnapAlign={TV_SNAP_CENTER}>
-            {renderItem(item, index)}
-          </View>
-        )}
-        ListFooterComponent={footer}
-        onLoad={onLoad}
-      />
+      {animateChanges ? (
+        <Animated.ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          scrollsToTop={false}
+          contentContainerStyle={{
+            paddingHorizontal: ROW.padding,
+            paddingVertical: ROW.verticalPadding,
+            gap: ROW.gap,
+          }}
+          {...tvFocusScrollProps(ROW.padding)}
+          onLayout={onLoad && (() => onLoad())}>
+          <LayoutAnimationConfig skipEntering>
+            {items.map((item, index) => (
+              <Animated.View
+                key={keyExtractor(item, index)}
+                style={itemStyle}
+                scrollSnapAlign={TV_SNAP_CENTER}
+                layout={closeGap}
+                entering={cardIn}
+                exiting={cardOut}>
+                {renderItem(item, index)}
+              </Animated.View>
+            ))}
+          </LayoutAnimationConfig>
+          {footer}
+        </Animated.ScrollView>
+      ) : (
+        <List<T>
+          horizontal
+          data={items}
+          keyExtractor={keyExtractor}
+          showsHorizontalScrollIndicator={false}
+          scrollsToTop={false}
+          contentContainerStyle={{ paddingHorizontal: ROW.padding, paddingVertical: ROW.verticalPadding }}
+          {...tvFocusScrollProps(ROW.padding)}
+          // FlashList ignores `gap` in contentContainerStyle
+          ItemSeparatorComponent={() => <View style={{ width: ROW.gap }} />}
+          renderItem={({ item, index }) => (
+            <View style={itemStyle} scrollSnapAlign={TV_SNAP_CENTER}>
+              {renderItem(item, index)}
+            </View>
+          )}
+          ListFooterComponent={footer}
+          onLoad={onLoad}
+        />
+      )}
     </TVRow>
   );
 
