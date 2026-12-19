@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IEpisodeServer } from 'react-native-consumet/core';
-import { NoSourcesError, useEpisodeServers, useEpisodeSources, type EpisodeTarget } from '@/api/watchQueries';
+import {
+  episodeServersQuery,
+  episodeSourcesQuery,
+  NoSourcesError,
+  useEpisodeServers,
+  useEpisodeSources,
+  type EpisodeTarget,
+} from '@/api/watchQueries';
+import { queryClient } from '@/lib/queryClient';
 import { lastServerKey, useLastServerStore } from '@/stores/useLastServerStore';
 import { recordIssue } from '@/stores/useErrorLogStore';
 
@@ -29,6 +37,16 @@ interface RotationState {
 
 const initialState = (key: string): RotationState => ({ key, failed: {}, manual: null, tries: 0, reloads: 0 });
 
+const rotationKey = (target: EpisodeTarget) => JSON.stringify(target);
+const attemptKeyOf = (attempt: ServerAttempt) => `${attempt.key}|${attempt.tries}|${attempt.server}|${attempt.reloads}`;
+
+/** The order servers are tried in: a picked one, then the one that played last, then the provider's order */
+const serverOrder = (servers: IEpisodeServer[], manual: string | null, remembered: string | undefined) => {
+  const names = servers.map((server) => server.name);
+  const preferred = [manual, remembered].filter((name): name is string => !!name && names.includes(name));
+  return [...new Set([...preferred, ...names])];
+};
+
 const isCurrent = (state: RotationState, attempt: ServerAttempt) =>
   state.key === attempt.key &&
   state.tries === attempt.tries &&
@@ -48,11 +66,7 @@ function useServerRotation(key: string, servers: IEpisodeServer[], remembered: s
     setState(state);
   }
 
-  const order = useMemo(() => {
-    const names = servers.map((server) => server.name);
-    const preferred = [state.manual, remembered].filter((name): name is string => !!name && names.includes(name));
-    return [...new Set([...preferred, ...names])];
-  }, [servers, state.manual, remembered]);
+  const order = useMemo(() => serverOrder(servers, state.manual, remembered), [servers, state.manual, remembered]);
 
   const serverName = order.find((name) => !state.failed[name]);
   const server = servers.find((candidate) => candidate.name === serverName);
@@ -86,7 +100,7 @@ function useServerRotation(key: string, servers: IEpisodeServer[], remembered: s
   return {
     server,
     attempt,
-    attemptKey: attempt ? `${key}|${attempt.tries}|${attempt.server}|${attempt.reloads}` : key,
+    attemptKey: attempt ? attemptKeyOf(attempt) : key,
     order,
     failed: state.failed,
     exhausted: servers.length > 0 && !server,
@@ -120,7 +134,7 @@ export function useServerPlayback(target: EpisodeTarget, enabled: boolean) {
   const rememberKey = lastServerKey(target.mediaType, target.provider);
   const remembered = useLastServerStore((state) => state.servers[rememberKey]);
   const remember = useLastServerStore((state) => state.remember);
-  const key = useMemo(() => JSON.stringify(target), [target]);
+  const key = useMemo(() => rotationKey(target), [target]);
   const rotation = useServerRotation(key, servers, remembered);
   const sourcesQuery = useEpisodeSources(target, rotation.server, rotation.attemptKey);
   // Recorded while rendering: the query is keyed by the attempt, so this error is the current server's
@@ -181,4 +195,31 @@ export function useServerPlayback(target: EpisodeTarget, enabled: boolean) {
   );
 
   return { serversQuery, servers, sources: sourcesQuery.data, rotation, loaded, onLoad, onError, pick };
+}
+
+// Longer than the longest lead Settings › Player offers, so the episode before can end first
+const PREFETCH_KEEP_MS = 10 * 60_000;
+
+/**
+ * Fetches an episode's servers and its first try's sources into the queries its watch screen reads, so it plays as it
+ * opens. Call it late in the episode before: links are often signed and expire
+ */
+export async function prefetchFirstAttempt(target: EpisodeTarget) {
+  const serversOptions = episodeServersQuery(target);
+  // A failed prefetch would read as the episode's own failure, so it leaves nothing behind
+  const servers = await queryClient
+    .fetchQuery({ ...serversOptions, gcTime: PREFETCH_KEEP_MS })
+    .catch(() => queryClient.removeQueries({ queryKey: serversOptions.queryKey, exact: true }));
+  if (!servers?.length) return;
+  const remembered = useLastServerStore.getState().servers[lastServerKey(target.mediaType, target.provider)];
+  const first = serverOrder(servers, null, remembered)[0];
+  const attempt = attemptKeyOf({ key: rotationKey(target), tries: 0, server: first, reloads: 0 });
+  const sourcesOptions = episodeSourcesQuery(
+    target,
+    servers.find((server) => server.name === first),
+    attempt,
+  );
+  await queryClient
+    .fetchQuery({ ...sourcesOptions, gcTime: PREFETCH_KEEP_MS })
+    .catch(() => queryClient.removeQueries({ queryKey: sourcesOptions.queryKey, exact: true }));
 }

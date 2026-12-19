@@ -64,7 +64,7 @@ import {
   canSearchExternalSubtitles,
 } from '@/api/watchQueries';
 import { isWatchedPercent, resumeAt, useWatchProgressStore } from '@/stores/useWatchProgressStore';
-import { useServerPlayback, type ServerFailure } from '@/features/watch/hooks/useServerRotation';
+import { prefetchFirstAttempt, useServerPlayback, type ServerFailure } from '@/features/watch/hooks/useServerRotation';
 import { recordIssue } from '@/stores/useErrorLogStore';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useMediaInfo } from '@/api/infoQueries';
@@ -329,6 +329,20 @@ const Watch = () => {
     [mediaType, currentProvider, activeEpisodeId, dub, activeMediaId],
   );
   const playback = useServerPlayback(target, !waitingForList && !localUri);
+  const nextDownloaded = !!useDownloadedFileUri(nextEpisode?.uniqueId);
+  const nextTarget =
+    nextEpisode?.id && !nextDownloaded
+      ? episodeTarget({
+          mediaType,
+          provider: currentProvider,
+          episodeId: nextEpisode.id,
+          mediaId: activeMediaId,
+          dub,
+        })
+      : undefined;
+  // The next episode's stream is fetched this long before the end (Settings › Player), so it plays as it opens
+  const prefetchNextSeconds = usePlayerSettingsStore((state) => state.prefetchNextSeconds);
+  const prefetchedRef = useRef<string | null>(null);
   const { serversQuery, rotation } = playback;
   const serverNames = useMemo(() => playback.servers.map((server) => server.name), [playback.servers]);
   const serverLabels = useMemo(() => {
@@ -451,6 +465,15 @@ const Watch = () => {
       if (!uniqueId || !(seekableDuration > 0) || savedBucketRef.current === bucket) return;
       savedBucketRef.current = bucket;
       savePlayback(uniqueId, currentTime, seekableDuration);
+      if (
+        nextTarget &&
+        prefetchNextSeconds > 0 &&
+        seekableDuration - currentTime <= prefetchNextSeconds &&
+        prefetchedRef.current !== uniqueId
+      ) {
+        prefetchedRef.current = uniqueId;
+        prefetchFirstAttempt(nextTarget);
+      }
       // Again on finishing, by when the episode list (and so whether there's a next one) has loaded
       const recordKey = `${uniqueId}:${isWatchedPercent((currentTime / seekableDuration) * 100)}`;
       if (recordedEpisodeRef.current !== recordKey) {
@@ -458,7 +481,7 @@ const Watch = () => {
         rememberEpisode();
       }
     },
-    [uniqueId, savePlayback, rememberEpisode],
+    [uniqueId, savePlayback, rememberEpisode, nextTarget, prefetchNextSeconds],
   );
 
   const videoTracks = useMemo(() => {

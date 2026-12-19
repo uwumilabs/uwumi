@@ -118,29 +118,33 @@ export async function fetchServerSources(target: EpisodeTarget, server: IEpisode
   return playable(data);
 }
 
-export function useEpisodeServers(target: EpisodeTarget, enabled = true) {
-  return useQuery<IEpisodeServer[]>({
+export const episodeServersQuery = (target: EpisodeTarget) =>
+  queryOptions({
     queryKey: ['watch', 'servers', target],
     queryFn: () => fetchEpisodeServers(target),
-    enabled: enabled && !!target.episodeId,
   });
+
+export function useEpisodeServers(target: EpisodeTarget, enabled = true) {
+  return useQuery({ ...episodeServersQuery(target), enabled: enabled && !!target.episodeId });
 }
 
 /**
  * One server's sources. The player's rotation gives each try its own `attempt`, so every try fetches fresh links
  * (they're often signed and expire) and a failed try never comes back from the cache.
  */
-export function useEpisodeSources(target: EpisodeTarget, server: IEpisodeServer | undefined, attempt: string) {
-  return useQuery<PlayableSource>({
+export const episodeSourcesQuery = (target: EpisodeTarget, server: IEpisodeServer | undefined, attempt: string) =>
+  queryOptions({
     queryKey: ['watch', 'sources', target, server?.name, attempt],
     queryFn: () => fetchServerSources(target, server!),
-    enabled: !!server && !!target.episodeId,
     // Rotation is the retry
     retry: false,
     staleTime: Infinity,
     gcTime: 30 * 1000,
     refetchOnReconnect: false,
   });
+
+export function useEpisodeSources(target: EpisodeTarget, server: IEpisodeServer | undefined, attempt: string) {
+  return useQuery({ ...episodeSourcesQuery(target, server, attempt), enabled: !!server && !!target.episodeId });
 }
 
 // OpenSubtitles returns every upload for the title; the most downloaded few are the likeliest to fit

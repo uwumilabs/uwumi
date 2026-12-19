@@ -28,6 +28,8 @@ export interface PlayerSettings extends SubtitleStyle {
   autoPip: boolean;
   doubleTapSeek: boolean;
   defaultSpeed: number;
+  /** How long before an episode ends the next one's stream is fetched, in seconds; 0 turns it off */
+  prefetchNextSeconds: number;
 }
 
 interface PlayerSettingsState extends PlayerSettings {
@@ -46,6 +48,7 @@ export const usePlayerSettingsStore = create<PlayerSettingsState>()(
       autoPip: true,
       doubleTapSeek: true,
       defaultSpeed: 1,
+      prefetchNextSeconds: 120,
       ...DEFAULT_SUBTITLE_STYLE,
       update: (settings) => set(settings),
     }),
