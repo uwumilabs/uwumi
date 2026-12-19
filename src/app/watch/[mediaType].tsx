@@ -401,6 +401,11 @@ const Watch = () => {
   const [addedSubtitles, setAddedSubtitles] = useState<SubtitleTrack[]>([]);
   const pendingTrackUriRef = useRef<string | null>(null);
   const { textTracks: captionTracks, setTextTrack } = useSettings();
+  // Hard-subbed HLS still lists the unnamed, empty caption track ExoPlayer assumes, so only files and the stream's own
+  // tracks with a language count as subtitles to style (the list's Off entry is neither)
+  const hasSubtitles = captionTracks.some(
+    (track) => track.source === 'file' || (track.source === 'native' && !!track.language),
+  );
   const queryClient = useQueryClient();
 
   // The toolkit picks a track whenever it relists the subtitle files, so the added one goes on after that
@@ -795,7 +800,7 @@ const Watch = () => {
             beforeSubtitleTracks: (
               <>
                 {!isTV && <AddSubtitlesItem canSearch={canSearchSubtitles} onAddFile={addSubtitleFile} />}
-                <SubtitleStyleItem onOpen={stylePanel.show} />
+                {hasSubtitles && <SubtitleStyleItem onOpen={stylePanel.show} />}
               </>
             ),
             afterMenuItems: !isTV ? (

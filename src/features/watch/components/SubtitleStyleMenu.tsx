@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useControlsVisibility, useVideoSelector } from 'react-native-video-toolkit';
+import { useControlsVisibility, usePlayback } from 'react-native-video-toolkit';
 import { Button } from '@/components/ui/Button';
 import { TabRow } from '@/components/ui/HorizontalTabs';
 import { IoniconsIcon } from '@/components/ui/Icons';
@@ -88,28 +88,25 @@ const PREVIEW_MODES = PREVIEW_TABS.map((tab) => tab.key);
 
 /**
  * The subtitle style panel's state. It opens paused, on the sample line over a light and a dark backdrop, so a change
- * always has a line to show on; This scene plays the video behind it instead. Closing plays on if it was playing.
+ * always has a line to show on; This scene shows the paused video behind it instead. Closing plays on if it was
+ * playing.
  */
 export const useSubtitleStylePanel = () => {
-  const player = useVideoSelector((state) => state.player);
-  const isPlaying = useVideoSelector((state) => state.isPlaying);
+  // Through the toolkit's state, which drives the player: a pause made on the player itself can be undone by it
+  const { isPlaying, setPlaying } = usePlayback();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<PreviewMode>('sample');
   const resumeRef = useRef(false);
 
   const show = () => {
     resumeRef.current = isPlaying;
-    player?.pause();
+    setPlaying(false);
     setMode('sample');
     setOpen(true);
   };
-  const preview = (next: PreviewMode) => {
-    setMode(next);
-    if (next === 'scene') player?.play();
-    else player?.pause();
-  };
+  const preview = (next: PreviewMode) => setMode(next);
   const close = () => {
-    if (mode === 'sample' && resumeRef.current) player?.play();
+    if (resumeRef.current) setPlaying(true);
     setOpen(false);
   };
   return { open, mode, show, preview, close };

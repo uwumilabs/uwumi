@@ -76,7 +76,7 @@ const playable = ({ sources, subtitles = [], headers, intro, outro }: ISource): 
       .map((sub) => ({
         title: sub.lang,
         language: subtitleLanguageCode(sub.lang),
-        format: subtitleFormat(sub.url),
+        format: subtitleFormat(sub.url) ?? 'vtt',
         uri: sub.url,
         headers: requestHeaders,
       })),
