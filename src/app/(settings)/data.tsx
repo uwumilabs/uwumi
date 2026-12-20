@@ -29,7 +29,6 @@ import {
   isPickerCancelled,
   KEEP_AUTO_BACKUPS,
   missingExtensions,
-  missingRepositories,
   needsBackupFolder,
   pickBackup,
   pickBackupFolder,
@@ -38,6 +37,7 @@ import {
   supportsBackupFolder,
   type Backup,
 } from '@/features/data/backup';
+import { missingRepositories } from '@/stores/useExtensionStore';
 
 type ClearTarget = 'history' | 'progress' | 'searches';
 
@@ -191,7 +191,7 @@ const DataAndStorage = () => {
 
   const pending = confirm ? CLEAR[confirm] : null;
   const restoreExtensions = pendingRestore ? missingExtensions(pendingRestore).length : 0;
-  const restoreRepositories = pendingRestore ? missingRepositories(pendingRestore) : [];
+  const restoreRepositories = pendingRestore ? missingRepositories(pendingRestore.repositories) : [];
 
   return (
     <ThemedView testID="data-screen">

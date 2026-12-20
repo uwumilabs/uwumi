@@ -45,6 +45,7 @@
       <intent-filter android:autoVerify="true" data-generated="true">
         <action android:name="android.intent.action.VIEW"/>
         <data android:scheme="https" android:host="uwumi.vercel.app" android:pathPrefix="/info"/>
+        <data android:scheme="https" android:host="uwumi.vercel.app" android:pathPrefix="/send-to-tv"/>
         <category android:name="android.intent.category.BROWSABLE"/>
         <category android:name="android.intent.category.DEFAULT"/>
       </intent-filter>

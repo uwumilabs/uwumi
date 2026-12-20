@@ -19,7 +19,9 @@ export const DialogContent = ({ children, ...props }: React.ComponentProps<typeo
         trapFocusDown
         trapFocusLeft
         trapFocusRight
-        style={{ flexShrink: 1 }}>
+        // Grows too, so a panel of a fixed height (TVSheet) can lay its content out to fill it; a dialog sized by its
+        // content has no room to grow into
+        style={{ flexGrow: 1, flexShrink: 1 }}>
         <ReturnFocus />
         {children}
       </FocusGuide>

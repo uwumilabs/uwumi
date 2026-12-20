@@ -1,9 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { useFadingEdge } from '@/hooks/useFadingEdge';
 import { hexToRGB } from '@/utils/format';
 import { focusOnMount } from '@/utils/tv';
 import type { SceneId, SceneStates } from './OnboardingArt';
@@ -53,7 +54,7 @@ export const OnboardingPage = ({
   children?: React.ReactNode;
 }) => {
   const { top, width, tv } = useContext(PageLayoutContext);
-  const [heights, setHeights] = useState({ view: 0, content: 0 });
+  const fadingEdge = useFadingEdge(RING_ROOM * 2);
   const insets = useSafeAreaInsets();
   const theme = useCurrentTheme();
   const padding = tv ? RING_ROOM : 24;
@@ -90,11 +91,7 @@ export const OnboardingPage = ({
         gap: tv ? 14 : 10,
       }}
       keyboardShouldPersistTaps="handled"
-      onLayout={tv ? (event) => setHeights((h) => ({ ...h, view: event.nativeEvent.layout.height })) : undefined}
-      onContentSizeChange={tv ? (_, content) => setHeights((h) => ({ ...h, content })) : undefined}
-      // Android leaves this much room as the focus scrolls a row in, so its ring shows, and fades a cut edge. Only on
-      // a page that scrolls: Android also fades one that overflows by a rounding pixel
-      fadingEdgeLength={tv && heights.content > heights.view + 2 ? RING_ROOM * 2 : 0}
+      {...(tv ? fadingEdge : undefined)}
       showsVerticalScrollIndicator={false}>
       <Text
         accessibilityRole="header"

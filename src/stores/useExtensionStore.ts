@@ -341,6 +341,39 @@ export const useExtensionCounts = () =>
 export const listedExtensionCount = (repository: Repository, registry: ExtensionRegistryData) =>
   repository.registry.extensions.filter((extension) => registry.extensions.includes(extension)).length;
 
+/** A repository as it travels to another device (a backup file, a phone sending to a TV): its link and pinned keys */
+export interface SavedRepository {
+  url: string;
+  name?: string;
+  keys: string[];
+}
+
+/** The repositories added here, as they travel */
+export const savedRepositories = (): SavedRepository[] =>
+  useExtensionStore.getState().repositories.map(({ url, keys, repo }) => ({ url, name: repo.name, keys }));
+
+/** Whether a value read from elsewhere is a SavedRepository */
+export const isSavedRepository = (value: unknown): value is SavedRepository => {
+  if (typeof value !== 'object' || value === null) return false;
+  const { url, name, keys } = value as Record<string, unknown>;
+  return (
+    typeof url === 'string' &&
+    (name === undefined || typeof name === 'string') &&
+    Array.isArray(keys) &&
+    keys.length > 0 &&
+    keys.every((key) => typeof key === 'string')
+  );
+};
+
+/**
+ * The ones not added here. Adding them trusts the keys they bring, so a screen names them first: a backup file or a
+ * phone could carry someone else's repository.
+ */
+export const missingRepositories = (repositories: SavedRepository[] = []) => {
+  const added = useExtensionStore.getState().repositories;
+  return repositories.filter(({ url }) => !added.some((repository) => repository.url === url));
+};
+
 const installExtractor = async (repository: Repository, name: string, force = false) => {
   const extractor = repository.registry.extractors.find((e) => e.name.toLowerCase() === name.toLowerCase());
   if (!extractor || !isCompatibleEntry(extractor)) return false;

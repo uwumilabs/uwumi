@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -25,6 +26,9 @@ import { openBrowser } from '@/lib/share';
 import { focusOnMount, isTV } from '@/utils/tv';
 import { motionStyles } from '@/utils/motion';
 import { TALL_SHEET } from '@/components/native/sheet/sheetPlatform';
+import { repositoryTransferModule } from '@/modules/repository-transfer/repositoryTransfer';
+import { ReceiveFromPhone } from './ReceiveFromPhone';
+import { SendToTvSheet } from './SendToTvSheet';
 
 /** A key as people compare it: its first 16 hex digits in fours ("b9ad 0544 0131 46b7") */
 const fingerprint = (key: string) => key.slice(0, 16).match(/.{4}/g)?.join(' ') ?? key;
@@ -44,29 +48,41 @@ export const RepositoryGuideLink = () =>
     </Button>
   );
 
-/** A checked repository before it's added: who publishes it, where from and the key that signs it, and the trust note */
-export const RepositoryPreviewCard = ({ preview }: { preview: RepositoryPreview }) => (
+/** A checked repository before it's added: who publishes it, where from and the key that signs it */
+const RepositoryPreviewCard = ({ preview }: { preview: RepositoryPreview }) => (
+  <View className="gap-1 rounded-2xl bg-surface p-4">
+    <Text className="text-[17px] font-semibold text-foreground">{preview.repo.name}</Text>
+    <Text
+      testID="repository-preview-trust"
+      className={`text-[13px] font-semibold ${isOfficialRepository(preview) ? 'text-success' : 'text-danger'}`}>
+      {isOfficialRepository(preview) ? "uwumi's own repository" : `${UNTRUSTED}: not from uwumi`}
+    </Text>
+    <Text className="text-[13px] text-muted">
+      {[`by ${preview.repo.author.name}`, extensionCount(preview.registry.extensions.length)].join(' · ')}
+    </Text>
+    {/* The address it came from: its name and website are whatever its publisher wrote */}
+    <Text className="pt-2 text-xs text-subtle">Address</Text>
+    <Text className="text-[13px] text-foreground" numberOfLines={2}>
+      {preview.url.replace(/^https?:\/\//, '')}
+    </Text>
+    <Text className="pt-2 text-xs text-subtle">Signing key</Text>
+    <Text className="text-[15px] font-semibold text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+      {fingerprint(preview.signedBy)}
+    </Text>
+  </View>
+);
+
+/** Checked repositories before they're added (a typed link, or what a phone sent), the ones that failed, and the trust note */
+export const RepositoryPreviews = ({ previews, failed = [] }: { previews: RepositoryPreview[]; failed?: string[] }) => (
   <>
-    <View className="gap-1 rounded-2xl bg-surface p-4">
-      <Text className="text-[17px] font-semibold text-foreground">{preview.repo.name}</Text>
-      <Text
-        testID="repository-preview-trust"
-        className={`text-[13px] font-semibold ${isOfficialRepository(preview) ? 'text-success' : 'text-danger'}`}>
-        {isOfficialRepository(preview) ? "uwumi's own repository" : `${UNTRUSTED}: not from uwumi`}
+    {previews.map((preview) => (
+      <RepositoryPreviewCard key={preview.url} preview={preview} />
+    ))}
+    {failed.map((line) => (
+      <Text key={line} testID="repository-preview-failed" className="text-[13px] leading-[18px] text-danger">
+        {line}
       </Text>
-      <Text className="text-[13px] text-muted">
-        {[`by ${preview.repo.author.name}`, extensionCount(preview.registry.extensions.length)].join(' · ')}
-      </Text>
-      {/* The address it came from: its name and website are whatever its publisher wrote */}
-      <Text className="pt-2 text-xs text-subtle">Address</Text>
-      <Text className="text-[13px] text-foreground" numberOfLines={2}>
-        {preview.url.replace(/^https?:\/\//, '')}
-      </Text>
-      <Text className="pt-2 text-xs text-subtle">Signing key</Text>
-      <Text className="text-[15px] font-semibold text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
-        {fingerprint(preview.signedBy)}
-      </Text>
-    </View>
+    ))}
     <Text className="text-[13px] leading-[18px] text-muted">{TRUST_NOTE}</Text>
   </>
 );
@@ -89,23 +105,25 @@ const AddRepositorySheet = ({
   const [url, setUrl] = useState(initialUrl);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<RepositoryPreview | null>(null);
+  const [previews, setPreviews] = useState<RepositoryPreview[]>([]);
+  const [failed, setFailed] = useState<string[]>([]);
   const reducedMotion = useReducedMotion();
   const fade = reducedMotion ? undefined : motionStyles.fadeIn;
   // The form fades in coming back from a preview, not as the sheet opens
   const [formFades, setFormFades] = useState(false);
-  if (preview && !formFades) setFormFades(true);
+  if (previews.length && !formFades) setFormFades(true);
 
   const close = () => {
     onOpenChange(false);
-    setPreview(null);
+    setPreviews([]);
+    setFailed([]);
     setError(null);
   };
   const check = async () => {
     setChecking(true);
     setError(null);
     try {
-      setPreview(await useExtensionStore.getState().previewRepository(url));
+      setPreviews([await useExtensionStore.getState().previewRepository(url)]);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -113,9 +131,11 @@ const AddRepositorySheet = ({
     }
   };
   const add = () => {
-    if (!preview) return;
-    useExtensionStore.getState().addRepository(preview);
-    toast.show({ label: `Added ${preview.repo.name}` });
+    if (!previews.length) return;
+    for (const preview of previews) useExtensionStore.getState().addRepository(preview);
+    toast.show({
+      label: previews.length === 1 ? `Added ${previews[0].repo.name}` : `Added ${previews.length} repositories`,
+    });
     setUrl('');
     close();
   };
@@ -141,11 +161,17 @@ const AddRepositorySheet = ({
           </Pressable>
         </HUXStack>
 
-        {preview ? (
+        {previews.length ? (
           <Animated.View key="preview" testID="repository-preview" className="gap-3" style={fade}>
-            <RepositoryPreviewCard preview={preview} />
+            <RepositoryPreviews previews={previews} failed={failed} />
             <HUXStack className="justify-end gap-3">
-              <Button testID="repository-add-back" variant="ghost" onPress={() => setPreview(null)}>
+              <Button
+                testID="repository-add-back"
+                variant="ghost"
+                onPress={() => {
+                  setPreviews([]);
+                  setFailed([]);
+                }}>
                 <Button.Label>Back</Button.Label>
               </Button>
               <Button testID="repository-add-confirm" ref={isTV ? focusOnMount : undefined} onPress={add}>
@@ -155,7 +181,19 @@ const AddRepositorySheet = ({
           </Animated.View>
         ) : (
           <Animated.View key="form" className="gap-2" style={formFades ? fade : undefined}>
-            <Text className="text-xs text-subtle">Repository address</Text>
+            {isTV && (
+              <ReceiveFromPhone
+                size={150}
+                beside
+                onReceived={(received) => {
+                  setPreviews(received.previews);
+                  setFailed(received.failed);
+                }}
+              />
+            )}
+            <Text className={`text-xs text-subtle ${isTV ? 'pt-3' : ''}`}>
+              {isTV && repositoryTransferModule ? 'Or type its address' : 'Repository address'}
+            </Text>
             <TextInput
               testID="repository-add-input"
               ref={isTV ? focusOnMount : undefined}
@@ -192,7 +230,10 @@ const AddRepositorySheet = ({
  * the user added by address; uwumi ships with none in its Play build.
  */
 export const RepositoriesScreen = () => {
-  const { add, url } = useRepositoriesParams();
+  const { add, url, to, code } = useRepositoriesParams();
+  const router = useRouter();
+  // A TV's link opens the send sheet; closing it drops the link, so scanning the same code again opens it again
+  const sendTo = typeof to === 'string' && typeof code === 'string' ? `${to}/${code}` : null;
   const repositories = useExtensionStore((state) => state.repositories);
   const registry = useExtensionStore((state) => state.registry);
   const isLoading = useExtensionStore((state) => state.isLoading);
@@ -264,6 +305,14 @@ export const RepositoriesScreen = () => {
       )}
 
       <AddRepositorySheet open={adding} onOpenChange={setAdding} initialUrl={typeof url === 'string' ? url : ''} />
+      {!!sendTo && (
+        <SendToTvSheet
+          key={sendTo}
+          to={String(to)}
+          code={String(code)}
+          onClose={() => router.setParams({ to: undefined, code: undefined })}
+        />
+      )}
       <ConfirmDialog
         testID="repository-remove-dialog"
         open={!!removing}

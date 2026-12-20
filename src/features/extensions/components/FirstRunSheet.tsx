@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { create } from 'zustand';
 import { isCompatibleEntry, type ExtensionManifest } from 'react-native-consumet/core';
 import { BottomSheet } from '@/components/native/sheet/BottomSheet';
@@ -10,15 +10,21 @@ import { IoniconsIcon } from '@/components/ui/Icons';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { installExtensions, isRecommended, offerLine, offeredExtensions } from '@/features/extensions/extensions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { useFadingEdge } from '@/hooks/useFadingEdge';
 import { useExtensionStore } from '@/stores/useExtensionStore';
 import { useOnboardingStore } from '@/stores/useOnboardingStore';
-import { focusOnMount } from '@/utils/tv';
+import { focusOnMount, isTV } from '@/utils/tv';
 import { TALL_SHEET } from '@/components/native/sheet/sheetPlatform';
+
+// TV: room beside the rows for their focus ring, which the list's edges would clip
+const RING_ROOM = 12;
 
 /** Whether the sheet is up; opened by itself on a first run, and in development with `useFirstRunStore.setState` */
 export const useFirstRunStore = create<{ open: boolean }>(() => ({ open: false }));
 
 /** An extension to tick: setup's extensions page lists them too */
+const TEXT_COLUMN = { flexGrow: 1, flexShrink: 1, flexBasis: 0 };
+
 export const ExtensionPick = ({
   testID,
   title,
@@ -43,7 +49,8 @@ export const ExtensionPick = ({
       accessibilityState={{ checked: on }}
       accessibilityLabel={title}
       className="min-h-[52px] flex-row items-center gap-3 rounded-xl px-1 py-1.5">
-      <HUYStack className="flex-1">
+      {/* A definite basis: in an iOS sheet flex-1's percentage one let a long line widen the row past the sheet's edge */}
+      <HUYStack style={TEXT_COLUMN}>
         <Text className="text-[15px] text-foreground">{title}</Text>
         {!!detail && (
           <Text className="text-xs text-subtle" numberOfLines={1}>
@@ -79,6 +86,7 @@ export const FirstRunSheet = () => {
   const [ticked, setTicked] = useState<Record<string, boolean> | null>(null);
   const [installing, setInstalling] = useState(false);
   const [offered, setOffered] = useState(false);
+  const fadingEdge = useFadingEdge(RING_ROOM * 2);
 
   const extensions = registry.extensions.filter(isCompatibleEntry);
   // Opened while rendering once the list has arrived, so the first frame with it already shows the sheet. Own state:
@@ -134,8 +142,8 @@ export const FirstRunSheet = () => {
     );
   };
 
-  const content = (
-    <HUYStack className="gap-1 px-4 pb-4">
+  const header = (
+    <>
       <HUXStack className="h-11 items-center justify-between">
         <Text className="text-[17px] font-semibold text-foreground">Pick your extensions</Text>
         <Button testID="first-run-later" variant="ghost" size="sm" onPress={close}>
@@ -146,26 +154,57 @@ export const FirstRunSheet = () => {
         uwumi plays episodes, chapters and films from extensions. Your repository recommends these; change them any time
         in Settings › Extensions.
       </Text>
+    </>
+  );
+  const list = (
+    <>
       {group('Anime', 'anime')}
       {group('Manga', 'manga')}
       {group('Movies and TV', 'movies')}
-      <Button
-        testID="first-run-install"
-        size="lg"
-        className="mt-4"
-        ref={focusOnMount}
-        isDisabled={installing}
-        onPress={install}>
-        <Button.Label>
-          {installing
-            ? 'Installing…'
-            : chosen.length
-              ? `Install ${chosen.length} extension${chosen.length === 1 ? '' : 's'}`
-              : 'Continue'}
-        </Button.Label>
-      </Button>
-    </HUYStack>
+    </>
   );
+  const installButton = (
+    <Button
+      testID="first-run-install"
+      size="lg"
+      className={isTV ? undefined : 'mt-4'}
+      ref={focusOnMount}
+      isDisabled={installing}
+      onPress={install}>
+      <Button.Label>
+        {installing
+          ? 'Installing…'
+          : chosen.length
+            ? `Install ${chosen.length} extension${chosen.length === 1 ? '' : 's'}`
+            : 'Continue'}
+      </Button.Label>
+    </Button>
+  );
+
+  if (isTV) {
+    // The side panel: the list scrolls between the words and Install, which stay in view, so focusing Install as the
+    // panel opens doesn't scroll the words away or cut its ring at the panel's edge
+    return (
+      <BottomSheet
+        open={shown}
+        onOpenChange={(isOpen) => !isOpen && close()}
+        scrollable={false}
+        contentContainerProps={{ style: { flex: 1 } }}
+        testID="first-run-sheet">
+        <HUYStack className="flex-1 gap-1 px-4">
+          {header}
+          <ScrollView
+            style={{ flex: 1, marginHorizontal: -RING_ROOM }}
+            contentContainerStyle={{ paddingHorizontal: RING_ROOM, paddingBottom: RING_ROOM }}
+            showsVerticalScrollIndicator={false}
+            {...fadingEdge}>
+            {list}
+          </ScrollView>
+          <View className="pt-3">{installButton}</View>
+        </HUYStack>
+      </BottomSheet>
+    );
+  }
 
   return (
     <BottomSheet
@@ -174,7 +213,11 @@ export const FirstRunSheet = () => {
       // Compose's sheet opens half-expanded, which would leave Install below the screen's edge
       snapPoints={TALL_SHEET}
       testID="first-run-sheet">
-      {content}
+      <HUYStack className="gap-1 px-4 pb-4">
+        {header}
+        {list}
+        {installButton}
+      </HUYStack>
     </BottomSheet>
   );
 };

@@ -167,6 +167,9 @@ type RepositoriesParams = {
   add?: string;
   /** The address to fill in, from a `uwumi://add-repo?url=` link */
   url?: string;
+  /** A TV to send the repositories to (`host:port`) and the code its QR code showed, from a send-to-tv link */
+  to?: string;
+  code?: string;
 };
 
 export const useRepositoriesParams = () => useLocalSearchParams<RepositoriesParams>();
@@ -176,6 +179,20 @@ export const addRepositoryHref = (url?: string): Href => ({
   pathname: '/(settings)/repositories',
   params: routeParams({ add: '1', url }) as RepositoriesParams,
 });
+
+/** The Repositories screen with its Send to your TV sheet open, from the link a TV's QR code holds */
+export const sendToTvHref = (to?: string, code?: string): Href => ({
+  pathname: '/(settings)/repositories',
+  params: routeParams({ to, code }) as RepositoriesParams,
+});
+
+/**
+ * The link a TV's QR code shows: an App Link on Android, and the website's page with an Open in uwumi button on iOS.
+ * The TV's address and code go after `#`, which a browser keeps to itself rather than sending to the website
+ * (`app/+native-intent.tsx` hands them to the route as parameters).
+ */
+export const sendToTvLink = (to: string, code: string) =>
+  `${EXTERNAL_LINKS.SHARE_LINK_BASE}/send-to-tv#to=${encodeURIComponent(to)}&code=${encodeURIComponent(code)}`;
 
 /** The Downloads screen as a deep link, for the download notification */
 export const DOWNLOADS_LINK = `uwumi:/${SETTINGS_SCREENS.downloads.href}`;

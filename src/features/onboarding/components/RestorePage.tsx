@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Text } from 'react-native';
 import { IoniconsIcon } from '@/components/ui/Icons';
-import { missingExtensions, missingRepositories, pickBackup, restoreBackup, type Backup } from '@/features/data/backup';
+import { missingExtensions, pickBackup, restoreBackup, type Backup } from '@/features/data/backup';
+import { missingRepositories } from '@/stores/useExtensionStore';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { OnboardingPage, SetupCard, SetupRow, type Flow } from './OnboardingPage';
 
@@ -52,7 +53,7 @@ export const RestorePage = ({ flow, onRestored }: { flow: Flow; onRestored: () =
   const tick = <IoniconsIcon name="checkmark" size={20} color={theme.success} />;
 
   if (step === 'confirm' && backup) {
-    const repositories = missingRepositories(backup);
+    const repositories = missingRepositories(backup.repositories);
     const extensions = missingExtensions(backup).length;
     const library = backup.library;
     return (

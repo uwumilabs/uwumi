@@ -69,6 +69,11 @@
               "scheme": "https",
               "host": "uwumi.vercel.app",
               "pathPrefix": "/info"
+            },
+            {
+              "scheme": "https",
+              "host": "uwumi.vercel.app",
+              "pathPrefix": "/send-to-tv"
             }
           ],
           "category": [

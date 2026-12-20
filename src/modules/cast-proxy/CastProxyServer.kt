@@ -7,13 +7,10 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
 import java.io.File
-import java.io.InputStream
 import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
-import java.net.Inet4Address
 import java.net.InetAddress
-import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
@@ -81,8 +78,8 @@ internal object CastProxyServer {
     connection.soTimeout = 30_000
     val input = BufferedInputStream(connection.getInputStream())
     val out = BufferedOutputStream(connection.getOutputStream(), BUFFER)
-    val request = readLine(input)?.split(' ') ?: return
-    val requestHeaders = generateSequence { readLine(input)?.takeIf { it.isNotEmpty() } }
+    val request = readHttpLine(input)?.split(' ') ?: return
+    val requestHeaders = readHttpHeaders(input)
       .mapNotNull { line -> line.indexOf(':').takeIf { it > 0 }?.let { line.take(it).trim().lowercase() to line.drop(it + 1).trim() } }
       .toMap()
     val method = request.getOrNull(0) ?: return
@@ -211,23 +208,4 @@ internal object CastProxyServer {
     416 -> "Range Not Satisfiable"
     else -> "Status"
   }
-
-  private fun readLine(input: InputStream): String? {
-    val line = StringBuilder()
-    while (true) {
-      val byte = input.read()
-      if (byte < 0) return if (line.isEmpty()) null else line.toString()
-      if (byte == '\n'.code) return line.toString().trimEnd('\r')
-      line.append(byte.toChar())
-    }
-  }
-
-  // The Wi-Fi address the receiver can reach
-  private fun lanAddress(): String =
-    NetworkInterface.getNetworkInterfaces().asSequence()
-      .filter { it.isUp && !it.isLoopback }
-      .sortedByDescending { it.name.startsWith("wlan") }
-      .flatMap { it.inetAddresses.asSequence() }
-      .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
-      ?.hostAddress ?: "127.0.0.1"
 }
