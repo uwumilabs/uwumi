@@ -6,11 +6,10 @@ import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { TabRow } from '@/components/ui/HorizontalTabs';
 import { SUBTITLE_LANGUAGES } from '@/constants/config';
 import {
+  chooseBackupFolder,
   AUTO_BACKUP_OPTIONS,
   backupFolderLabel,
-  isPickerCancelled,
   needsBackupFolder,
-  pickBackupFolder,
   supportsBackupFolder,
 } from '@/features/data/backup';
 import { DnsTestStatus } from '@/features/network/components/DnsTestStatus';
@@ -18,6 +17,7 @@ import { useDnsTest } from '@/features/network/hooks/useDnsTest';
 import { serverAddress, serverUrl } from '@/features/network/servers';
 import { useExternalSubtitleStore } from '@/stores/useExternalSubtitleStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
+import { useOnboardingStore } from '@/stores/useOnboardingStore';
 import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
 import { deviceSubtitleLanguage } from '@/utils/subtitles';
 import { isTV } from '@/utils/tv';
@@ -101,20 +101,12 @@ export const BackupPage = ({ flow }: { flow: Flow }) => {
   const [days, setDays] = useState(7);
   const folder = supportsBackupFolder() && !isTV;
 
-  const chooseFolder = async () => {
-    try {
-      await pickBackupFolder();
-      return true;
-    } catch (error) {
-      if (!isPickerCancelled(error)) console.warn('Backup folder picker failed:', error);
-      return false;
-    }
-  };
-
   const save = async () => {
     // Without a folder Android's automatic backups wait, so one is asked for now
-    if (folder && needsBackupFolder({ autoBackupDays: days, backupFolderUri })) await chooseFolder();
+    if (folder && needsBackupFolder({ autoBackupDays: days, backupFolderUri })) await chooseBackupFolder();
     usePreferencesStore.getState().setAutoBackupDays(days);
+    // Asked here, so Home's card doesn't ask again
+    useOnboardingStore.getState().setBackupCardAnswered(true);
     flow.next();
   };
 
@@ -146,7 +138,7 @@ export const BackupPage = ({ flow }: { flow: Flow }) => {
             icon="folder-outline"
             title="Backup folder"
             description={backupFolderLabel(backupFolderUri) ?? 'Not chosen yet'}
-            onPress={() => void chooseFolder()}
+            onPress={() => void chooseBackupFolder()}
           />
         </NativeList>
       )}

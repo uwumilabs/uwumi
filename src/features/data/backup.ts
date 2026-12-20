@@ -384,6 +384,17 @@ export const needsBackupFolder = (
   }: { autoBackupDays: number; backupFolderUri: string | null } = usePreferencesStore.getState(),
 ) => supportsBackupFolder() && autoBackupDays > 0 && !backupFolderUri;
 
+/** Asks for the backup folder; false when the picker was closed or failed */
+export const chooseBackupFolder = async () => {
+  try {
+    await pickBackupFolder();
+    return true;
+  } catch (error) {
+    if (!isPickerCancelled(error)) console.warn('Backup folder picker failed:', error);
+    return false;
+  }
+};
+
 /** A name the user typed, as a file name: characters file systems refuse dropped, `.json` added */
 export const cleanBackupName = (name: string) => {
   const base = name

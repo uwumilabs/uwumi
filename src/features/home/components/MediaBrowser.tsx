@@ -37,6 +37,7 @@ import { continueWatchingEpisodeLabel } from '@/features/history/hooks/useHistor
 import { RippleButton, ThemedView } from '@/components/ui/ui-primitives';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { HomeHero } from './HomeHero';
+import { AutoBackupCard } from '@/features/data/components/AutoBackupCard';
 import { useHomeHeroStore } from '@/features/home/stores/useHomeHeroStore';
 import { PerfProfiler } from '@/perf/perfHarness';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
@@ -338,34 +339,39 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
         </RippleButton>
       </View>
 
-      {!isTV && <TrendingSpotlight mediaType={mediaType} />}
+      {!isTV && <AutoBackupCard />}
 
-      {mediaType === MediaType.MANGA ? (
-        <ContinueReadingRow />
-      ) : (
-        <ContinueWatchingRow mediaType={mediaType} onItemFocus={isTV ? heroFromHistory : undefined} />
-      )}
-
-      {/* Moves up into the room the Continue row leaves when its last card is removed */}
+      {/* Moves up into the room the backup card leaves as it goes */}
       <Animated.View className="gap-6" layout={closeGap}>
-        {mediaType !== MediaType.MANGA && (
-          <NewFromFavoritesRow
-            mediaType={mediaType}
-            onItemFocus={isTV ? heroFromCard('New from your favorites') : undefined}
-          />
+        {!isTV && <TrendingSpotlight mediaType={mediaType} />}
+
+        {mediaType === MediaType.MANGA ? (
+          <ContinueReadingRow />
+        ) : (
+          <ContinueWatchingRow mediaType={mediaType} onItemFocus={isTV ? heroFromHistory : undefined} />
         )}
-        {rows.map(({ feed, title }, index) => (
-          <MediaCarousel
-            key={feed}
-            title={title}
-            browseTitle={`${title} ${label}`}
-            feed={feed}
-            mediaType={mediaType}
-            isFirstRow={index === 0 && !hasContinueRow}
-            onItemFocus={isTV ? heroFromCard(title, feed === 'trending') : undefined}
-            skip={!isTV && feed === 'trending' ? TOP_TRENDING : undefined}
-          />
-        ))}
+
+        {/* Moves up into the room the Continue row leaves when its last card is removed */}
+        <Animated.View className="gap-6" layout={closeGap}>
+          {mediaType !== MediaType.MANGA && (
+            <NewFromFavoritesRow
+              mediaType={mediaType}
+              onItemFocus={isTV ? heroFromCard('New from your favorites') : undefined}
+            />
+          )}
+          {rows.map(({ feed, title }, index) => (
+            <MediaCarousel
+              key={feed}
+              title={title}
+              browseTitle={`${title} ${label}`}
+              feed={feed}
+              mediaType={mediaType}
+              isFirstRow={index === 0 && !hasContinueRow}
+              onItemFocus={isTV ? heroFromCard(title, feed === 'trending') : undefined}
+              skip={!isTV && feed === 'trending' ? TOP_TRENDING : undefined}
+            />
+          ))}
+        </Animated.View>
       </Animated.View>
     </ScrollView>
   );

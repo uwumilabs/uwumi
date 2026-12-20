@@ -165,9 +165,12 @@ export const Onboarding = () => {
     finish: () => useOnboardingStore.getState().finish(),
   };
 
-  // Back steps through the pages; on the first, Android's own Back leaves the app, as setup is all there is
-  useBackHandler(index > 0, () => {
-    scrollTo(index - 1);
+  // Back steps through the pages. On the first it goes back to the app when setup was opened again from Settings;
+  // otherwise Android's own Back leaves the app, as setup is all there is
+  const replaying = useOnboardingStore((state) => state.replaying);
+  useBackHandler(index > 0 || replaying, () => {
+    if (index > 0) scrollTo(index - 1);
+    else flow.finish();
     return true;
   });
 

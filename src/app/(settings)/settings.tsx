@@ -10,6 +10,7 @@ import { setEpisodeAlerts } from '@/features/favorites/episodeAlerts';
 import { useExtensionCounts } from '@/stores/useExtensionStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
+import { runSetupAgain } from '@/stores/useOnboardingStore';
 import { dnsAvailable } from '@/lib/dns';
 import { networkSummary } from '@/features/network/servers';
 import { themeLabel, THEME_MODES, useThemeStore, type ThemeMode } from '@/stores/useThemeStore';
@@ -178,6 +179,13 @@ const Settings = () => {
             onPress={go('network')}
           />
         )}
+        <NativeList.Item
+          testID="settings-row-setup"
+          icon={icon('sparkles-outline' as const)}
+          title="Run setup again"
+          description={summary('Repositories, extensions, preferences, backups')}
+          onPress={runSetupAgain}
+        />
         <NativeList.Item
           testID="settings-row-about"
           icon={icon('information-circle-outline' as const)}
