@@ -2,7 +2,15 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { HUXStack } from '@/components/ui/ui-primitives';
-import { BaseButton, VideoPlayer, useProgress, useSettings, useVideoSelector } from 'react-native-video-toolkit';
+import {
+  BaseButton,
+  VideoPlayer,
+  trackLabel,
+  useProgress,
+  useSettings,
+  useVideoSelector,
+  videoTrackLabel,
+} from 'react-native-video-toolkit';
 import { usePlayerSettingsStore } from '@/stores/usePlayerSettingsStore';
 import { type SkipTime } from '@/api/watchQueries';
 import { isTV } from '@/utils/tv';
@@ -168,11 +176,10 @@ export const PlaybackInfo = ({ source }: { source?: string }) => {
   const { videoTrack, textTrack } = useSettings();
   // The toolkit's row around it doesn't shrink, so the line caps its own width
   const { width } = useWindowDimensions();
-  const quality = videoTrack ? videoTrack.label || `${videoTrack.height}p` : 'Auto';
-  // The track's own name, without the source the menu adds ("English · AniKoto")
-  const subtitles = textTrack
-    ? `${textTrack.label?.split(' · ')[0]?.trim() || textTrack.language || 'On'} subtitles`
-    : undefined;
+  const quality = videoTrack ? videoTrackLabel(videoTrack) : 'Auto';
+  // Named as the menu names it (a download's "Unknown 1" is its language), without the source the menu adds
+  // ("English · AniKoto")
+  const subtitles = textTrack ? `${trackLabel(textTrack).split(' · ')[0].trim()} subtitles` : undefined;
   return (
     <Text testID="watch-info" numberOfLines={1} style={[controlStyles.info, { maxWidth: width * 0.32 }]}>
       {[source, quality, subtitles].filter(Boolean).join(' · ')}

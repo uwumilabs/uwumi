@@ -49,3 +49,19 @@ export const descriptionText = (description: unknown): string => {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 };
+
+const monthFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short' });
+const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+/** A date with only the parts that are known, as AniList gives them: "Mar 4, 2028", "Mar 2028" or "2028" */
+export const partialDate = (date?: { year?: number | null; month?: number | null; day?: number | null } | null) => {
+  if (!date?.year) return undefined;
+  if (!date.month) return String(date.year);
+  return (date.day ? dayFormat : monthFormat).format(new Date(date.year, date.month - 1, date.day ?? 1));
+};
+
+/** A full date as TMDB gives it ("2026-07-17"), on that day wherever the device is; nothing for a bare year */
+export const calendarDate = (value: unknown) => {
+  const [, year, month, day] = String(value ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/) ?? [];
+  return year ? partialDate({ year: Number(year), month: Number(month), day: Number(day) }) : undefined;
+};

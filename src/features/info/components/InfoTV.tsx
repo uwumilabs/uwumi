@@ -25,7 +25,7 @@ import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { describeError } from '@/utils/errors';
 import { descriptionText } from '@/utils/format';
 import { episodeImage, episodeNumber, type EpisodeItem } from '@/utils/episodes';
-import { formatLabel, isMovieType, mediaTypeLabel, nextAiringTime } from '@/utils/media';
+import { comingLabel, formatLabel, isMovieType, mediaTypeLabel, nextAiringTime } from '@/utils/media';
 import { episodeWatchHref, useInfoParams } from '@/utils/routes';
 import { requestTVFocus } from '@/utils/tv';
 import { InfoRecommendations } from './InfoHeader';
@@ -82,7 +82,7 @@ export const InfoTV = () => {
   const isMovie = isMovieType(type);
   const { data } = useMediaInfo();
   const { title } = useShownTitle();
-  const { episodes, context, movieSeasons, error, refetch } = useEpisodeList();
+  const { episodes, context, movieSeasons, error, refetch, notOut } = useEpisodeList();
   const providerName = useProviderName(mediaType, context.provider);
   // Nothing to play because the provider failed: Continue becomes Try again
   const failure = error && !episodes.length ? describeError(error, { what: 'episodes', source: providerName }) : null;
@@ -230,6 +230,8 @@ export const InfoTV = () => {
                 onPress={failure ? () => refetch() : play}>
                 {failure ? (
                   <IoniconsIcon name="refresh" size={18} color={theme.accentForeground} />
+                ) : notOut ? (
+                  <IoniconsIcon name="calendar-outline" size={18} color={theme.accentForeground} />
                 ) : playEpisode ? (
                   <IoniconsIcon name="play" size={18} color={theme.accentForeground} />
                 ) : (
@@ -239,13 +241,15 @@ export const InfoTV = () => {
                   <Button.Label className="text-base font-bold">
                     {failure
                       ? 'Try again'
-                      : isMovie
-                        ? minutesLeft
-                          ? 'Resume'
-                          : 'Play'
-                        : target
-                          ? `Continue ${continueLabel(target, hasSeasons)}`
-                          : 'Start watching'}
+                      : notOut
+                        ? comingLabel(info)
+                        : isMovie
+                          ? minutesLeft
+                            ? 'Resume'
+                            : 'Play'
+                          : target
+                            ? `Continue ${continueLabel(target, hasSeasons)}`
+                            : 'Start watching'}
                   </Button.Label>
                   {!failure && !!minutesLeft && (
                     <Text className="text-xs text-accent-foreground/80">{minutesLeft} min left</Text>

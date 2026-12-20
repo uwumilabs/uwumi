@@ -1,5 +1,6 @@
 import { MediaFormat, MediaStatus, TvType, type IAnimeResult, type IMovieResult } from 'react-native-consumet/core';
 import { MediaType, type MetaProvider } from '@/constants/types';
+import { calendarDate, partialDate } from './format';
 
 /** Where each media type's catalogue (search, feeds, info) comes from */
 export const META_PROVIDERS: Record<MediaType, MetaProvider> = {
@@ -107,3 +108,21 @@ export const countryName = (code?: string) => (code ? (COUNTRIES[code] ?? code) 
 
 /** A movie, rather than a show with episodes: a movie's one episode has no number to show */
 export const isMovieType = (type?: string) => type === MediaFormat.MOVIE || type === TvType.MOVIE;
+
+type DatedInfo = {
+  status?: unknown;
+  releaseDate?: unknown;
+  startDate?: { year?: number | null; month?: number | null; day?: number | null } | null;
+};
+
+/** A title that hasn't come out: AniList's "not yet released", or TMDB's planned, in-production and rumoured films */
+export const isNotOut = (info?: DatedInfo) => info?.status === MediaStatus.NOT_YET_AIRED;
+
+/** "Coming Jul 2027", "Coming Feb 17, 2028", "Coming 2028", or "Not out yet" with no date */
+export const comingLabel = (info?: DatedInfo) => {
+  const day =
+    partialDate(info?.startDate) ??
+    calendarDate(info?.releaseDate) ??
+    (info?.releaseDate ? String(info.releaseDate).slice(0, 4) : undefined);
+  return day ? `Coming ${day}` : 'Not out yet';
+};

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { MediaStatus } from 'react-native-consumet/core';
 import { useMediaInfo } from '@/api/infoQueries';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Image } from '@/components/ui/Image';
@@ -8,7 +9,7 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
-import { descriptionText } from '@/utils/format';
+import { calendarDate, descriptionText, partialDate } from '@/utils/format';
 import { countryName, formatLabel, infoTitle, isMovieType, nextAiringTime, type MediaItem } from '@/utils/media';
 import { infoHref, useInfoParams } from '@/utils/routes';
 import { InfoRecommendations } from './InfoHeader';
@@ -28,7 +29,6 @@ type FuzzyDate = { year?: number; month?: number; day?: number };
 const CAST_CARD_STEP = 108;
 
 const nameOf = (name?: Name) => (typeof name === 'string' ? name : (name?.userPreferred ?? name?.full ?? ''));
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const airingFormat = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
   month: 'short',
@@ -36,8 +36,6 @@ const airingFormat = new Intl.DateTimeFormat(undefined, {
   hour: 'numeric',
   minute: '2-digit',
 });
-const fuzzyDate = (date?: FuzzyDate) =>
-  date?.year ? dateFormat.format(new Date(date.year, (date.month ?? 1) - 1, date.day ?? 1)) : undefined;
 const RELATION_LABELS: Partial<Record<string, string>> = {
   SOURCE: 'Source',
   PREQUEL: 'Prequel',
@@ -88,11 +86,12 @@ export const AboutTab = () => {
   const next = nextAiringTime(info);
   const nextEpisode = (info?.nextAiringEpisode as { episode?: number } | undefined)?.episode;
   const total = (info as { totalEpisodes?: number } | undefined)?.totalEpisodes;
-  const released = info?.releaseDate ? new Date(String(info.releaseDate)) : undefined;
   const started =
-    fuzzyDate(info?.startDate) ??
-    (released && !Number.isNaN(released.getTime()) ? dateFormat.format(released) : undefined);
-  const ended = fuzzyDate(info?.endDate);
+    partialDate(info?.startDate) ??
+    calendarDate(info?.releaseDate) ??
+    (info?.releaseDate ? String(info.releaseDate).slice(0, 4) : undefined);
+  const ended = partialDate(info?.endDate);
+  const unreleased = info?.status === MediaStatus.NOT_YET_AIRED;
   const score = info?.rating ? (info.rating > 10 ? info.rating / 10 : info.rating).toFixed(1) : undefined;
   const details = [
     next && {
@@ -111,8 +110,13 @@ export const AboutTab = () => {
           .join(' · '),
       },
     started && {
-      label: isMovie ? 'Released' : 'Aired',
-      value: ended ? `${started} – ${ended}` : next ? `${started} – now` : started,
+      label: isMovie ? (unreleased ? 'Releases' : 'Released') : unreleased ? 'Starts' : 'Aired',
+      value:
+        !unreleased && ended && ended !== started
+          ? `${started} – ${ended}`
+          : !unreleased && next
+            ? `${started} – now`
+            : started,
     },
     info?.studios?.length && { label: 'Studio', value: info.studios.join(', ') },
     info?.type && {

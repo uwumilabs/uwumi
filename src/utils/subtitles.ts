@@ -46,10 +46,73 @@ const ISO_FOR_OPENSUBTITLES_ID: Record<string, string> = {
 // Longest first, so "Portuguese (BR)" isn't taken for "Portuguese"
 const LANGUAGE_NAMES = (Object.keys(SUB_LANGUAGE) as (keyof typeof SUB_LANGUAGE)[]).sort((a, b) => b.length - a.length);
 
+// Languages by their own names, as some providers label tracks (PrimeMirror: "हिन्दी", "தமிழ்" with no code). Without a
+// code a download's track is "und", which players list as "Unknown", since MP4 keeps no track titles
+const NATIVE_LANGUAGE_NAMES: [string, string][] = (
+  [
+    ['हिन्दी', 'hin'],
+    ['हिंदी', 'hin'],
+    ['தமிழ்', 'tam'],
+    ['తెలుగు', 'tel'],
+    ['മലയാളം', 'mal'],
+    ['ಕನ್ನಡ', 'kan'],
+    ['বাংলা', 'ben'],
+    ['मराठी', 'mar'],
+    ['ગુજરાતી', 'guj'],
+    ['ਪੰਜਾਬੀ', 'pan'],
+    ['ଓଡ଼ିଆ', 'ori'],
+    ['اردو', 'urd'],
+    ['नेपाली', 'nep'],
+    ['සිංහල', 'sin'],
+    ['español', 'spa'],
+    ['castellano', 'spa'],
+    ['français', 'fre'],
+    ['deutsch', 'ger'],
+    ['italiano', 'ita'],
+    ['português', 'por'],
+    ['nederlands', 'dut'],
+    ['polski', 'pol'],
+    ['русский', 'rus'],
+    ['українська', 'ukr'],
+    ['türkçe', 'tur'],
+    ['العربية', 'ara'],
+    ['עברית', 'heb'],
+    ['فارسی', 'per'],
+    ['ελληνικά', 'ell'],
+    ['čeština', 'cze'],
+    ['slovenčina', 'slo'],
+    ['magyar', 'hun'],
+    ['română', 'rum'],
+    ['български', 'bul'],
+    ['hrvatski', 'hrv'],
+    ['srpski', 'srp'],
+    ['српски', 'srp'],
+    ['svenska', 'swe'],
+    ['norsk', 'nor'],
+    ['dansk', 'dan'],
+    ['suomi', 'fin'],
+    ['日本語', 'jpn'],
+    ['한국어', 'kor'],
+    ['中文', 'chi'],
+    ['简体中文', 'chi'],
+    ['繁體中文', 'chi'],
+    ['繁体中文', 'chi'],
+    ['粵語', 'chi'],
+    ['ไทย', 'tha'],
+    ['tiếng việt', 'vie'],
+    ['bahasa indonesia', 'ind'],
+    ['bahasa melayu', 'may'],
+    ['filipino', 'fil'],
+    ['ភាសាខ្មែរ', 'khm'],
+    ['မြန်မာ', 'bur'],
+    ['kiswahili', 'swa'],
+  ] as [string, string][]
+).sort(([a], [b]) => b.length - a.length);
+
 /**
- * A subtitle's language as an ISO 639-2 code (`eng`), from an OpenSubtitles language id or a provider's name ("English",
- * "Portuguese - Brazilian Portuguese"). MP4 needs these codes, and the player matches languages across tracks and
- * episodes by code. A 2-letter code passes through as it is.
+ * A subtitle's language as an ISO 639-2 code (`eng`), from an OpenSubtitles language id or a provider's name, in English
+ * ("English", "Portuguese - Brazilian Portuguese") or in the language itself ("हिन्दी"). MP4 needs these codes, and the
+ * player matches languages across tracks and episodes by code. A 2-letter code passes through as it is.
  */
 export const subtitleLanguageCode = (lang?: string): string | undefined => {
   const text = lang?.trim().toLowerCase();
@@ -57,7 +120,8 @@ export const subtitleLanguageCode = (lang?: string): string | undefined => {
   if (/^[a-z]{2}$/.test(text)) return text;
   if (/^[a-z]{3}$/.test(text)) return ISO_FOR_OPENSUBTITLES_ID[text] ?? text;
   const name = LANGUAGE_NAMES.find((key) => text.startsWith(key.toLowerCase()));
-  return name && (ISO_FOR_OPENSUBTITLES_ID[SUB_LANGUAGE[name]] ?? SUB_LANGUAGE[name]);
+  if (name) return ISO_FOR_OPENSUBTITLES_ID[SUB_LANGUAGE[name]] ?? SUB_LANGUAGE[name];
+  return NATIVE_LANGUAGE_NAMES.find(([native]) => text.startsWith(native))?.[1];
 };
 
 /** A provider's seek-preview sprite list (thumbnails.vtt), which comes with the subtitles but isn't one */

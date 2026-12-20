@@ -31,7 +31,7 @@ import { useEpisodeList } from '@/hooks/useEpisodeList';
 import { useProviders, useProviderStore } from '@/stores/useProviderStore';
 import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { episodeNumber, type EpisodeItem } from '@/utils/episodes';
-import { isMovieType, nextAiringTime } from '@/utils/media';
+import { comingLabel, isMovieType, nextAiringTime } from '@/utils/media';
 import { episodeWatchHref, useInfoParams } from '@/utils/routes';
 import { isTV, tvFocusScrollProps } from '@/utils/tv';
 import { SIDE_PANE_WIDTH } from '@/utils/layout';
@@ -56,6 +56,7 @@ type Row =
   | { kind: 'failed' }
   | { kind: 'warning' }
   | { kind: 'no-match' }
+  | { kind: 'not-out' }
   | { kind: 'about' };
 
 // How long the info may load before the page suggests encrypted DNS
@@ -144,7 +145,17 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   // A network that blocks TMDB makes the info wait for timeouts (a minute with the retry) before it fails
   const infoSlow = useTakingLong(!data && !infoError && info.isFetching, INFO_SLOW_MS);
   const canOfferDns = useCanOfferEncryptedDns();
-  const { episodes, context: nav, movieSeasons, activeSeason, setSeason, isLoading, error, refetch } = useEpisodeList();
+  const {
+    episodes,
+    context: nav,
+    movieSeasons,
+    activeSeason,
+    setSeason,
+    isLoading,
+    error,
+    refetch,
+    notOut,
+  } = useEpisodeList();
   const providers = useProviders();
   const setProvider = useProviderStore((state) => state.setProvider);
   const { target, sharedKey } = useContinueTarget({ episodes, movieSeasons });
@@ -206,6 +217,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     // Two panes show the strip above the list instead
     const list: Row[] = strip.twoPanes ? [] : [{ kind: 'strip' }];
     if (tab === 'about') return [...list, { kind: 'about' }];
+    if (notOut) return [...list, { kind: 'not-out' }];
     if (error && episodes.length) list.push({ kind: 'warning' });
     if (isLoading) return [...list, { kind: 'loading' }];
     if (!episodes.length) return [...list, { kind: 'failed' }];
@@ -213,7 +225,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     for (const item of shownEpisodes) list.push({ kind: 'episode', item });
     if (nextAiring && listsAll) list.push({ kind: 'upcoming' });
     return list;
-  }, [isMovie, strip.twoPanes, tab, error, episodes.length, isLoading, shownEpisodes, nextAiring, listsAll]);
+  }, [isMovie, strip.twoPanes, tab, notOut, error, episodes.length, isLoading, shownEpisodes, nextAiring, listsAll]);
 
   // A long press starts a selection, or while selecting selects everything up to the row pressed
   const longPressRow = useCallback(
@@ -447,6 +459,14 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
       case 'failed':
       case 'warning':
         return <View className="px-4 pt-3">{providerState}</View>;
+      case 'not-out':
+        return (
+          <ListEmptyState
+            icon="calendar-outline"
+            title={comingLabel(data)}
+            description="Its episodes show here once it starts"
+          />
+        );
       case 'no-match':
         return (
           <ListEmptyState
@@ -496,9 +516,17 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
         onDownload={openDownload}
         focusPlay={drawn}
         afterActions={
-          isMovie && (
+          // A film that isn't out yet plays from nowhere
+          isMovie &&
+          !notOut && (
             <HUXStack className="min-h-12 items-center gap-2 rounded-xl bg-surface-tertiary pl-3">
-              <View className="size-2 rounded-full bg-success" />
+              {/* Whether the extension has the film: found, failed, or still looking */}
+              <View
+                className="size-2 rounded-full"
+                style={{
+                  backgroundColor: episodes.length ? theme.success : error ? theme.danger : theme.subtle,
+                }}
+              />
               <Text className="flex-1 text-[13px] text-muted">Plays from</Text>
               {source}
             </HUXStack>

@@ -8,10 +8,31 @@ export interface StreamInfo {
   isHls: boolean;
   videoTracks: { codecs?: string; width?: number; height?: number }[];
   audioCodecs: string[];
-  textTracks: { language?: string }[];
+  /** The text subtitles, by their place among the input's subtitles */
+  textTracks: { index: number; language?: string }[];
 }
 
 const IMAGE_CODECS = new Set(['png', 'mjpeg', 'gif', 'webp', 'bmp']);
+// MP4's mov_text takes only text subtitles: FFmpeg fails the whole download on a picture one (a Blu-ray rip's PGS,
+// "Subtitle encoding currently only possible from text to text or bitmap to bitmap"), so those stay out
+const TEXT_SUBTITLE_CODECS = new Set([
+  'subrip',
+  'ass',
+  'ssa',
+  'webvtt',
+  'mov_text',
+  'text',
+  'microdvd',
+  'subviewer',
+  'subviewer1',
+  'sami',
+  'mpl2',
+  'pjs',
+  'realtext',
+  'stl',
+  'vplayer',
+  'jacosub',
+]);
 
 const headerString = (headers?: Record<string, string>) =>
   headers && Object.keys(headers).length > 0
@@ -49,13 +70,16 @@ const probe = async (url: string, headers: Record<string, string> | undefined, p
   const videoTracks: StreamInfo['videoTracks'] = [];
   const audioCodecs: StreamInfo['audioCodecs'] = [];
   const textTracks: StreamInfo['textTracks'] = [];
+  let subtitles = 0;
   info.streams?.forEach((stream: any) => {
     if (stream.codec_type === 'video') {
       videoTracks.push({ codecs: stream.codec_name, width: stream.width, height: stream.height });
     } else if (stream.codec_type === 'audio') {
       audioCodecs.push(stream.codec_name ?? '');
     } else if (stream.codec_type === 'subtitle') {
-      textTracks.push({ language: stream.tags?.language || 'und' });
+      if (TEXT_SUBTITLE_CODECS.has(stream.codec_name))
+        textTracks.push({ index: subtitles, language: stream.tags?.language || 'und' });
+      subtitles += 1;
     }
   });
 
@@ -125,10 +149,13 @@ export const downloadArgs = ({
     args.push('-i', sub.uri);
   });
 
-  // `?`: an input may have no subtitles
-  args.push('-map', '0:v:0', '-map', '0:a', '-map', '0:s?');
+  args.push('-map', '0:v:0', '-map', '0:a');
+  stream.textTracks.forEach(({ index }) => args.push('-map', `0:s:${index}`));
+  // `?`: a subtitle file may hold no subtitles
   external.forEach((_, index) => args.push('-map', `${index + 1}:s?`));
   args.push('-c:v', 'copy', '-c:a', 'copy', '-c:s', 'mov_text');
+  // FFmpeg labels copied HEVC `hev1`, which AVPlayer refuses; it plays `hvc1` (a label: the video isn't touched)
+  if (stream.videoTracks[0]?.codecs === 'hevc') args.push('-tag:v', 'hvc1');
   // Only AAC takes the filter: on MP3 (Tears of Steel's .mov) FFmpeg fails the whole download
   stream.audioCodecs.forEach((codec, index) => {
     if (codec === 'aac') args.push(`-bsf:a:${index}`, 'aac_adtstoasc');

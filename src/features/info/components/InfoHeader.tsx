@@ -27,7 +27,7 @@ import { openBrowser } from '@/lib/share';
 import { useExtensionStore } from '@/stores/useExtensionStore';
 import { useActiveProvider } from '@/stores/useProviderStore';
 import { descriptionText, hexToRGB } from '@/utils/format';
-import { countryName, formatLabel, isMovieType, nextAiringTime, type MediaItem } from '@/utils/media';
+import { comingLabel, countryName, formatLabel, isMovieType, nextAiringTime, type MediaItem } from '@/utils/media';
 import { INFO_TITLE_SIZE, posterFlight, titleToCard } from '@/utils/motion';
 import { episodeWatchHref, sharedTransitionTags, useInfoParams } from '@/utils/routes';
 import { isTV } from '@/utils/tv';
@@ -122,7 +122,7 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
   const headerHeight = useHeaderHeight();
   const theme = useCurrentTheme();
   const currentProvider = useActiveProvider(mediaType);
-  const { episodes, context, movieSeasons } = useEpisodeList();
+  const { episodes, context, movieSeasons, notOut } = useEpisodeList();
   const { target } = useContinueTarget({ episodes, movieSeasons });
   const watched = useWatchedCount(episodes);
   const minutesLeft = useMinutesLeft(target?.episode.uniqueId as string | undefined);
@@ -131,9 +131,16 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
 
   const isMovie = isMovieType(type);
   const description = useMemo(() => descriptionText(data?.description), [data?.description]);
-  const info = data as (typeof data & { studios?: string[]; countryOfOrigin?: string; season?: string }) | undefined;
-  // A film's status says nothing a viewer needs
-  const status = info?.status && !isMovie ? STATUS_LABELS[info.status] : undefined;
+  const info = data as
+    | (typeof data & {
+        studios?: string[];
+        countryOfOrigin?: string;
+        season?: string;
+        startDate?: { year?: number | null; month?: number | null; day?: number | null };
+      })
+    | undefined;
+  // A released film's status says nothing a viewer needs
+  const status = info?.status && (!isMovie || notOut) ? STATUS_LABELS[info.status] : undefined;
   const year = data?.releaseDate ? String(data.releaseDate).slice(0, 4) : undefined;
   const season = info?.season ? `${info.season[0]}${info.season.slice(1).toLowerCase()} ${year ?? ''}`.trim() : year;
   // A film reads as TMDB's own page does: "2010 · 2 h 28 min · Action, Science Fiction, Crime"
@@ -171,15 +178,18 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
 
   // Continue where it was left, else the first episode
   const playEpisode = target?.episode ?? episodes[0];
-  const playLabel = isMovie
-    ? minutesLeft
-      ? 'Resume'
-      : 'Play'
-    : target
-      ? `Continue ${continueLabel(target, !!movieSeasons)}`
-      : episodes.length
-        ? 'Start watching'
-        : 'Play';
+  // Nothing to play before it comes out, so the button says when it does
+  const playLabel = notOut
+    ? comingLabel(info)
+    : isMovie
+      ? minutesLeft
+        ? 'Resume'
+        : 'Play'
+      : target
+        ? `Continue ${continueLabel(target, !!movieSeasons)}`
+        : episodes.length
+          ? 'Start watching'
+          : 'Play';
 
   const siteUrl = useExtensionStore((state) => state.getExtensionInfo(currentProvider)?.baseUrl);
   const webviewUrl = episodes[0]?.url || siteUrl;
@@ -256,7 +266,7 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
               isDisabled={!playEpisode}
               className="h-[52px] justify-start gap-2.5 rounded-[14px] px-[18px]"
               onPress={() => playEpisode && router.push(episodeWatchHref(playEpisode, context))}>
-              <IoniconsIcon name="play" size={18} color={theme.accentForeground} />
+              <IoniconsIcon name={notOut ? 'calendar-outline' : 'play'} size={18} color={theme.accentForeground} />
               <Button.Label className="text-base font-bold">{playLabel}</Button.Label>
               {!!minutesLeft && (
                 <Text className="ml-auto text-[13px] font-semibold text-accent-foreground/80">
@@ -276,7 +286,7 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
         )}
 
         <HUXStack className="gap-1">
-          {!!onDownload && (
+          {!!onDownload && !notOut && (
             <Action
               testID="info-download"
               icon="download-outline"
