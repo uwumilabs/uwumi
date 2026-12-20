@@ -44,6 +44,33 @@ export const RepositoryGuideLink = () =>
     </Button>
   );
 
+/** A checked repository before it's added: who publishes it, where from and the key that signs it, and the trust note */
+export const RepositoryPreviewCard = ({ preview }: { preview: RepositoryPreview }) => (
+  <>
+    <View className="gap-1 rounded-2xl bg-surface p-4">
+      <Text className="text-[17px] font-semibold text-foreground">{preview.repo.name}</Text>
+      <Text
+        testID="repository-preview-trust"
+        className={`text-[13px] font-semibold ${isOfficialRepository(preview) ? 'text-success' : 'text-danger'}`}>
+        {isOfficialRepository(preview) ? "uwumi's own repository" : `${UNTRUSTED}: not from uwumi`}
+      </Text>
+      <Text className="text-[13px] text-muted">
+        {[`by ${preview.repo.author.name}`, extensionCount(preview.registry.extensions.length)].join(' · ')}
+      </Text>
+      {/* The address it came from: its name and website are whatever its publisher wrote */}
+      <Text className="pt-2 text-xs text-subtle">Address</Text>
+      <Text className="text-[13px] text-foreground" numberOfLines={2}>
+        {preview.url.replace(/^https?:\/\//, '')}
+      </Text>
+      <Text className="pt-2 text-xs text-subtle">Signing key</Text>
+      <Text className="text-[15px] font-semibold text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+        {fingerprint(preview.signedBy)}
+      </Text>
+    </View>
+    <Text className="text-[13px] leading-[18px] text-muted">{TRUST_NOTE}</Text>
+  </>
+);
+
 /**
  * Asks for a repository's address, fetches it, and shows who publishes it and the key that signs it before trusting
  * it. The key is pinned from then on: a later version signed with another key isn't taken.
@@ -116,27 +143,7 @@ const AddRepositorySheet = ({
 
         {preview ? (
           <Animated.View key="preview" testID="repository-preview" className="gap-3" style={fade}>
-            <View className="gap-1 rounded-2xl bg-surface p-4">
-              <Text className="text-[17px] font-semibold text-foreground">{preview.repo.name}</Text>
-              <Text
-                testID="repository-preview-trust"
-                className={`text-[13px] font-semibold ${isOfficialRepository(preview) ? 'text-success' : 'text-danger'}`}>
-                {isOfficialRepository(preview) ? "uwumi's own repository" : `${UNTRUSTED}: not from uwumi`}
-              </Text>
-              <Text className="text-[13px] text-muted">
-                {[`by ${preview.repo.author.name}`, extensionCount(preview.registry.extensions.length)].join(' · ')}
-              </Text>
-              {/* The address it came from: its name and website are whatever its publisher wrote */}
-              <Text className="pt-2 text-xs text-subtle">Address</Text>
-              <Text className="text-[13px] text-foreground" numberOfLines={2}>
-                {preview.url.replace(/^https?:\/\//, '')}
-              </Text>
-              <Text className="pt-2 text-xs text-subtle">Signing key</Text>
-              <Text className="text-[15px] font-semibold text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
-                {fingerprint(preview.signedBy)}
-              </Text>
-            </View>
-            <Text className="text-[13px] leading-[18px] text-muted">{TRUST_NOTE}</Text>
+            <RepositoryPreviewCard preview={preview} />
             <HUXStack className="justify-end gap-3">
               <Button testID="repository-add-back" variant="ghost" onPress={() => setPreview(null)}>
                 <Button.Label>Back</Button.Label>

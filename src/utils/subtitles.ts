@@ -127,3 +127,54 @@ export const subtitleLanguageCode = (lang?: string): string | undefined => {
 /** A provider's seek-preview sprite list (thumbnails.vtt), which comes with the subtitles but isn't one */
 export const isThumbnailTrack = (track: { kind?: string; lang?: string }) =>
   track.kind === 'thumbnails' || track.lang === 'thumbnails';
+
+// The device's language (ISO 639-1) as OpenSubtitles' id, for the ones it has under these codes
+const OPENSUBTITLES_ID: Record<string, string> = {
+  en: 'eng',
+  es: 'spa',
+  fr: 'fre',
+  de: 'ger',
+  it: 'ita',
+  pt: 'por',
+  ru: 'rus',
+  ja: 'jpn',
+  ko: 'kor',
+  zh: 'chi',
+  hi: 'hin',
+  ar: 'ara',
+  tr: 'tur',
+  id: 'ind',
+  vi: 'vie',
+  th: 'tha',
+  pl: 'pol',
+  nl: 'dut',
+  ta: 'tam',
+  te: 'tel',
+  bn: 'ben',
+  ml: 'mal',
+  mr: 'mar',
+  kn: 'kan',
+  ur: 'urd',
+  ms: 'may',
+  fa: 'per',
+  he: 'heb',
+  uk: 'ukr',
+  sv: 'swe',
+  no: 'nor',
+  nb: 'nor',
+  da: 'dan',
+  fi: 'fin',
+  el: 'ell',
+  cs: 'cze',
+  hu: 'hun',
+  ro: 'rum',
+  bg: 'bul',
+  hr: 'hrv',
+  tl: 'tgl',
+};
+
+/** The subtitle language to offer first: the device's, as an OpenSubtitles id, else English */
+export const deviceSubtitleLanguage = () => {
+  const language = Intl.DateTimeFormat().resolvedOptions().locale.split('-')[0].toLowerCase();
+  return OPENSUBTITLES_ID[language] ?? 'eng';
+};

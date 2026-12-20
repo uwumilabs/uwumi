@@ -5,6 +5,10 @@ import { ThemedView, HUYStack } from '@/components/ui/ui-primitives';
 import { storage } from '@/lib/MMKV';
 import { Button } from '@/components/ui/heroui';
 import { DEV_PLAY_BUILD_KEY, IS_PLAY_BUILD } from '@/constants/config';
+import { resetOnboarding } from '@/stores/useOnboardingStore';
+
+// Its keys cleared, setup takes over again; at launch it would open by itself only with no repository or history either
+const replaySetup = resetOnboarding;
 
 const logAllKeys = () => {
   for (const key of storage.getAllKeys()) console.log(`Key: ${key}, Value: ${storage.getString(key)}`);
@@ -40,6 +44,10 @@ const Example = () => (
         </Text>
         <Button testID="example-play-build" onPress={switchBuild}>
           {IS_PLAY_BUILD ? 'Act as a GitHub build' : 'Act as a Play build'}
+        </Button>
+        <Text className="text-xs font-bold text-accent mt-4">Setup</Text>
+        <Button testID="example-replay-setup" onPress={replaySetup}>
+          Clear setup keys and replay it
         </Button>
         <Text className="text-xs font-bold text-accent mt-4">MMKV Storage</Text>
         <Button testID="example-log-keys" onPress={logAllKeys}>

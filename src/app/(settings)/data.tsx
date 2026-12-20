@@ -21,21 +21,22 @@ import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { formatBytes } from '@/utils/format';
 import { cacheSize, clearCache } from '@/features/data/cache';
 import {
-  type Backup,
+  AUTO_BACKUP_OPTIONS,
   AUTO_PREFIX,
   backupFileName,
-  KEEP_AUTO_BACKUPS,
   backupFolderLabel,
-  needsBackupFolder,
   cleanBackupName,
   isPickerCancelled,
+  KEEP_AUTO_BACKUPS,
   missingExtensions,
   missingRepositories,
+  needsBackupFolder,
   pickBackup,
   pickBackupFolder,
   restoreBackup,
   saveBackup,
   supportsBackupFolder,
+  type Backup,
 } from '@/features/data/backup';
 
 type ClearTarget = 'history' | 'progress' | 'searches';
@@ -60,13 +61,6 @@ const CLEAR: Record<ClearTarget, { title: string; description: string; done: str
     clear: () => useRecentSearchesStore.setState({ recent: {} }),
   },
 };
-
-const AUTO_BACKUP_OPTIONS = [
-  { label: 'Off', value: 0 },
-  { label: 'Daily', value: 1 },
-  { label: 'Every 2 days', value: 2 },
-  { label: 'Weekly', value: 7 },
-];
 
 const AUTO_BACKUP_INFO = [
   `uwumi makes one when you open it and one is due. It keeps the newest ${KEEP_AUTO_BACKUPS} and deletes older automatic ones; backups you create yourself are never deleted.`,

@@ -8,22 +8,18 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/heroui';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
-import { MediaType } from '@/constants/types';
-import { isRecommended, offerLine } from '@/features/extensions/extensions';
+import { installExtensions, isRecommended, offerLine, offeredExtensions } from '@/features/extensions/extensions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { storage } from '@/lib/MMKV';
 import { useExtensionStore } from '@/stores/useExtensionStore';
-import { useProviderStore } from '@/stores/useProviderStore';
+import { useOnboardingStore } from '@/stores/useOnboardingStore';
 import { focusOnMount } from '@/utils/tv';
 import { TALL_SHEET } from '@/components/native/sheet/sheetPlatform';
-
-// Asked once per device: set by Install or Later, so the sheet never comes back
-const HANDLED_KEY = 'sourcesPicked';
 
 /** Whether the sheet is up; opened by itself on a first run, and in development with `useFirstRunStore.setState` */
 export const useFirstRunStore = create<{ open: boolean }>(() => ({ open: false }));
 
-const Pick = ({
+/** An extension to tick: setup's extensions page lists them too */
+export const ExtensionPick = ({
   testID,
   title,
   detail,
@@ -69,16 +65,17 @@ const SectionLabel = ({ children }: { children: string }) => (
 );
 
 /**
- * First launch: one sheet to install the recommended extensions (ticked), instead of finding out a play needs one.
- * Shown once, when a repository lists some and none are installed; Later leaves Settings › Extensions for it.
+ * One sheet to install the recommended extensions (ticked), instead of finding out a play needs one. Shown once, when
+ * a repository lists some and none are installed: for people who added their first repository after setup, which
+ * asks the same itself (the sheet waits while setup is up). Later leaves Settings › Extensions for it.
  */
 export const FirstRunSheet = () => {
   const { toast } = useToast();
   const registry = useExtensionStore((state) => state.registry);
   const noneInstalled = useExtensionStore((state) => Object.keys(state.installed).length === 0);
-  const setProvider = useProviderStore((state) => state.setProvider);
   const open = useFirstRunStore((state) => state.open);
-  const [handled, setHandled] = useState(() => storage.getBoolean(HANDLED_KEY) ?? false);
+  const handled = useOnboardingStore((state) => state.sourcesPicked);
+  const inSetup = useOnboardingStore((state) => state.shown);
   const [ticked, setTicked] = useState<Record<string, boolean> | null>(null);
   const [installing, setInstalling] = useState(false);
   const [offered, setOffered] = useState(false);
@@ -86,7 +83,7 @@ export const FirstRunSheet = () => {
   const extensions = registry.extensions.filter(isCompatibleEntry);
   // Opened while rendering once the list has arrived, so the first frame with it already shows the sheet. Own state:
   // React re-renders before committing, while setting a store here is an update during render (a dev error)
-  if (!handled && !offered && noneInstalled && extensions.length > 0) setOffered(true);
+  if (!handled && !inSetup && !offered && noneInstalled && extensions.length > 0) setOffered(true);
   const shown = open || (offered && !handled);
 
   const isTicked = (extension: ExtensionManifest) => ticked?.[extension.id] ?? isRecommended(extension);
@@ -95,28 +92,15 @@ export const FirstRunSheet = () => {
   const chosen = extensions.filter(isTicked);
 
   const close = () => {
-    storage.set(HANDLED_KEY, true);
-    setHandled(true);
+    useOnboardingStore.getState().markSourcesPicked();
     useFirstRunStore.setState({ open: false });
   };
 
   const install = async () => {
     setInstalling(true);
-    const results: [ExtensionManifest, boolean][] = [];
-    for (const extension of chosen) {
-      results.push([extension, await useExtensionStore.getState().installExtension(extension.id)]);
-    }
-    const first = (category: ExtensionManifest['category']) =>
-      results.find(([extension, done]) => done && extension.category === category)?.[0];
-    const anime = first('anime');
-    const manga = first('manga');
-    const movie = first('movies');
-    if (anime) setProvider(MediaType.ANIME, anime.id);
-    if (manga) setProvider(MediaType.MANGA, manga.id);
-    if (movie) setProvider(MediaType.MOVIE, movie.id);
+    const failed = await installExtensions(chosen);
     setInstalling(false);
     close();
-    const failed = results.filter(([, done]) => !done).map(([extension]) => extension.name);
     toast.show(
       failed.length
         ? {
@@ -124,22 +108,20 @@ export const FirstRunSheet = () => {
             label: `Couldn't install ${failed.join(', ')}`,
             description: 'Try again from Settings › Extensions.',
           }
-        : { label: results.length === 1 ? 'Extension installed' : `${results.length} extensions installed` },
+        : { label: chosen.length === 1 ? 'Extension installed' : `${chosen.length} extensions installed` },
     );
   };
 
   if (handled && !open) return null;
 
   const group = (label: string, category: ExtensionManifest['category']) => {
-    const all = extensions.filter((extension) => extension.category === category);
-    const recommended = all.filter(isRecommended);
-    const ofType = recommended.length ? recommended : all.slice(0, 2);
+    const ofType = offeredExtensions(extensions, category);
     if (!ofType.length) return null;
     return (
       <View>
         <SectionLabel>{label}</SectionLabel>
         {ofType.map((extension) => (
-          <Pick
+          <ExtensionPick
             key={extension.id}
             testID="first-run-extension"
             title={extension.name}

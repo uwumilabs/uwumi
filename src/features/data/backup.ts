@@ -26,6 +26,15 @@ export const AUTO_PREFIX = 'uwumi_auto_';
 // Only backups uwumi named itself are pruned, never one the user named alike
 const AUTO_BACKUP_NAME = /^uwumi_auto_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?\.json$/;
 export const KEEP_AUTO_BACKUPS = 5;
+
+/** How often automatic backups run, in days; 0 is off */
+export const AUTO_BACKUP_OPTIONS = [
+  { label: 'Off', value: 0 },
+  { label: 'Daily', value: 1 },
+  { label: 'Every 2 days', value: 2 },
+  { label: 'Weekly', value: 7 },
+];
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Far more than any uwumi backup; a bigger pick is some other file, not worth reading into memory
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;

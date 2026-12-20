@@ -18,6 +18,7 @@ import { useEpisodeAlertTaps } from '@/features/favorites/episodeAlerts';
 import { HEADER_OVER_PAGE, useNativeHeaderOptions } from '@/hooks/useNativeHeaderOptions';
 import { TopBannerContext } from '@/hooks/useScreenTopInset';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { useOnboardingStore } from '@/stores/useOnboardingStore';
 import { Platform, Text, View } from 'react-native';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { HeroUINativeProvider } from '@/components/ui/heroui';
@@ -89,10 +90,11 @@ const AppContent = () => {
     }
   }, []);
 
-  // The launch animation waits for the home feed's first answer, not for the update check (its dialog
-  // shows whenever the check answers)
+  // The launch animation waits for the home feed's first answer (not for the update check, whose dialog shows whenever
+  // it answers), or for setup, which shows no feed
   const homeFeedSettled = useHomeFeedSettled();
-  useFinishLaunchAnimation(homeFeedSettled);
+  const setupShown = useOnboardingStore((state) => state.shown);
+  useFinishLaunchAnimation(homeFeedSettled || setupShown);
 
   // A toast over the native tab bar can't be pressed (the bar takes the touch), so on a tab it sits above the bar; on
   // an info page it clears the floating Continue and the selection's toolbar, which its Undo would otherwise cover
@@ -159,22 +161,29 @@ const AppContent = () => {
                   unstable_nativeProps: bannerShown ? HEADER_UNDER_BANNER : undefined,
                 }}
                 screenLayout={screenLayout}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="browse/[mediaType]" />
-                <Stack.Screen name="search/[mediaType]" />
-                <Stack.Screen name="info/[mediaType]" options={{ ...headerOptions, ...HEADER_OVER_PAGE }} />
-                <Stack.Screen name="watch/[mediaType]" />
-                {/* Over the pages, so the reader's menu tap can hide it without moving them; the reader gives it
-                    its look */}
-                <Stack.Screen name="read/[id]" options={{ ...headerOptions, ...HEADER_OVER_PAGE }} />
-                {/* In the root stack rather than a nested one, so iOS gives the first of them a native back button too */}
-                {Object.entries(SETTINGS_SCREENS).map(([name, { title }]) => (
-                  <Stack.Screen
-                    key={name}
-                    name={`(settings)/${name}`}
-                    options={{ ...headerOptions, headerShown: true, title }}
-                  />
-                ))}
+                {/* Setup stands in for the whole app until it's finished or skipped: Back on its first page leaves the
+                    app rather than skipping it */}
+                <Stack.Protected guard={!setupShown} redirectTo="/onboarding">
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="browse/[mediaType]" />
+                  <Stack.Screen name="search/[mediaType]" />
+                  <Stack.Screen name="info/[mediaType]" options={{ ...headerOptions, ...HEADER_OVER_PAGE }} />
+                  <Stack.Screen name="watch/[mediaType]" />
+                  {/* Over the pages, so the reader's menu tap can hide it without moving them; the reader gives it
+                      its look */}
+                  <Stack.Screen name="read/[id]" options={{ ...headerOptions, ...HEADER_OVER_PAGE }} />
+                  {/* In the root stack rather than a nested one, so iOS gives the first of them a native back button too */}
+                  {Object.entries(SETTINGS_SCREENS).map(([name, { title }]) => (
+                    <Stack.Screen
+                      key={name}
+                      name={`(settings)/${name}`}
+                      options={{ ...headerOptions, headerShown: true, title }}
+                    />
+                  ))}
+                </Stack.Protected>
+                <Stack.Protected guard={setupShown}>
+                  <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+                </Stack.Protected>
                 <Stack.Screen name="+not-found" />
               </Stack>
             )}
