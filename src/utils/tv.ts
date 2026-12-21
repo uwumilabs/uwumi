@@ -30,6 +30,8 @@ export const focusOnMount = (view: unknown) => {
 // needs a Reanimated-rendered view. An outline takes no layout space, so focusing never moves anything.
 export const TV_RING_WIDTH = 3;
 export const TV_RING_OFFSET = 3;
+/** Room a scroll view leaves around its focusable rows for the ring and a focused button's growth: its edges clip */
+export const TV_RING_ROOM = 12;
 export const tvFocusRingStyle = ({
   color,
   scale = 1.05,

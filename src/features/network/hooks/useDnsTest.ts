@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { timeLookup } from '@/lib/dns';
 import { TEST_HOST, TEST_URL } from '@/features/network/servers';
+import { errorMessage } from '@/utils/errors';
 
 export type DnsTest =
   | { state: 'idle' }
@@ -21,7 +22,7 @@ export const useDnsTest = (server: string) => {
       const ms = await timeLookup(server, TEST_HOST, TEST_URL);
       setResult((current) => (current?.server === server ? { server, test: { state: 'works', ms } } : current));
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = errorMessage(error);
       setResult((current) => (current?.server === server ? { server, test: { state: 'failed', detail } } : current));
     }
   };

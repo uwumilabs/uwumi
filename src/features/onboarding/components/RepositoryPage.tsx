@@ -1,106 +1,63 @@
 import React, { useRef, useState } from 'react';
 import { Text, TextInput, View, type TextInputInstance } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import type { Received } from '@/features/extensions/components/ReceiveFromPhone';
 import { RepositoryGuideLink, RepositoryPreviews } from '@/features/extensions/components/RepositoriesScreen';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { isOfficialRepository, useExtensionStore, type RepositoryPreview } from '@/stores/useExtensionStore';
+import { useExtensionStore } from '@/stores/useExtensionStore';
+import { countOf } from '@/utils/format';
 import { motionStyles } from '@/utils/motion';
 import { isTV, TV_RING_OFFSET, TV_RING_WIDTH } from '@/utils/tv';
 import { OnboardingPage, type Flow } from './OnboardingPage';
-
-const messageOf = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
-
-// Outside the component: the React Compiler skips a component with a try/catch that branches
-const previewRepository = async (url: string): Promise<{ preview: RepositoryPreview } | { error: string }> => {
-  try {
-    return { preview: await useExtensionStore.getState().previewRepository(url) };
-  } catch (failure) {
-    return { error: messageOf(failure) };
-  }
-};
 
 /**
  * Add a repository: the one step without which nothing plays. Nothing is suggested (a Play policy): the link comes
  * from wherever the person found it, and the guide explains where people do.
  */
-export const RepositoryPage = ({
-  flow,
-  received,
-  clearReceived,
-}: {
-  flow: Flow;
-  /** TV: what a phone sent through the QR code beside the page */
-  received?: Received | null;
-  clearReceived?: () => void;
-}) => {
+export const RepositoryPage = ({ flow }: { flow: Flow }) => {
   const theme = useCurrentTheme();
   const reducedMotion = useReducedMotion();
   const repositories = useExtensionStore((state) => state.repositories);
-  const [url, setUrl] = useState('');
-  const [checking, setChecking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [checked, setChecked] = useState<RepositoryPreview | null>(null);
+  const { adding } = flow;
+  const { url, checking, error, previews, fromPhone } = adding;
   const [fieldFocused, setFieldFocused] = useState(false);
   const field = useRef<TextInputInstance>(null);
   const fade = reducedMotion ? undefined : motionStyles.fadeIn;
 
-  const check = async () => {
-    if (checking) return;
+  const check = () => {
     // TV: Check stays pressable (a disabled first button leaves the page with no focus), and with nothing typed it
     // opens the field to type in
-    if (!url.trim()) {
-      field.current?.focus();
-      return;
-    }
-    setChecking(true);
-    setError(null);
-    flow.setScene({ repository: 'checking' });
-    const result = await previewRepository(url);
-    setChecking(false);
-    if ('error' in result) {
-      setError(result.error);
-      flow.setScene({ repository: 'failed' });
-      return;
-    }
-    setChecked(result.preview);
-    flow.setScene({ repository: isOfficialRepository(result.preview) ? 'verified' : 'untrusted' });
+    if (!url.trim()) field.current?.focus();
+    else void adding.check();
   };
-
-  const fromPhone = !!received?.previews.length;
-  const previews = fromPhone ? received.previews : checked ? [checked] : [];
 
   const add = () => {
-    for (const preview of previews) useExtensionStore.getState().addRepository(preview);
-    clearReceived?.();
+    adding.add();
     flow.next();
-  };
-
-  const reset = () => {
-    setChecked(null);
-    clearReceived?.();
-    flow.setScene({ repository: 'idle' });
   };
 
   if (previews.length) {
     return (
       <OnboardingPage
         testID="onboarding-repository-preview"
-        title={previews.length === 1 ? 'Add this repository?' : `Add these ${previews.length} repositories?`}
+        title={
+          previews.length === 1
+            ? 'Add this repository?'
+            : `Add these ${countOf(previews.length, 'repository', 'repositories')}?`
+        }
         primary={{ testID: 'onboarding-repository-add', label: 'Add and pick extensions', onPress: add }}
         secondary={{
           testID: 'onboarding-repository-other',
           label: fromPhone ? 'Not now' : 'Use another link',
-          onPress: reset,
+          onPress: adding.reset,
         }}>
         <Animated.View className="gap-3" style={fade}>
-          <RepositoryPreviews previews={previews} failed={fromPhone ? received.failed : []} />
+          <RepositoryPreviews previews={previews} failed={adding.failed} />
         </Animated.View>
       </OnboardingPage>
     );
   }
 
-  const added = repositories.map(({ repo, url: address }) => repo.name ?? address).join(', ');
+  const added = repositories.map(({ repo }) => repo.name).join(', ');
   return (
     <OnboardingPage
       testID="onboarding-repository"
@@ -124,13 +81,7 @@ export const RepositoryPage = ({
           testID="onboarding-repository-input"
           ref={field}
           value={url}
-          onChangeText={(text) => {
-            setUrl(text);
-            if (error) {
-              setError(null);
-              flow.setScene({ repository: 'idle' });
-            }
-          }}
+          onChangeText={adding.setUrl}
           onSubmitEditing={check}
           returnKeyType="go"
           keyboardType="url"

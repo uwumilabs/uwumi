@@ -7,8 +7,9 @@ import { IoniconsIcon } from '@/components/ui/Icons';
 import { ListEmptyState } from '@/components/ui/ListEmptyState';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { localTvAddress, repositoryTransferModule, sendToTv } from '@/modules/repository-transfer/repositoryTransfer';
+import { canSendToTv, localTvAddress, sendRepositoriesToTv } from '@/modules/repository-transfer/repositoryTransfer';
 import { savedRepositories, useExtensionStore } from '@/stores/useExtensionStore';
+import { countOf, withoutScheme } from '@/utils/format';
 import { ExtensionPick } from './FirstRunSheet';
 
 const UNREACHABLE = `Couldn't reach the TV. Check both are on the same Wi-Fi, or type the link on the TV.${
@@ -16,21 +17,21 @@ const UNREACHABLE = `Couldn't reach the TV. Check both are on the same Wi-Fi, or
 }`;
 
 // The site a repository is on: its whole address is too long for a row
-const hostOf = (url: string) => url.replace(/^https?:\/\//, '').split('/')[0];
+const hostOf = (url: string) => withoutScheme(url).split('/')[0];
 
 /** Sends, and words what went wrong; outside the component, as the React Compiler skips one with a try/catch */
 const send = async (to: string, code: string, urls: string[]): Promise<string | null> => {
   const repositories = savedRepositories().filter(({ url }) => urls.includes(url));
-  let status: number;
+  let outcome: Awaited<ReturnType<typeof sendRepositoriesToTv>>;
   try {
-    status = await sendToTv(to, code, JSON.stringify({ v: 1, repositories }));
+    outcome = await sendRepositoriesToTv(to, code, repositories);
   } catch (failure) {
     console.warn('Sending to the TV failed:', failure);
     return UNREACHABLE;
   }
-  if (status === 200) return null;
-  if (status === 403) return "This code isn't the TV's any more. Scan the code on the TV again.";
-  return `The TV didn't take them (${status}).`;
+  if (outcome === 'sent') return null;
+  if (outcome === 'spent') return "This code isn't the TV's any more. Scan the code on the TV again.";
+  return "The TV didn't take them.";
 };
 
 /**
@@ -46,8 +47,6 @@ export const SendToTvSheet = ({ to, code, onClose }: { to: string; code: string;
   const [error, setError] = useState<string | null>(null);
   const chosen = repositories.filter(({ url }) => !unticked.includes(url)).map(({ url }) => url);
   const tv = localTvAddress(to);
-  // Android sends through the native module; a binary from before it (running this as an OTA) can't
-  const canSend = Platform.OS !== 'android' || !!repositoryTransferModule;
 
   const submit = async () => {
     setSending(true);
@@ -76,7 +75,7 @@ export const SendToTvSheet = ({ to, code, onClose }: { to: string; code: string;
             <IoniconsIcon name="close" size={22} color={theme.muted} />
           </Pressable>
         </HUXStack>
-        {!canSend ? (
+        {!canSendToTv ? (
           <ListEmptyState
             variant="card"
             icon="arrow-up-circle-outline"
@@ -119,7 +118,7 @@ export const SendToTvSheet = ({ to, code, onClose }: { to: string; code: string;
             )}
             <Button testID="send-to-tv-send" isDisabled={!chosen.length || sending} onPress={submit}>
               <Button.Label>
-                {sending ? 'Sending…' : `Send ${chosen.length} ${chosen.length === 1 ? 'repository' : 'repositories'}`}
+                {sending ? 'Sending…' : `Send ${countOf(chosen.length, 'repository', 'repositories')}`}
               </Button.Label>
             </Button>
           </>

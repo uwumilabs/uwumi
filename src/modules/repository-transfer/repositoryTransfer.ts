@@ -1,5 +1,6 @@
 import { requireOptionalNativeModule, type EventEmitter } from 'expo';
 import { Platform } from 'react-native';
+import { isSavedRepository, type SavedRepository } from '@/stores/useExtensionStore';
 
 type RepositoryTransferModule = EventEmitter<{
   /** A phone's send, and the code that replaces the one it came with (each takes one send) */
@@ -32,17 +33,24 @@ export const localTvAddress = (to: string | undefined) => {
   return local ? { host: `${a}.${b}.${c}.${d}`, port } : null;
 };
 
+/** Whether this device can send to a TV: Android sends through the module, which a binary from before it lacks */
+export const canSendToTv = Platform.OS !== 'android' || !!repositoryTransferModule;
+
+/** Whether this device can show the QR code a phone sends to (a TV draws it, through the module) */
+export const canReceiveFromPhone = !!repositoryTransferModule;
+
+const VERSION = 1;
+
 /**
- * The phone's side: posts `body` to the TV at `to` (`host:port`, on the local network) and returns its status code.
- * Android goes through the module's plain socket, as release builds refuse `http://` in fetch; iOS allows it on the
- * local network.
+ * Posts `body` to the TV at `to` (`host:port`, on the local network) and returns its status code. Android goes through
+ * the module's plain socket, as release builds refuse `http://` in fetch; iOS allows it on the local network.
  */
-export const sendToTv = async (to: string, code: string, body: string) => {
+const post = async (to: string, code: string, body: string) => {
   const tv = localTvAddress(to);
   if (!tv) throw new Error('Not an address on this network');
+  if (!canSendToTv) throw new Error('This version of uwumi can’t send to a TV. Update it first.');
   const path = `/send/${encodeURIComponent(code)}`;
-  if (Platform.OS === 'android') {
-    if (!repositoryTransferModule) throw new Error('This version of uwumi can’t send to a TV. Update it first.');
+  if (Platform.OS === 'android' && repositoryTransferModule) {
     return repositoryTransferModule.send(tv.host, tv.port, path, body);
   }
   // As long as Android's socket waits; fetch alone would wait about a minute for a TV that isn't there
@@ -59,4 +67,23 @@ export const sendToTv = async (to: string, code: string, body: string) => {
   } finally {
     clearTimeout(timer);
   }
+};
+
+/** The phone's side: whether the TV took the repositories, or turned them down as its code was spent */
+export const sendRepositoriesToTv = async (to: string, code: string, repositories: SavedRepository[]) => {
+  const status = await post(to, code, JSON.stringify({ v: VERSION, repositories }));
+  return status === 200 ? 'sent' : status === 403 ? 'spent' : 'refused';
+};
+
+/** The TV's side: the repositories in what a phone sent, or null when it isn't readable */
+export const readSentRepositories = (body: string): SavedRepository[] | null => {
+  let sent: unknown;
+  try {
+    sent = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  if (typeof sent !== 'object' || sent === null) return null;
+  const { v, repositories } = sent as { v?: unknown; repositories?: unknown };
+  return v === VERSION && Array.isArray(repositories) ? repositories.filter(isSavedRepository) : null;
 };

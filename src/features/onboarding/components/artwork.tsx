@@ -1058,7 +1058,7 @@ export const ARTWORK: Record<SceneId, Layer[]> = {
       at: [0.55, 1],
       dy: 0,
       from: 0.5,
-      show: (s) => !s.repository || s.repository === 'idle' || s.repository === 'checking',
+      show: (s) => s.repository === 'idle' || s.repository === 'checking',
       draw: (t) => (
         <>
           <Circle cx={226} cy={166} r={22} fill={t.screenBackground} />
@@ -1314,7 +1314,7 @@ export const ARTWORK: Record<SceneId, Layer[]> = {
       at: [0.45, 0.8],
       dy: 0,
       from: 0.85,
-      show: (s) => (s.extensions?.picked ?? 4) > 0,
+      show: (s) => s.extensions > 0,
       draw: (t) => (
         <>
           <Defs>
@@ -1379,7 +1379,7 @@ export const ARTWORK: Record<SceneId, Layer[]> = {
       at: [0.5, 0.84],
       dy: 0,
       from: 0.85,
-      show: (s) => (s.extensions?.picked ?? 4) > 1,
+      show: (s) => s.extensions > 1,
       draw: (t) => (
         <>
           <Defs>
@@ -1448,7 +1448,7 @@ export const ARTWORK: Record<SceneId, Layer[]> = {
       at: [0.55, 0.88],
       dy: 0,
       from: 0.85,
-      show: (s) => (s.extensions?.picked ?? 4) > 2,
+      show: (s) => s.extensions > 2,
       draw: (t) => (
         <>
           <Defs>
@@ -1517,7 +1517,7 @@ export const ARTWORK: Record<SceneId, Layer[]> = {
       at: [0.6, 0.92],
       dy: 0,
       from: 0.85,
-      show: (s) => (s.extensions?.picked ?? 4) > 3,
+      show: (s) => s.extensions > 3,
       draw: (t) => (
         <>
           <Defs>
@@ -1586,7 +1586,7 @@ export const ARTWORK: Record<SceneId, Layer[]> = {
       at: [0.65, 0.96],
       dy: 0,
       from: 0.85,
-      show: (s) => (s.extensions?.picked ?? 4) > 4,
+      show: (s) => s.extensions > 4,
       draw: (t) => (
         <>
           <Defs>
@@ -1655,7 +1655,7 @@ export const ARTWORK: Record<SceneId, Layer[]> = {
       at: [0.7, 1],
       dy: 0,
       from: 0.85,
-      show: (s) => (s.extensions?.picked ?? 4) > 5,
+      show: (s) => s.extensions > 5,
       draw: (t) => (
         <>
           <Defs>

@@ -2,7 +2,7 @@ import React, { memo, useCallback } from 'react';
 import { useRouter } from 'expo-router';
 import { AnimatedImage } from '@/components/ui/Image';
 import { MediaFeedType, MediaType } from '@/constants/types';
-import { ISearch, MediaStatus } from 'react-native-consumet/core';
+import { ISearch } from 'react-native-consumet/core';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { isTV } from '@/utils/tv';
 import { InfiniteData } from '@tanstack/react-query';
@@ -15,7 +15,7 @@ import { useMediaFeed, useSearch } from '@/api/mediaQueries';
 import { useCardGridDimensions } from '@/hooks/useCardGridDimensions';
 import { CARD_TITLE_SIZE, posterFlight, titleToInfo } from '@/utils/motion';
 import { infoHref, sharedTransitionTags } from '@/utils/routes';
-import { formatLabel, infoTitle, mediaDetails, scoreValue, type MediaItem } from '@/utils/media';
+import { formatLabel, infoTitle, isNotOut, mediaDetails, scoreValue, type MediaItem } from '@/utils/media';
 import { List } from '@/components/ui/List';
 import { Card, cn, SkeletonGroup } from '@/components/ui/heroui';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
@@ -166,7 +166,7 @@ export const MediaCard: React.FC<MediaCardProps> = memo(
     const score = scoreValue(item.rating as number | undefined);
     const details = mediaDetails(item, mediaType);
     const format = formatLabel(item.type);
-    const soon = item.status === MediaStatus.NOT_YET_AIRED;
+    const soon = isNotOut(item);
     // The chips sit above the title on the picture; read the title first
     const label = [title, format, badge && `${badge} new`, soon ? 'coming soon' : score && `rated ${score}`, details]
       .filter(Boolean)

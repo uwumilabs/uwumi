@@ -8,8 +8,10 @@ import { Avatar } from '@/components/ui/heroui';
 import { IoniconsIcon, type IoniconProps } from '@/components/ui/Icons';
 import { Image } from '@/components/ui/Image';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
-import { offerLine, versionLine } from '@/features/extensions/extensions';
+import { offerLine, untrustedBadge, versionLine } from '@/features/extensions/extensions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import type { Repository } from '@/stores/useExtensionStore';
+import { withoutScheme } from '@/utils/format';
 import { focusOnMount } from '@/utils/tv';
 import { motionStyles } from '@/utils/motion';
 
@@ -68,10 +70,8 @@ export interface ExtensionDetailSheetProps {
   extension: ExtensionManifest | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The name of the repository it comes from */
-  repository?: string;
-  /** From a repository that isn't uwumi's own */
-  untrusted: boolean;
+  /** The repository it comes from */
+  repository?: Repository;
   installed: boolean;
   isDefault: boolean;
   hasUpdate: boolean;
@@ -92,7 +92,6 @@ export const ExtensionDetailSheet = ({
   open,
   onOpenChange,
   repository,
-  untrusted,
   installed,
   isDefault,
   hasUpdate,
@@ -111,7 +110,7 @@ export const ExtensionDetailSheet = ({
     setShown({ id: extension?.id, installed, fades: open && shown.id === extension?.id });
   }
   if (!extension) return null;
-  const site = extension.baseUrl?.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const site = extension.baseUrl && withoutScheme(extension.baseUrl).replace(/\/$/, '');
   const status = extension.status ? extension.status.charAt(0).toUpperCase() + extension.status.slice(1) : undefined;
   const actions = [
     !installed && { key: 'install', icon: 'cloud-download-outline' as const, label: 'Install', onPress: onInstall },
@@ -189,7 +188,10 @@ export const ExtensionDetailSheet = ({
         <Fact label="Status" value={status} />
         <Fact label="Languages" value={extension.languages?.join(', ')} />
         <Fact label="Author" value={extension.author?.name} />
-        <Fact label="Repository" value={repository && (untrusted ? `${repository} · Untrusted` : repository)} />
+        <Fact
+          label="Repository"
+          value={repository && [repository.repo.name, untrustedBadge(repository)].filter(Boolean).join(' · ')}
+        />
       </HUYStack>
     </BottomSheet>
   );

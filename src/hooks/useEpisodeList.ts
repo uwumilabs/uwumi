@@ -67,6 +67,8 @@ export function useEpisodeList() {
     episodes,
     context,
     movieSeasons,
+    /** A TV show with more than one season: its episodes go by season ("S2 E3") */
+    hasSeasons: (movieSeasons?.length ?? 0) > 1,
     activeSeason,
     setSeason,
     isLoading,

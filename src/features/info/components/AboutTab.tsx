@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MediaStatus } from 'react-native-consumet/core';
 import { useMediaInfo } from '@/api/infoQueries';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { Image } from '@/components/ui/Image';
@@ -9,8 +8,18 @@ import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
 import { useTitleLanguage } from '@/hooks/useTitleLanguage';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
-import { calendarDate, descriptionText, partialDate } from '@/utils/format';
-import { countryName, formatLabel, infoTitle, isMovieType, nextAiringTime, type MediaItem } from '@/utils/media';
+import { descriptionText, partialDate } from '@/utils/format';
+import {
+  countryName,
+  formatLabel,
+  infoTitle,
+  isMovieType,
+  isNotOut,
+  nextAiringTime,
+  releaseDay,
+  scoreValue,
+  type MediaItem,
+} from '@/utils/media';
 import { infoHref, useInfoParams } from '@/utils/routes';
 import { InfoRecommendations } from './InfoHeader';
 
@@ -86,13 +95,10 @@ export const AboutTab = () => {
   const next = nextAiringTime(info);
   const nextEpisode = (info?.nextAiringEpisode as { episode?: number } | undefined)?.episode;
   const total = (info as { totalEpisodes?: number } | undefined)?.totalEpisodes;
-  const started =
-    partialDate(info?.startDate) ??
-    calendarDate(info?.releaseDate) ??
-    (info?.releaseDate ? String(info.releaseDate).slice(0, 4) : undefined);
+  const started = releaseDay(info);
   const ended = partialDate(info?.endDate);
-  const unreleased = info?.status === MediaStatus.NOT_YET_AIRED;
-  const score = info?.rating ? (info.rating > 10 ? info.rating / 10 : info.rating).toFixed(1) : undefined;
+  const unreleased = isNotOut(info);
+  const score = scoreValue(info?.rating);
   const details = [
     next && {
       label: 'Next episode',

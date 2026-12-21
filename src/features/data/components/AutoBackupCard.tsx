@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Button } from '@/components/ui/Button';
+import { choiceLabel } from '@/components/ui/ChoiceDialog';
 import { useToast } from '@/components/ui/heroui';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { TabRow } from '@/components/ui/HorizontalTabs';
@@ -11,16 +12,14 @@ import {
   backupFolderLabel,
   chooseBackupFolder,
   needsBackupFolder,
+  RECOMMENDED_BACKUP_DAYS,
   runAutoBackupIfDue,
   supportsBackupFolder,
 } from '@/features/data/backup';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { useContinueWatchingStore } from '@/stores/useContinueWatchingStore';
-import { useFavoriteStore } from '@/stores/useFavoriteStore';
-import { useMangaProgressStore } from '@/stores/useMangaProgressStore';
-import { useOnboardingStore } from '@/stores/useOnboardingStore';
+import { useLibrary, useOnboardingStore } from '@/stores/useOnboardingStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
-import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
+import { countOf } from '@/utils/format';
 import { fadeOut } from '@/utils/motion';
 
 const FREQUENCIES = AUTO_BACKUP_OPTIONS.filter(({ value }) => value > 0).map(({ label, value }) => ({
@@ -29,7 +28,7 @@ const FREQUENCIES = AUTO_BACKUP_OPTIONS.filter(({ value }) => value > 0).map(({ 
 }));
 
 const lifeLine = (history: boolean, favorites: number) => {
-  const theirs = `${favorites} ${favorites === 1 ? 'favorite' : 'favorites'}`;
+  const theirs = countOf(favorites, 'favorite');
   if (history && favorites) return `Your history and ${theirs} live only on this phone.`;
   if (favorites) return `Your ${theirs} ${favorites === 1 ? 'lives' : 'live'} only on this phone.`;
   return 'Your history lives only on this phone.';
@@ -45,14 +44,8 @@ export const AutoBackupCard = () => {
   const answered = useOnboardingStore((state) => state.backupCardAnswered);
   const autoBackupDays = usePreferencesStore((state) => state.autoBackupDays);
   const backupFolderUri = usePreferencesStore((state) => state.backupFolderUri);
-  const favorites = useFavoriteStore((state) => state.favorites.length);
-  const watched = useContinueWatchingStore((state) => state.entries.length > 0);
-  const progress = useWatchProgressStore((state) => Object.keys(state.progresses).length > 0);
-  const read = useMangaProgressStore((state) =>
-    Object.values(state.progress).some((entry) => entry.title && !entry.hidden),
-  );
-  const [days, setDays] = useState(7);
-  const history = watched || progress || read;
+  const { history, favorites } = useLibrary();
+  const [days, setDays] = useState(RECOMMENDED_BACKUP_DAYS);
   const folder = supportsBackupFolder();
 
   if (answered || autoBackupDays > 0 || (!history && !favorites)) return null;
@@ -60,13 +53,13 @@ export const AutoBackupCard = () => {
   const answer = () => useOnboardingStore.getState().setBackupCardAnswered(true);
 
   const turnOn = async () => {
-    // Where backups go to a chosen folder, they wait without one: it's asked for first, and closing the picker keeps the
-    // card up
-    if (needsBackupFolder({ autoBackupDays: days, backupFolderUri }) && !(await chooseBackupFolder())) return;
+    // Without a folder they'd wait, so closing the picker keeps the card up
+    if (needsBackupFolder({ autoBackupDays: days, backupFolderUri }) && (await chooseBackupFolder()) !== 'picked')
+      return;
     usePreferencesStore.getState().setAutoBackupDays(days);
     answer();
     void runAutoBackupIfDue();
-    const often = FREQUENCIES.find(({ key }) => key === String(days))?.label.toLowerCase() ?? '';
+    const often = choiceLabel(AUTO_BACKUP_OPTIONS, days)?.toLowerCase() ?? '';
     // The folder's own name: its whole path doesn't fit the toast's one line
     const where =
       backupFolderLabel(usePreferencesStore.getState().backupFolderUri)?.split('/').pop() ?? "uwumi's folder";

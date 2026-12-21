@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MediaStatus } from 'react-native-consumet/core';
 import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
 import { Progress } from '@/components/native/progress/Progress';
 import { CardRow } from '@/components/tv/TVRow';
@@ -14,7 +13,7 @@ import { LinearGradient } from '@/components/ui/LinearGradient';
 import { cn } from '@/components/ui/heroui';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
-import { continueLabel, useContinueTarget, useMinutesLeft } from '@/features/info/hooks/useContinueTarget';
+import { playLabel, useContinueTarget, useMinutesLeft } from '@/features/info/hooks/useContinueTarget';
 import { useInfoActions } from '@/features/info/hooks/useInfoActions';
 import { type ExtensionStatus, useExtensionStatuses } from '@/features/info/hooks/useExtensionStatus';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
@@ -25,17 +24,20 @@ import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { describeError } from '@/utils/errors';
 import { descriptionText } from '@/utils/format';
 import { episodeImage, episodeNumber, type EpisodeItem } from '@/utils/episodes';
-import { comingLabel, formatLabel, isMovieType, mediaTypeLabel, nextAiringTime } from '@/utils/media';
+import {
+  formatLabel,
+  isMovieType,
+  mediaTypeLabel,
+  nextAiringTime,
+  releaseYear,
+  scoreLabel,
+  statusLabel,
+} from '@/utils/media';
 import { episodeWatchHref, useInfoParams } from '@/utils/routes';
 import { requestTVFocus } from '@/utils/tv';
 import { InfoRecommendations } from './InfoHeader';
 import { EpisodesTV } from './EpisodesTV';
 
-const STATUS_LABELS: Partial<Record<string, string>> = {
-  [MediaStatus.ONGOING]: 'Releasing',
-  [MediaStatus.COMPLETED]: 'Finished',
-  [MediaStatus.NOT_YET_AIRED]: 'Not yet released',
-};
 const airingDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const UP_NEXT_COUNT = 10;
 const CARD_WIDTH = 176;
@@ -82,7 +84,7 @@ export const InfoTV = () => {
   const isMovie = isMovieType(type);
   const { data } = useMediaInfo();
   const { title } = useShownTitle();
-  const { episodes, context, movieSeasons, error, refetch, notOut } = useEpisodeList();
+  const { episodes, context, movieSeasons, hasSeasons, error, refetch, notOut } = useEpisodeList();
   const providerName = useProviderName(mediaType, context.provider);
   // Nothing to play because the provider failed: Continue becomes Try again
   const failure = error && !episodes.length ? describeError(error, { what: 'episodes', source: providerName }) : null;
@@ -127,25 +129,23 @@ export const InfoTV = () => {
 
   const info = data as (typeof data & { studios?: string[]; season?: string; totalEpisodes?: number }) | undefined;
   const description = useMemo(() => descriptionText(info?.description), [info?.description]);
-  const status = info?.status ? STATUS_LABELS[info.status] : undefined;
-  const year = info?.releaseDate ? String(info.releaseDate).slice(0, 4) : undefined;
+  const status = statusLabel(info?.status);
+  const year = releaseYear(info);
   const season = info?.season ? `${info.season[0]}${info.season.slice(1).toLowerCase()} ${year ?? ''}` : year;
   const meta = [formatLabel(info?.type), season, info?.studios?.[0], info?.duration && `${info.duration} min`]
     .filter(Boolean)
     .join(' · ');
-  const score = info?.rating ? (info.rating > 10 ? info.rating / 10 : info.rating).toFixed(1) : undefined;
   const total = info?.totalEpisodes ?? episodes.length;
   const next = nextAiringTime(info);
   const nextNumber = (info?.nextAiringEpisode as { episode?: number } | undefined)?.episode;
   const stats = [
-    score && `★ ${score}`,
+    scoreLabel(info?.rating),
     !isMovie && total > 0 && `${total.toLocaleString()} episodes`,
     next && `${nextNumber ? `Ep ${nextNumber} airs` : 'Next'} ${airingDay.format(next)}`,
   ].filter(Boolean) as string[];
 
   const playEpisode = target?.episode ?? episodes[0];
   const play = () => playEpisode && router.push(episodeWatchHref(playEpisode, context));
-  const hasSeasons = !!movieSeasons && movieSeasons.length > 1;
   const upNext = useMemo(() => {
     const from = target && target.season === 0 ? target.index : target ? -1 : 0;
     return from >= 0 ? episodes.slice(from, from + UP_NEXT_COUNT) : episodes.slice(0, UP_NEXT_COUNT);
@@ -241,15 +241,14 @@ export const InfoTV = () => {
                   <Button.Label className="text-base font-bold">
                     {failure
                       ? 'Try again'
-                      : notOut
-                        ? comingLabel(info)
-                        : isMovie
-                          ? minutesLeft
-                            ? 'Resume'
-                            : 'Play'
-                          : target
-                            ? `Continue ${continueLabel(target, hasSeasons)}`
-                            : 'Start watching'}
+                      : playLabel({
+                          info,
+                          isMovie,
+                          minutesLeft,
+                          target,
+                          hasSeasons,
+                          hasEpisodes: episodes.length > 0,
+                        })}
                   </Button.Label>
                   {!failure && !!minutesLeft && (
                     <Text className="text-xs text-accent-foreground/80">{minutesLeft} min left</Text>

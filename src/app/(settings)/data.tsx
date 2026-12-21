@@ -18,7 +18,9 @@ import { useDownloadsSize } from '@/features/downloads/stores/useDownloadStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useRecentSearchesStore } from '@/stores/useRecentSearchesStore';
 import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
-import { formatBytes } from '@/utils/format';
+import { countOf, formatBytes } from '@/utils/format';
+import { errorMessage } from '@/utils/errors';
+import { repositoryName } from '@/features/extensions/extensions';
 import { cacheSize, clearCache } from '@/features/data/cache';
 import {
   AUTO_BACKUP_OPTIONS,
@@ -26,12 +28,11 @@ import {
   backupFileName,
   backupFolderLabel,
   cleanBackupName,
-  isPickerCancelled,
   KEEP_AUTO_BACKUPS,
   missingExtensions,
   needsBackupFolder,
   pickBackup,
-  pickBackupFolder,
+  chooseBackupFolder,
   restoreBackup,
   saveBackup,
   supportsBackupFolder,
@@ -67,7 +68,7 @@ const AUTO_BACKUP_INFO = [
   `They are named ${AUTO_PREFIX}<date>_<time>.json.`,
   supportsBackupFolder()
     ? 'They go to the backup location, which stays when uwumi is deleted. After reinstalling, use Restore backup; search "uwumi" in the picker if you can\'t find them.'
-    : "They stay in uwumi's own storage, which is deleted with the app: use Create backup and save it to Files to keep one safe.",
+    : `They stay in uwumi's own storage, which is deleted with the app: use Create backup and ${Platform.OS === 'ios' ? 'save it to Files' : 'copy it'} to keep one safe.`,
 ].join('\n\n');
 
 const dateTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -143,7 +144,7 @@ const DataAndStorage = () => {
           : { variant: 'success', label: 'Backup saved', description: saved.name },
       );
     } catch (error) {
-      toast.show({ variant: 'danger', label: "Couldn't save the backup", description: (error as Error).message });
+      toast.show({ variant: 'danger', label: "Couldn't save the backup", description: errorMessage(error) });
     } finally {
       setBackingUp(false);
     }
@@ -154,7 +155,7 @@ const DataAndStorage = () => {
       const backup = await pickBackup();
       if (backup) setPendingRestore(backup);
     } catch (error) {
-      toast.show({ variant: 'danger', label: "Couldn't restore", description: (error as Error).message });
+      toast.show({ variant: 'danger', label: "Couldn't restore", description: errorMessage(error) });
     }
   };
 
@@ -167,26 +168,23 @@ const DataAndStorage = () => {
         variant: result.failedExtensions.length ? 'warning' : 'success',
         label: 'Backup restored',
         description: [
-          `${result.favorites} favorites`,
-          result.extensions && `${result.extensions} extensions installed`,
+          countOf(result.favorites, 'favorite'),
+          result.extensions && `${countOf(result.extensions, 'extension')} installed`,
           result.failedExtensions.length && `${result.failedExtensions.length} couldn't install`,
         ]
           .filter(Boolean)
           .join(' · '),
       });
     } catch (error) {
-      toast.show({ variant: 'danger', label: "Couldn't restore", description: (error as Error).message });
+      toast.show({ variant: 'danger', label: "Couldn't restore", description: errorMessage(error) });
     } finally {
       setRestoring(null);
     }
   };
 
   const chooseFolder = async () => {
-    try {
-      await pickBackupFolder();
-    } catch (error) {
-      if (!isPickerCancelled(error)) toast.show({ variant: 'danger', label: "Couldn't open the folder picker" });
-    }
+    if ((await chooseBackupFolder()) === 'failed')
+      toast.show({ variant: 'danger', label: "Couldn't open the folder picker" });
   };
 
   const pending = confirm ? CLEAR[confirm] : null;
@@ -354,11 +352,11 @@ const DataAndStorage = () => {
         description={`${
           pendingRestore?.createdAt ? `From ${dateTimeFormat.format(new Date(pendingRestore.createdAt))}. ` : ''
         }It replaces your library and settings${
-          restoreExtensions ? ` and installs ${restoreExtensions} missing extensions` : ''
+          restoreExtensions ? ` and installs ${countOf(restoreExtensions, 'missing extension')}` : ''
         }.${
           restoreRepositories.length
             ? ` It also adds and trusts ${restoreRepositories.length === 1 ? 'this repository' : 'these repositories'}: ${restoreRepositories
-                .map(({ name, url }) => name ?? url.replace(/^https?:\/\//, ''))
+                .map(repositoryName)
                 .join(', ')}. Restore only your own backups.`
             : ''
         }`}

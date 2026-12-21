@@ -12,6 +12,23 @@ const SOURCES_PICKED_KEY = 'sourcesPicked';
 // Home's card offering automatic backups, answered once (turned on, Not now, closed) or asked in setup instead
 const BACKUP_CARD_KEY = 'backupCardAnswered';
 
+// A history (watched or read) and favorites: what's on this device that only a backup keeps
+type StateOf<Store extends { getState: () => unknown }> = ReturnType<Store['getState']>;
+const watchedSome = (state: StateOf<typeof useContinueWatchingStore>) => state.entries.length > 0;
+const progressSome = (state: StateOf<typeof useWatchProgressStore>) => Object.keys(state.progresses).length > 0;
+const readSome = (state: StateOf<typeof useMangaProgressStore>) =>
+  Object.values(state.progress).some((entry) => entry.title && !entry.hidden);
+const favoriteCount = (state: StateOf<typeof useFavoriteStore>) => state.favorites.length;
+
+/** Whether this device has a history (watched or read), and how many favorites */
+export const useLibrary = () => {
+  const watched = useContinueWatchingStore(watchedSome);
+  const progress = useWatchProgressStore(progressSome);
+  const read = useMangaProgressStore(readSome);
+  const favorites = useFavoriteStore(favoriteCount);
+  return { history: watched || progress || read, favorites };
+};
+
 /**
  * Whether setup opens at launch: never finished, and nothing it would set up is there yet (no repository, history or
  * favorites), so an existing install that updates never sees it. All of it is read from MMKV synchronously.
@@ -19,10 +36,10 @@ const BACKUP_CARD_KEY = 'backupCardAnswered';
 const needsOnboarding = () =>
   !storage.getBoolean(DONE_KEY) &&
   useExtensionStore.getState().repositories.length === 0 &&
-  useContinueWatchingStore.getState().entries.length === 0 &&
-  Object.keys(useWatchProgressStore.getState().progresses).length === 0 &&
-  useFavoriteStore.getState().favorites.length === 0 &&
-  !Object.values(useMangaProgressStore.getState().progress).some((progress) => progress.title && !progress.hidden);
+  !watchedSome(useContinueWatchingStore.getState()) &&
+  !progressSome(useWatchProgressStore.getState()) &&
+  !readSome(useMangaProgressStore.getState()) &&
+  !favoriteCount(useFavoriteStore.getState());
 
 interface OnboardingState {
   /** Setup is on screen: the root stack keeps every other route behind it, and the first-run sheet waits */

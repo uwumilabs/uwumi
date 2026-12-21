@@ -182,7 +182,7 @@ const Preview = ({ upNext }: { upNext?: EpisodeItem }) => {
 export const EpisodesTV = ({ onClose }: { onClose: () => void }) => {
   const theme = useCurrentTheme();
   const { title } = useShownTitle();
-  const { episodes, context, movieSeasons, activeSeason, setSeason } = useEpisodeList();
+  const { episodes, context, movieSeasons, hasSeasons, activeSeason, setSeason } = useEpisodeList();
   const { target } = useContinueTarget({ episodes, movieSeasons });
   const ranges = useEpisodeRanges(episodes);
   const watched = useRangeWatchedCounts(ranges, episodes);
@@ -191,7 +191,6 @@ export const EpisodesTV = ({ onClose }: { onClose: () => void }) => {
   const [padOpen, setPadOpen] = useState<string | null>(null);
   // Hold OK on a row: its actions sheet, and how to give the row the focus back
   const [actions, setActions] = useState<{ episode: EpisodeItem; returnFocus: () => void; open: boolean } | null>(null);
-  const hasSeasons = !!movieSeasons && movieSeasons.length > 1;
 
   const upNext = target && (!hasSeasons || target.season === activeSeason) ? target.episode : undefined;
   const startIndex = upNext ? Math.max(0, episodes.indexOf(upNext)) : 0;

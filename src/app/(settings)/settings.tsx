@@ -14,6 +14,7 @@ import { runSetupAgain } from '@/stores/useOnboardingStore';
 import { dnsAvailable } from '@/lib/dns';
 import { networkSummary } from '@/features/network/servers';
 import { themeLabel, THEME_MODES, useThemeStore, type ThemeMode } from '@/stores/useThemeStore';
+import { countOf } from '@/utils/format';
 import { isTV } from '@/utils/tv';
 import { SettingsTV, type SettingsPane } from '@/features/settings/components/SettingsTV';
 import { SettingsPaneContext } from '@/features/settings/settingsPane';
@@ -59,8 +60,6 @@ const Group = ({ children, first }: { children: React.ReactNode; first?: boolean
     </>
   );
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /**
  * Everything that configures the app; More keeps what's yours. iOS rows are plain, with their value or switch at the
  * end, as iOS Settings is; Android's carry an icon and a summary of what's inside.
@@ -77,6 +76,8 @@ const Settings = () => {
   const network = networkSummary({ dns, custom: customDns });
   const family = themeLabel(themeName);
   const modeLabel = THEME_MODES.find(({ value }) => value === mode)?.label ?? '';
+  const appearance = `${modeLabel} · ${family} theme`;
+  const extensions = `${sources.installed} installed${sources.updates ? ` · ${countOf(sources.updates, 'update')}` : ''}`;
   const icon = <T,>(name: T) => (IOS ? undefined : name);
   const summary = (text: string) => (IOS ? undefined : text);
 
@@ -87,9 +88,8 @@ const Settings = () => {
     twoPanes ? setShown(screen) : router.push(SETTINGS_SCREENS[screen].href);
 
   if (isTV) {
-    const extensions = `${sources.installed} installed${sources.updates ? ` · ${plural(sources.updates, 'update')}` : ''}`;
     const descriptions: Partial<Record<SettingsScreen, string>> = {
-      appearance: `${modeLabel} · ${family} theme`,
+      appearance,
       extensions,
       network,
     };
@@ -115,7 +115,7 @@ const Settings = () => {
           options={THEME_MODES}
           value={mode}
           onChange={setMode}
-          description={summary(`${modeLabel} · ${family} theme`)}
+          description={summary(appearance)}
         />
         <NativeList.Item
           testID="settings-row-appearance"
@@ -146,9 +146,7 @@ const Settings = () => {
           icon={icon('extension-puzzle-outline' as const)}
           title={SETTINGS_SCREENS.extensions.title}
           badge={IOS && sources.updates ? String(sources.updates) : undefined}
-          description={summary(
-            `${sources.installed} installed${sources.updates ? ` · ${plural(sources.updates, 'update')}` : ''}`,
-          )}
+          description={summary(extensions)}
           onPress={go('extensions')}
         />
         {!isTV && (

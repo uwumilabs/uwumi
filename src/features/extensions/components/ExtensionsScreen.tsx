@@ -11,8 +11,9 @@ import { TabRow } from '@/components/ui/HorizontalTabs';
 import { ListEmptyState } from '@/components/ui/ListEmptyState';
 import { ThemedView } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
-import { mediaTypeOf, offerLine, versionLine } from '@/features/extensions/extensions';
-import { isOfficialRepository, repositoryOf, updateAvailable, useExtensionStore } from '@/stores/useExtensionStore';
+import { EXTENSION_KINDS, mediaTypeOf, offerLine, untrustedLabel, versionLine } from '@/features/extensions/extensions';
+import { countOf } from '@/utils/format';
+import { repositoryOf, updateAvailable, useExtensionStore } from '@/stores/useExtensionStore';
 import { useActiveProvider, useProviderStore } from '@/stores/useProviderStore';
 import { addRepositoryHref, SETTINGS_SCREENS } from '@/utils/routes';
 import { focusOnMount, isTV } from '@/utils/tv';
@@ -24,15 +25,11 @@ import { checkExtensionUpdates } from '@/features/extensions/autoUpdate';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { motionStyles } from '@/utils/motion';
 
-type ExtensionTab = 'anime' | 'manga' | 'movies';
+type ExtensionTab = (typeof EXTENSION_KINDS)[number]['category'];
 
 const SHEET_CLOSE_MS = 350;
 
-const TABS: { key: ExtensionTab; label: string }[] = [
-  { key: 'anime', label: 'Anime' },
-  { key: 'manga', label: 'Manga' },
-  { key: 'movies', label: 'Movies' },
-];
+const TABS = EXTENSION_KINDS.map(({ category, label }) => ({ key: category, label }));
 
 const SectionLabel = ({ children }: { children: string }) => (
   <Text className="px-8 pb-2 pt-6 text-[13px] font-semibold uppercase tracking-wide text-subtle">{children}</Text>
@@ -78,9 +75,6 @@ export const ExtensionsScreen = () => {
     [MediaType.MANGA]: mangaDefault,
   };
   const isDefault = (extension: ExtensionManifest) => extension.id === defaults[mediaTypeOf(extension)];
-  // Read as the list renders, so a refresh that changes a repository's key changes the label
-  const untrusted = (extension: ExtensionManifest) =>
-    isOfficialRepository(repositoryOf(extension.id)) ? undefined : 'Untrusted';
 
   const ofTab = registry.extensions.filter((extension) => extension.category === tab);
   const installedHere = ofTab.filter(({ id }) => installed[id]);
@@ -158,7 +152,7 @@ export const ExtensionsScreen = () => {
             <NativeList.Item
               testID="extensions-repositories"
               title="Repositories"
-              description={`${repositoryCount} ${repositoryCount === 1 ? 'repository' : 'repositories'}`}
+              description={countOf(repositoryCount, 'repository', 'repositories')}
               onPress={() => router.push(SETTINGS_SCREENS.repositories.href)}
             />
           </NativeList>
@@ -191,7 +185,7 @@ export const ExtensionsScreen = () => {
                       key={extension.id}
                       testID="extension-row"
                       title={extension.name}
-                      badge={untrusted(extension)}
+                      badge={untrustedLabel(extension.id)}
                       description={
                         update
                           ? `Update ready · ${extension.version}`
@@ -229,7 +223,7 @@ export const ExtensionsScreen = () => {
                       key={extension.id}
                       testID="extension-row"
                       title={extension.name}
-                      badge={untrusted(extension)}
+                      badge={untrustedLabel(extension.id)}
                       description={
                         compatible ? (offerLine(extension) ?? extension.description) : 'Needs a newer version of uwumi'
                       }
@@ -267,8 +261,7 @@ export const ExtensionsScreen = () => {
 
       <ExtensionDetailSheet
         extension={open ?? null}
-        repository={open ? repositoryOf(open.id)?.repo.name : undefined}
-        untrusted={!!open && !!untrusted(open)}
+        repository={open ? repositoryOf(open.id) : undefined}
         open={!!detail?.open}
         onOpenChange={(isOpen) => detail && setDetail({ ...detail, open: isOpen })}
         installed={!!open && !!installed[open.id]}

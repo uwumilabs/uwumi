@@ -12,6 +12,9 @@ export interface DescribedError {
   detail?: string;
 }
 
+/** An error's own text, for the few errors worded for the screen where they're thrown (a repository check, a backup) */
+export const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 /** The error a request waiting for a connection stands for: describeError words it as offline */
 export const WAITING_FOR_CONNECTION = new ProviderError('Waiting for a connection', { kind: 'network' });
 
@@ -52,7 +55,7 @@ export function describeError(
   const meta = error instanceof MetaError ? error : undefined;
   const failure = ProviderError.from(meta?.source === 'provider' && meta.cause !== undefined ? meta.cause : error);
   const name = source ?? failure.provider ?? (meta && META_SOURCES[meta.source]) ?? `The ${other}`;
-  const detail = (error instanceof Error ? error.message : String(error)).replace(/^Error: /, '') || undefined;
+  const detail = errorMessage(error).replace(/^Error: /, '') || undefined;
   const thing = what ?? 'this';
 
   // Offline, the error's own text ("Network Error") adds nothing

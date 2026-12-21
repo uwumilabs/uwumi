@@ -149,6 +149,7 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
     episodes,
     context: nav,
     movieSeasons,
+    hasSeasons,
     activeSeason,
     setSeason,
     isLoading,
@@ -189,7 +190,6 @@ const InfoPageView = ({ scroll }: { scroll: PageScroll }) => {
   const defaultRows = mediaType === MediaType.MOVIE ? 'thumbnails' : 'compact';
   const thumbnails = (rowsSetting ?? defaultRows) === 'thumbnails';
   const showDuration = data?.duration ? Number(data.duration) : undefined;
-  const hasSeasons = !!movieSeasons && !isMovie && movieSeasons.length > 1;
   const shownEpisodes = useShownEpisodes(episodes, query, filters);
   // A show counts every season's episodes; its strip says when the season shown aired
   const totalEpisodes = hasSeasons

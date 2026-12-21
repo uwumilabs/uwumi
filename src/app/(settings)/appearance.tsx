@@ -19,9 +19,9 @@ import { Switch } from '@/components/native/switch/Switch';
 import { StyleProp, ViewStyle, View, Text, FlatList } from 'react-native';
 import { themes, ThemeName } from '@/themes/theme';
 import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
-import { choiceLabel, type ChoiceOption } from '@/components/ui/ChoiceDialog';
+import { choiceLabel } from '@/components/ui/ChoiceDialog';
 import { List as NativeList } from '@/components/native/list/List';
-import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
+import { TITLE_LANGUAGE_OPTIONS, usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useInSettingsPane } from '@/features/settings/settingsPane';
 import { isFresh, motionStyles } from '@/utils/motion';
 
@@ -235,12 +235,6 @@ const PureBlackSwitch = memo(() => {
   );
 });
 PureBlackSwitch.displayName = 'PureBlackSwitch';
-
-const TITLE_LANGUAGE_OPTIONS: ChoiceOption<TitleLanguage>[] = [
-  { label: 'English', value: 'english' },
-  { label: 'Romaji', value: 'romaji' },
-  { label: 'Native', value: 'native' },
-];
 
 const TitleLanguageRow = () => {
   const titleLanguage = usePreferencesStore((state) => state.titleLanguage);

@@ -3,6 +3,7 @@ import { useInfoParams } from '@/utils/routes';
 import { useNowPlayingStore } from '@/stores/useEpisodesStore';
 import { useWatchProgressStore } from '@/stores/useWatchProgressStore';
 import { episodeNumber, episodeSeason, type EpisodeItem } from '@/utils/episodes';
+import { comingLabel, isNotOut, type DatedInfo } from '@/utils/media';
 
 /** An episode in the show's order: its season (0 for a show without seasons) and its index in that season */
 export interface EpisodeEntry {
@@ -71,6 +72,28 @@ export const useContinueTarget = ({ episodes, movieSeasons }: ContinueTargetOpti
 /** "Ep 1176", or "S5 E14" for a TV show's episode */
 export const continueLabel = ({ episode, season }: EpisodeEntry, hasSeasons: boolean) =>
   hasSeasons ? `S${season + 1} E${episodeNumber(episode) ?? ''}` : `Ep ${episodeNumber(episode) ?? ''}`;
+
+/** The info page's main button: nothing plays before the title comes out, so then it says when it does */
+export const playLabel = ({
+  info,
+  isMovie,
+  minutesLeft,
+  target,
+  hasSeasons,
+  hasEpisodes,
+}: {
+  info?: DatedInfo;
+  isMovie: boolean;
+  minutesLeft: number | null;
+  target?: EpisodeEntry;
+  hasSeasons: boolean;
+  hasEpisodes: boolean;
+}) => {
+  if (isNotOut(info)) return comingLabel(info);
+  if (isMovie) return minutesLeft ? 'Resume' : 'Play';
+  if (target) return `Continue ${continueLabel(target, hasSeasons)}`;
+  return hasEpisodes ? 'Start watching' : 'Play';
+};
 
 /** How many of these episodes are watched to the end; a number, so progress saves don't re-render readers */
 export const useWatchedCount = (episodes: EpisodeItem[]) =>

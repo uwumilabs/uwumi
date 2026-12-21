@@ -3,14 +3,16 @@ import { Text } from 'react-native';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { missingExtensions, pickBackup, restoreBackup, type Backup } from '@/features/data/backup';
 import { missingRepositories } from '@/stores/useExtensionStore';
+import { repositoryName } from '@/features/extensions/extensions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import { errorMessage } from '@/utils/errors';
+import { countOf } from '@/utils/format';
 import { OnboardingPage, SetupCard, SetupRow, type Flow } from './OnboardingPage';
 
 type Step = 'pick' | 'confirm' | 'busy' | 'done' | 'failed';
 type Result = Awaited<ReturnType<typeof restoreBackup>>;
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-const count = (value: number, one: string, many: string) => `${value.toLocaleString()} ${value === 1 ? one : many}`;
 
 /**
  * Restore a backup: pick the file, see what it brings back (every repository named, as a backup can carry someone
@@ -36,7 +38,7 @@ export const RestorePage = ({ flow, onRestored }: { flow: Flow; onRestored: () =
       setBackup(picked);
       setStep('confirm');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(errorMessage(failure));
       setStep('failed');
     }
   };
@@ -64,12 +66,8 @@ export const RestorePage = ({ flow, onRestored }: { flow: Flow; onRestored: () =
         primary={{ testID: 'onboarding-restore', label: 'Restore', onPress: restore }}
         secondary={{ testID: 'onboarding-restore-other', label: 'Choose another file', onPress: choose }}>
         <SetupCard>
-          <SetupRow
-            icon={tick}
-            label="Watch history"
-            value={count(library?.continueWatching?.length ?? 0, 'show', 'shows')}
-          />
-          <SetupRow icon={tick} label="Favorites" value={count(library?.favorites?.length ?? 0, 'title', 'titles')} />
+          <SetupRow icon={tick} label="Watch history" value={countOf(library?.continueWatching?.length ?? 0, 'show')} />
+          <SetupRow icon={tick} label="Favorites" value={countOf(library?.favorites?.length ?? 0, 'title')} />
           <SetupRow
             icon={tick}
             label="Settings"
@@ -80,17 +78,12 @@ export const RestorePage = ({ flow, onRestored }: { flow: Flow; onRestored: () =
             <SetupRow
               icon={tick}
               label="Extensions"
-              value={count(extensions, 'to install', 'to install')}
+              value={`${extensions.toLocaleString()} to install`}
               last={!repositories.length}
             />
           )}
           {repositories.length > 0 && (
-            <SetupRow
-              icon={tick}
-              label="Repositories"
-              value={repositories.map(({ name, url }) => name ?? url.replace(/^https?:\/\//, '')).join(', ')}
-              last
-            />
+            <SetupRow icon={tick} label="Repositories" value={repositories.map(repositoryName).join(', ')} last />
           )}
         </SetupCard>
         {repositories.length > 0 && (
@@ -125,10 +118,10 @@ export const RestorePage = ({ flow, onRestored }: { flow: Flow; onRestored: () =
         testID="onboarding-restored"
         title="Welcome back"
         body={[
-          `${count(result.favorites, 'favorite', 'favorites')} and your history are back`,
-          result.extensions ? `, with ${count(result.extensions, 'extension', 'extensions')} installed` : '',
+          `${countOf(result.favorites, 'favorite')} and your history are back`,
+          result.extensions ? `, with ${countOf(result.extensions, 'extension')} installed` : '',
           failed
-            ? `. ${count(failed, "extension couldn't", "extensions couldn't")} install: try again in Settings › Extensions.`
+            ? `. ${countOf(failed, "extension couldn't", "extensions couldn't")} install: try again in Settings › Extensions.`
             : '.',
         ].join('')}
         primary={{ testID: 'onboarding-restored-continue', label: 'Continue', onPress: flow.next }}

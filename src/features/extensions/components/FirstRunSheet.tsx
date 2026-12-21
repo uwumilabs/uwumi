@@ -8,21 +8,26 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/heroui';
 import { IoniconsIcon } from '@/components/ui/Icons';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
-import { installExtensions, isRecommended, offerLine, offeredExtensions } from '@/features/extensions/extensions';
+import {
+  EXTENSION_KINDS,
+  installExtensions,
+  installFailure,
+  isRecommended,
+  offerLine,
+  offeredExtensions,
+  untrustedLabel,
+} from '@/features/extensions/extensions';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useFadingEdge } from '@/hooks/useFadingEdge';
 import { useExtensionStore } from '@/stores/useExtensionStore';
 import { useOnboardingStore } from '@/stores/useOnboardingStore';
-import { focusOnMount, isTV } from '@/utils/tv';
+import { countOf } from '@/utils/format';
+import { focusOnMount, isTV, TV_RING_ROOM } from '@/utils/tv';
 import { TALL_SHEET } from '@/components/native/sheet/sheetPlatform';
-
-// TV: room beside the rows for their focus ring, which the list's edges would clip
-const RING_ROOM = 12;
 
 /** Whether the sheet is up; opened by itself on a first run, and in development with `useFirstRunStore.setState` */
 export const useFirstRunStore = create<{ open: boolean }>(() => ({ open: false }));
 
-/** An extension to tick: setup's extensions page lists them too */
 const TEXT_COLUMN = { flexGrow: 1, flexShrink: 1, flexBasis: 0 };
 
 export const ExtensionPick = ({
@@ -67,9 +72,41 @@ export const ExtensionPick = ({
   );
 };
 
-const SectionLabel = ({ children }: { children: string }) => (
-  <Text className="pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-subtle">{children}</Text>
-);
+/** What setup and this sheet offer to install, and which are ticked (the recommended ones, until changed) */
+export const useExtensionPicks = () => {
+  const registry = useExtensionStore((state) => state.registry);
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
+  const extensions = registry.extensions.filter(isCompatibleEntry);
+  const groups = EXTENSION_KINDS.map(({ label, category }) => ({
+    label,
+    extensions: offeredExtensions(extensions, category),
+  })).filter((group) => group.extensions.length > 0);
+  const isTicked = (extension: ExtensionManifest) => ticked[extension.id] ?? isRecommended(extension);
+  const chosen = groups.flatMap((group) => group.extensions).filter(isTicked);
+  const toggle = (extension: ExtensionManifest) =>
+    setTicked((state) => ({ ...state, [extension.id]: !(state[extension.id] ?? isRecommended(extension)) }));
+  return { listed: groups.length > 0, groups, isTicked, toggle, chosen };
+};
+
+export type ExtensionPicks = ReturnType<typeof useExtensionPicks>;
+
+/** The extensions on offer by kind, each with its version, what it plays and whether its repository is trusted */
+export const ExtensionPickList = ({ picks, testID }: { picks: ExtensionPicks; testID: string }) =>
+  picks.groups.map(({ label, extensions }) => (
+    <View key={label}>
+      <Text className="pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-subtle">{label}</Text>
+      {extensions.map((extension) => (
+        <ExtensionPick
+          key={extension.id}
+          testID={testID}
+          title={extension.name}
+          detail={[extension.version, offerLine(extension), untrustedLabel(extension.id)].filter(Boolean).join(' · ')}
+          on={picks.isTicked(extension)}
+          onPress={() => picks.toggle(extension)}
+        />
+      ))}
+    </View>
+  ));
 
 /**
  * One sheet to install the recommended extensions (ticked), instead of finding out a play needs one. Shown once, when
@@ -78,26 +115,20 @@ const SectionLabel = ({ children }: { children: string }) => (
  */
 export const FirstRunSheet = () => {
   const { toast } = useToast();
-  const registry = useExtensionStore((state) => state.registry);
+  const picks = useExtensionPicks();
+  const { listed, chosen } = picks;
   const noneInstalled = useExtensionStore((state) => Object.keys(state.installed).length === 0);
   const open = useFirstRunStore((state) => state.open);
   const handled = useOnboardingStore((state) => state.sourcesPicked);
   const inSetup = useOnboardingStore((state) => state.shown);
-  const [ticked, setTicked] = useState<Record<string, boolean> | null>(null);
   const [installing, setInstalling] = useState(false);
   const [offered, setOffered] = useState(false);
-  const fadingEdge = useFadingEdge(RING_ROOM * 2);
+  const fadingEdge = useFadingEdge(TV_RING_ROOM * 2);
 
-  const extensions = registry.extensions.filter(isCompatibleEntry);
   // Opened while rendering once the list has arrived, so the first frame with it already shows the sheet. Own state:
   // React re-renders before committing, while setting a store here is an update during render (a dev error)
-  if (!handled && !inSetup && !offered && noneInstalled && extensions.length > 0) setOffered(true);
+  if (!handled && !inSetup && !offered && noneInstalled && listed) setOffered(true);
   const shown = open || (offered && !handled);
-
-  const isTicked = (extension: ExtensionManifest) => ticked?.[extension.id] ?? isRecommended(extension);
-  const toggle = (extension: ExtensionManifest) =>
-    setTicked((state) => ({ ...state, [extension.id]: !isTicked(extension) }));
-  const chosen = extensions.filter(isTicked);
 
   const close = () => {
     useOnboardingStore.getState().markSourcesPicked();
@@ -109,38 +140,10 @@ export const FirstRunSheet = () => {
     const failed = await installExtensions(chosen);
     setInstalling(false);
     close();
-    toast.show(
-      failed.length
-        ? {
-            variant: 'danger',
-            label: `Couldn't install ${failed.join(', ')}`,
-            description: 'Try again from Settings › Extensions.',
-          }
-        : { label: chosen.length === 1 ? 'Extension installed' : `${chosen.length} extensions installed` },
-    );
+    toast.show(failed.length ? installFailure(failed) : { label: `${countOf(chosen.length, 'extension')} installed` });
   };
 
   if (handled && !open) return null;
-
-  const group = (label: string, category: ExtensionManifest['category']) => {
-    const ofType = offeredExtensions(extensions, category);
-    if (!ofType.length) return null;
-    return (
-      <View>
-        <SectionLabel>{label}</SectionLabel>
-        {ofType.map((extension) => (
-          <ExtensionPick
-            key={extension.id}
-            testID="first-run-extension"
-            title={extension.name}
-            detail={offerLine(extension) ?? extension.description}
-            on={isTicked(extension)}
-            onPress={() => toggle(extension)}
-          />
-        ))}
-      </View>
-    );
-  };
 
   const header = (
     <>
@@ -156,13 +159,7 @@ export const FirstRunSheet = () => {
       </Text>
     </>
   );
-  const list = (
-    <>
-      {group('Anime', 'anime')}
-      {group('Manga', 'manga')}
-      {group('Movies and TV', 'movies')}
-    </>
-  );
+  const list = <ExtensionPickList picks={picks} testID="first-run-extension" />;
   const installButton = (
     <Button
       testID="first-run-install"
@@ -172,11 +169,7 @@ export const FirstRunSheet = () => {
       isDisabled={installing}
       onPress={install}>
       <Button.Label>
-        {installing
-          ? 'Installing…'
-          : chosen.length
-            ? `Install ${chosen.length} extension${chosen.length === 1 ? '' : 's'}`
-            : 'Continue'}
+        {installing ? 'Installing…' : chosen.length ? `Install ${countOf(chosen.length, 'extension')}` : 'Continue'}
       </Button.Label>
     </Button>
   );
@@ -194,8 +187,8 @@ export const FirstRunSheet = () => {
         <HUYStack className="flex-1 gap-1 px-4">
           {header}
           <ScrollView
-            style={{ flex: 1, marginHorizontal: -RING_ROOM }}
-            contentContainerStyle={{ paddingHorizontal: RING_ROOM, paddingBottom: RING_ROOM }}
+            style={{ flex: 1, marginHorizontal: -TV_RING_ROOM }}
+            contentContainerStyle={{ paddingHorizontal: TV_RING_ROOM, paddingBottom: TV_RING_ROOM }}
             showsVerticalScrollIndicator={false}
             {...fadingEdge}>
             {list}

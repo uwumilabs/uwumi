@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRouter } from 'expo-router';
-import { MediaStatus } from 'react-native-consumet/core';
 import { useMediaInfo, useShownTitle } from '@/api/infoQueries';
 import { MediaCarousel } from '@/components/media/MediaCarousel';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
@@ -15,19 +14,23 @@ import Animated from 'react-native-reanimated';
 import { LinearGradient } from '@/components/ui/LinearGradient';
 import { HUXStack, HUYStack } from '@/components/ui/ui-primitives';
 import { MediaType } from '@/constants/types';
-import {
-  continueLabel,
-  useContinueTarget,
-  useMinutesLeft,
-  useWatchedCount,
-} from '@/features/info/hooks/useContinueTarget';
+import { playLabel, useContinueTarget, useMinutesLeft, useWatchedCount } from '@/features/info/hooks/useContinueTarget';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useEpisodeList } from '@/hooks/useEpisodeList';
 import { openBrowser } from '@/lib/share';
 import { useExtensionStore } from '@/stores/useExtensionStore';
 import { useActiveProvider } from '@/stores/useProviderStore';
 import { descriptionText, hexToRGB } from '@/utils/format';
-import { comingLabel, countryName, formatLabel, isMovieType, nextAiringTime, type MediaItem } from '@/utils/media';
+import {
+  countryName,
+  formatLabel,
+  isMovieType,
+  nextAiringTime,
+  releaseYear,
+  scoreValue,
+  statusLabel,
+  type MediaItem,
+} from '@/utils/media';
 import { INFO_TITLE_SIZE, posterFlight, titleToCard } from '@/utils/motion';
 import { episodeWatchHref, sharedTransitionTags, useInfoParams } from '@/utils/routes';
 import { isTV } from '@/utils/tv';
@@ -38,13 +41,6 @@ const INFO_HERO_HEIGHT = 300;
 const POSTER_WIDTH = 104;
 const POSTER_HEIGHT = 148;
 
-const STATUS_LABELS: Partial<Record<string, string>> = {
-  [MediaStatus.ONGOING]: 'Releasing',
-  [MediaStatus.COMPLETED]: 'Finished',
-  [MediaStatus.NOT_YET_AIRED]: 'Not yet released',
-  [MediaStatus.HIATUS]: 'On hiatus',
-  [MediaStatus.CANCELLED]: 'Cancelled',
-};
 /** "2 h 28 min", or "48 min" */
 const runtimeLabel = (minutes: number) =>
   minutes >= 60 ? `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`;
@@ -122,7 +118,7 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
   const headerHeight = useHeaderHeight();
   const theme = useCurrentTheme();
   const currentProvider = useActiveProvider(mediaType);
-  const { episodes, context, movieSeasons, notOut } = useEpisodeList();
+  const { episodes, context, movieSeasons, hasSeasons, notOut } = useEpisodeList();
   const { target } = useContinueTarget({ episodes, movieSeasons });
   const watched = useWatchedCount(episodes);
   const minutesLeft = useMinutesLeft(target?.episode.uniqueId as string | undefined);
@@ -140,12 +136,12 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
       })
     | undefined;
   // A released film's status says nothing a viewer needs
-  const status = info?.status && (!isMovie || notOut) ? STATUS_LABELS[info.status] : undefined;
-  const year = data?.releaseDate ? String(data.releaseDate).slice(0, 4) : undefined;
+  const status = !isMovie || notOut ? statusLabel(info?.status) : undefined;
+  const year = releaseYear(data);
   const season = info?.season ? `${info.season[0]}${info.season.slice(1).toLowerCase()} ${year ?? ''}`.trim() : year;
   // A film reads as TMDB's own page does: "2010 · 2 h 28 min · Action, Science Fiction, Crime"
   const isManga = mediaType === MediaType.MANGA;
-  const score = data?.rating ? (data.rating > 10 ? data.rating / 10 : data.rating).toFixed(1) : undefined;
+  const score = scoreValue(data?.rating);
   const details =
     // A manga's score sits in its details line ("Manga · Japan · 1997 · 9.1 on AniList"), with no numbers card
     (
@@ -176,20 +172,8 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
       ? { value: year, label: status ?? 'Released' }
       : undefined;
 
-  // Continue where it was left, else the first episode
   const playEpisode = target?.episode ?? episodes[0];
-  // Nothing to play before it comes out, so the button says when it does
-  const playLabel = notOut
-    ? comingLabel(info)
-    : isMovie
-      ? minutesLeft
-        ? 'Resume'
-        : 'Play'
-      : target
-        ? `Continue ${continueLabel(target, !!movieSeasons)}`
-        : episodes.length
-          ? 'Start watching'
-          : 'Play';
+  const label = playLabel({ info, isMovie, minutesLeft, target, hasSeasons, hasEpisodes: episodes.length > 0 });
 
   const siteUrl = useExtensionStore((state) => state.getExtensionInfo(currentProvider)?.baseUrl);
   const webviewUrl = episodes[0]?.url || siteUrl;
@@ -267,7 +251,7 @@ export const InfoHeader = ({ onDownload, focusPlay, afterActions, play, afterSto
               className="h-[52px] justify-start gap-2.5 rounded-[14px] px-[18px]"
               onPress={() => playEpisode && router.push(episodeWatchHref(playEpisode, context))}>
               <IoniconsIcon name={notOut ? 'calendar-outline' : 'play'} size={18} color={theme.accentForeground} />
-              <Button.Label className="text-base font-bold">{playLabel}</Button.Label>
+              <Button.Label className="text-base font-bold">{label}</Button.Label>
               {!!minutesLeft && (
                 <Text className="ml-auto text-[13px] font-semibold text-accent-foreground/80">
                   {minutesLeft} min left

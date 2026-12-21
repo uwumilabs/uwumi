@@ -13,7 +13,11 @@ const TITLE_LANGUAGE_KEY = 'titleLanguage';
 
 /** Which of a title's names to show: AniList gives English, romaji and native ones */
 export type TitleLanguage = 'english' | 'romaji' | 'native';
-const TITLE_LANGUAGES: TitleLanguage[] = ['english', 'romaji', 'native'];
+export const TITLE_LANGUAGE_OPTIONS: { label: string; value: TitleLanguage }[] = [
+  { label: 'English', value: 'english' },
+  { label: 'Romaji', value: 'romaji' },
+  { label: 'Native', value: 'native' },
+];
 const savedTitleLanguage = storage.getString(TITLE_LANGUAGE_KEY);
 
 interface PreferencesState {
@@ -52,7 +56,7 @@ export const usePreferencesStore = create<PreferencesState>()((set) => ({
   episodeNotifications: storage.getBoolean(EPISODE_NOTIFICATIONS_KEY) ?? true,
   clearCacheOnLaunch: storage.getBoolean(CLEAR_CACHE_ON_LAUNCH_KEY) ?? false,
   autoUpdateExtensions: storage.getBoolean(AUTO_UPDATE_EXTENSIONS_KEY) ?? true,
-  titleLanguage: TITLE_LANGUAGES.find((language) => language === savedTitleLanguage) ?? 'english',
+  titleLanguage: TITLE_LANGUAGE_OPTIONS.find(({ value }) => value === savedTitleLanguage)?.value ?? 'english',
   setTitleLanguage: (value) => {
     storage.set(TITLE_LANGUAGE_KEY, value);
     set({ titleLanguage: value });

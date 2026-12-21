@@ -25,6 +25,7 @@ import { UWUMI_DIR, ensureDirectory } from '@/lib/files';
 import { MediaType } from '@/constants/types';
 import type { ThemeName } from '@/themes/theme';
 import { backupFolderModule } from '@/modules/backup-folder/backupFolder';
+import { isTV } from '@/utils/tv';
 import { useChapterFilterStore, useEpisodeFilterStore, type FilterStore } from '@/stores/useEpisodeFilterStore';
 
 const FORMAT = 1;
@@ -40,6 +41,7 @@ export const AUTO_BACKUP_OPTIONS = [
   { label: 'Every 2 days', value: 2 },
   { label: 'Weekly', value: 7 },
 ];
+export const RECOMMENDED_BACKUP_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Far more than any uwumi backup; a bigger pick is some other file, not worth reading into memory
@@ -339,20 +341,21 @@ export const backupFileName = (date: Date, auto = false) =>
     date.getHours(),
   )}-${pad(date.getMinutes())}-${pad(date.getSeconds())}.json`;
 
-/** uwumi's own folder, for iOS and for an Android device with no folder picker (Android TV) */
+/** uwumi's own folder, where there's no folder to choose (Android TV, older iOS builds) */
 const appBackupFolder = () => ensureDirectory(`${UWUMI_DIR}/backups`);
 
 /**
- * Whether backups can go to a folder chosen outside uwumi, which stays when uwumi is deleted: Android, and iOS builds
- * with the folder module (older ones can only share each backup out)
+ * Whether backups can go to a folder chosen outside uwumi, which stays when uwumi is deleted: Android phones (Android
+ * TV has no folder picker), and iOS builds with the folder module (older ones can only share each backup out)
  */
-export const supportsBackupFolder = () => Platform.OS === 'android' || (Platform.OS === 'ios' && !!backupFolderModule);
+export const supportsBackupFolder = () =>
+  (Platform.OS === 'android' && !isTV) || (Platform.OS === 'ios' && !!backupFolderModule);
 
 /**
  * Lets the user choose where backups go, outside uwumi's storage. Android keeps the folder's URI; iOS a bookmark of
  * it, as its access ends when the app closes. Throws when cancelled.
  */
-export const pickBackupFolder = async () => {
+const pickBackupFolder = async () => {
   if (!supportsBackupFolder()) throw new Error('Update uwumi to choose a backup location');
   const folder = await Directory.pickDirectoryAsync();
   const saved =
@@ -384,14 +387,14 @@ export const needsBackupFolder = (
   }: { autoBackupDays: number; backupFolderUri: string | null } = usePreferencesStore.getState(),
 ) => supportsBackupFolder() && autoBackupDays > 0 && !backupFolderUri;
 
-/** Asks for the backup folder; false when the picker was closed or failed */
-export const chooseBackupFolder = async () => {
+export const chooseBackupFolder = async (): Promise<'picked' | 'cancelled' | 'failed'> => {
   try {
     await pickBackupFolder();
-    return true;
+    return 'picked';
   } catch (error) {
-    if (!isPickerCancelled(error)) console.warn('Backup folder picker failed:', error);
-    return false;
+    if (isPickerCancelled(error)) return 'cancelled';
+    console.warn('Backup folder picker failed:', error);
+    return 'failed';
   }
 };
 
@@ -451,33 +454,26 @@ const backupTarget = (): BackupTarget => {
   return directoryTarget(appBackupFolder());
 };
 
-/** The system picker was closed without choosing, rather than missing (Android TV) */
-export const isPickerCancelled = (error: unknown) =>
+const isPickerCancelled = (error: unknown) =>
   (error as { code?: string })?.code === 'ERR_PICKER_CANCELLED' || /cancel/i.test(String((error as Error)?.message));
 
 /**
- * Writes a backup and says where it went: the chosen folder, or only uwumi's own folder, which goes with the app (no
- * folder picker, as on Android TV). Asks for a folder the first time; null when that picker is cancelled, with nothing
- * written. iOS builds without the folder module share the backup out instead (`shared`, or `app` when not).
+ * Writes a backup and says where it went: the chosen folder, or only uwumi's own folder, which goes with the app. Asks
+ * for a folder the first time; null when that picker is cancelled, with nothing written. iOS builds without the folder
+ * module share the backup out (`shared`, or `app` when not).
  */
 export const saveBackup = async (
   name = backupFileName(new Date()),
 ): Promise<{ name: string; where: 'folder' | 'shared' | 'app' } | null> => {
   const json = JSON.stringify(createBackup());
   if (supportsBackupFolder()) {
-    let inAppFolder = false;
-    if (!usePreferencesStore.getState().backupFolderUri) {
-      try {
-        await pickBackupFolder();
-      } catch (error) {
-        if (isPickerCancelled(error)) return null;
-        inAppFolder = true;
-      }
-    }
-    const target = inAppFolder ? directoryTarget(appBackupFolder()) : backupTarget();
-    return { name: await target.write(name, json), where: inAppFolder ? 'app' : 'folder' };
+    const chosen = usePreferencesStore.getState().backupFolderUri ? 'picked' : await chooseBackupFolder();
+    if (chosen === 'cancelled') return null;
+    const target = chosen === 'picked' ? backupTarget() : directoryTarget(appBackupFolder());
+    return { name: await target.write(name, json), where: chosen === 'picked' ? 'folder' : 'app' };
   }
   const written = await directoryTarget(appBackupFolder()).write(name, json);
+  if (Platform.OS !== 'ios') return { name: written, where: 'app' };
   const { action } = await Share.share({ url: new File(appBackupFolder(), written).uri });
   return { name: written, where: action === Share.sharedAction ? 'shared' : 'app' };
 };

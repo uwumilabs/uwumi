@@ -1,18 +1,9 @@
-import React, { useState } from 'react';
-import { Text, View } from 'react-native';
-import { isCompatibleEntry, type ExtensionManifest } from 'react-native-consumet/core';
+import React from 'react';
 import { useToast } from '@/components/ui/heroui';
-import { ExtensionPick } from '@/features/extensions/components/FirstRunSheet';
-import { installExtensions, isRecommended, offerLine, offeredExtensions } from '@/features/extensions/extensions';
-import { isOfficialRepository, repositoryOf, useExtensionStore } from '@/stores/useExtensionStore';
+import { ExtensionPickList } from '@/features/extensions/components/FirstRunSheet';
+import { installExtensions, installFailure } from '@/features/extensions/extensions';
 import { useOnboardingStore } from '@/stores/useOnboardingStore';
 import { OnboardingPage, type Flow } from './OnboardingPage';
-
-const GROUPS: [string, ExtensionManifest['category']][] = [
-  ['Anime', 'anime'],
-  ['Manga', 'manga'],
-  ['Movies and TV', 'movies'],
-];
 
 /**
  * Pick extensions from the repositories added: the recommended ones ticked. Installing runs on in the background, so
@@ -20,35 +11,19 @@ const GROUPS: [string, ExtensionManifest['category']][] = [
  */
 export const ExtensionsPage = ({ flow }: { flow: Flow }) => {
   const { toast } = useToast();
-  const registry = useExtensionStore((state) => state.registry);
-  const [ticked, setTicked] = useState<Record<string, boolean>>({});
-
-  const extensions = registry.extensions.filter(isCompatibleEntry);
-  const isTicked = (extension: ExtensionManifest) => ticked[extension.id] ?? isRecommended(extension);
-  const offered = GROUPS.map(([label, category]) => [label, offeredExtensions(extensions, category)] as const);
-  const chosen = offered.flatMap(([, ofType]) => ofType).filter(isTicked);
+  const { listed, chosen } = flow.picks;
 
   const install = () => {
     useOnboardingStore.getState().markSourcesPicked();
     if (chosen.length) {
-      flow.setScene({ extensions: { picked: chosen.length, installed: 0 } });
-      let installed = 0;
-      void installExtensions(chosen, (_, done) => {
-        if (done) installed += 1;
-        flow.setScene({ extensions: { picked: chosen.length, installed } });
-      }).then((failed) => {
-        if (failed.length)
-          toast.show({
-            variant: 'danger',
-            label: `Couldn't install ${failed.join(', ')}`,
-            description: 'Try again from Settings › Extensions.',
-          });
+      void installExtensions(chosen).then((failed) => {
+        if (failed.length) toast.show(installFailure(failed));
       });
     }
     flow.next();
   };
 
-  if (!extensions.length) {
+  if (!listed) {
     return (
       <OnboardingPage
         testID="onboarding-extensions-empty"
@@ -69,35 +44,7 @@ export const ExtensionsPage = ({ flow }: { flow: Flow }) => {
         label: chosen.length ? `Install ${chosen.length}` : 'Continue',
         onPress: install,
       }}>
-      {offered.map(
-        ([label, ofType]) =>
-          ofType.length > 0 && (
-            <View key={label}>
-              <Text className="pb-1 text-xs font-semibold uppercase tracking-wider text-subtle">{label}</Text>
-              {ofType.map((extension) => (
-                <ExtensionPick
-                  key={extension.id}
-                  testID="onboarding-extension"
-                  title={extension.name}
-                  detail={[
-                    extension.version,
-                    offerLine(extension),
-                    isOfficialRepository(repositoryOf(extension.id)) ? undefined : 'Untrusted',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  on={isTicked(extension)}
-                  onPress={() => {
-                    const on = !isTicked(extension);
-                    setTicked((state) => ({ ...state, [extension.id]: on }));
-                    const picked = chosen.length + (on ? 1 : -1);
-                    flow.setScene({ extensions: { picked, installed: 0 } });
-                  }}
-                />
-              ))}
-            </View>
-          ),
-      )}
+      <ExtensionPickList picks={flow.picks} testID="onboarding-extension" />
     </OnboardingPage>
   );
 };

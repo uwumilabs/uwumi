@@ -90,8 +90,8 @@ const count = (value: unknown, unit: string) =>
 
 /** "1999 · 1,180 eps", "1997 · 1,217 ch", a movie's year alone, or "Not yet released" before it starts */
 export const mediaDetails = (item: MediaItem, mediaType: MediaType) => {
-  if (item.status === MediaStatus.NOT_YET_AIRED) return 'Not yet released';
-  const year = item.releaseDate ? String(item.releaseDate).slice(0, 4) : undefined;
+  if (isNotOut(item)) return 'Not yet released';
+  const year = releaseYear(item);
   // A movie's one episode says nothing
   const length =
     mediaType === MediaType.MANGA
@@ -109,20 +109,33 @@ export const countryName = (code?: string) => (code ? (COUNTRIES[code] ?? code) 
 /** A movie, rather than a show with episodes: a movie's one episode has no number to show */
 export const isMovieType = (type?: string) => type === MediaFormat.MOVIE || type === TvType.MOVIE;
 
-type DatedInfo = {
+export type DatedInfo = {
   status?: unknown;
   releaseDate?: unknown;
   startDate?: { year?: number | null; month?: number | null; day?: number | null } | null;
 };
 
+const STATUS_LABELS: Partial<Record<string, string>> = {
+  [MediaStatus.ONGOING]: 'Releasing',
+  [MediaStatus.COMPLETED]: 'Finished',
+  [MediaStatus.NOT_YET_AIRED]: 'Not yet released',
+  [MediaStatus.HIATUS]: 'On hiatus',
+  [MediaStatus.CANCELLED]: 'Cancelled',
+};
+export const statusLabel = (status?: unknown) => (typeof status === 'string' ? STATUS_LABELS[status] : undefined);
+
+export const releaseYear = (info?: { releaseDate?: unknown }) =>
+  info?.releaseDate ? String(info.releaseDate).slice(0, 4) : undefined;
+
 /** A title that hasn't come out: AniList's "not yet released", or TMDB's planned, in-production and rumoured films */
 export const isNotOut = (info?: DatedInfo) => info?.status === MediaStatus.NOT_YET_AIRED;
 
+/** When a title comes or came out, as far as it's known: AniList's start date, else TMDB's release date or year */
+export const releaseDay = (info?: DatedInfo) =>
+  partialDate(info?.startDate) ?? calendarDate(info?.releaseDate) ?? releaseYear(info);
+
 /** "Coming Jul 2027", "Coming Feb 17, 2028", "Coming 2028", or "Not out yet" with no date */
 export const comingLabel = (info?: DatedInfo) => {
-  const day =
-    partialDate(info?.startDate) ??
-    calendarDate(info?.releaseDate) ??
-    (info?.releaseDate ? String(info.releaseDate).slice(0, 4) : undefined);
+  const day = releaseDay(info);
   return day ? `Coming ${day}` : 'Not out yet';
 };

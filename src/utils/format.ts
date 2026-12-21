@@ -65,3 +65,9 @@ export const calendarDate = (value: unknown) => {
   const [, year, month, day] = String(value ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/) ?? [];
   return year ? partialDate({ year: Number(year), month: Number(month), day: Number(day) }) : undefined;
 };
+
+/** "1 extension", "3 extensions": a count with its noun */
+export const countOf = (count: number, one: string, many = `${one}s`) =>
+  `${count.toLocaleString()} ${count === 1 ? one : many}`;
+
+export const withoutScheme = (url: string) => url.replace(/^https?:\/\//, '');

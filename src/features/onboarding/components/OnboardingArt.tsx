@@ -9,7 +9,10 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import Svg from 'react-native-svg';
+import { choiceLabel } from '@/components/ui/ChoiceDialog';
+import { AUTO_BACKUP_OPTIONS, RECOMMENDED_BACKUP_DAYS } from '@/features/data/backup';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
+import type { TitleLanguage } from '@/stores/usePreferencesStore';
 import { ARTWORK } from './artwork';
 
 export type SceneId =
@@ -22,15 +25,20 @@ export type SceneId =
   | 'network'
   | 'done';
 
-/** What a scene shows beyond being built: the step its page is on */
-export interface SceneStates {
+/** The steps of the pages that tell the illustration themselves */
+export interface PageScenes {
   restore?: 'pick' | 'confirm' | 'busy' | 'done' | 'failed';
-  repository?: 'idle' | 'checking' | 'verified' | 'untrusted' | 'failed';
-  /** How many tiles are ticked, and how many installed */
-  extensions?: { picked: number; installed: number };
-  titles?: 'english' | 'romaji' | 'native';
-  backup?: string;
-  network?: 'blocked' | 'working';
+  /** Days between automatic backups */
+  backup?: number;
+}
+
+/** What a scene shows beyond being built */
+export interface SceneStates extends PageScenes {
+  repository: 'idle' | 'checking' | 'verified' | 'untrusted' | 'failed';
+  /** How many tiles are ticked */
+  extensions: number;
+  titles: TitleLanguage;
+  network: 'blocked' | 'working';
 }
 
 type Theme = ReturnType<typeof useCurrentTheme>;
@@ -131,11 +139,11 @@ const Scene = ({
   states: SceneStates;
 }) => {
   const build = useDerivedValue(() => Math.min(Math.max(1 - Math.abs(position.get() - index) * 2, 0), 1));
-  const titles = states.titles ?? 'english';
+  const { titles } = states;
   const texts = {
     titleMain: TITLES[titles],
     titleAlt: titles === 'english' ? TITLES.romaji : TITLES.english,
-    backup: states.backup ?? 'Weekly',
+    backup: choiceLabel(AUTO_BACKUP_OPTIONS, states.backup ?? RECOMMENDED_BACKUP_DAYS) ?? '',
   };
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -157,13 +165,13 @@ export const OnboardingArt = ({
   current,
   position,
   width,
-  states = {},
+  states,
 }: {
   scenes: SceneId[];
   current: number;
   position: SharedValue<number>;
   width: number;
-  states?: SceneStates;
+  states: SceneStates;
 }) => {
   const theme = useCurrentTheme();
   const scale = width / W;

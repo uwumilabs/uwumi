@@ -6,29 +6,24 @@ import { ChoiceRow, ChoiceRowHost } from '@/components/ui/ChoiceRow';
 import { TabRow } from '@/components/ui/HorizontalTabs';
 import { SUBTITLE_LANGUAGES } from '@/constants/config';
 import {
-  chooseBackupFolder,
   AUTO_BACKUP_OPTIONS,
   backupFolderLabel,
+  chooseBackupFolder,
   needsBackupFolder,
+  RECOMMENDED_BACKUP_DAYS,
   supportsBackupFolder,
 } from '@/features/data/backup';
 import { DnsTestStatus } from '@/features/network/components/DnsTestStatus';
 import { useDnsTest } from '@/features/network/hooks/useDnsTest';
-import { serverAddress, serverUrl } from '@/features/network/servers';
+import { networkSummary, serverAddress, serverUrl } from '@/features/network/servers';
 import { useExternalSubtitleStore } from '@/stores/useExternalSubtitleStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { useOnboardingStore } from '@/stores/useOnboardingStore';
-import { usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
+import { TITLE_LANGUAGE_OPTIONS, usePreferencesStore, type TitleLanguage } from '@/stores/usePreferencesStore';
 import { deviceSubtitleLanguage } from '@/utils/subtitles';
-import { isTV } from '@/utils/tv';
 import { OnboardingPage, type Flow } from './OnboardingPage';
 
-// The illustration above shows a title in the language picked
-const TITLES: { key: TitleLanguage; label: string }[] = [
-  { key: 'english', label: 'English' },
-  { key: 'romaji', label: 'Romaji' },
-  { key: 'native', label: 'Native' },
-];
+const TITLE_TABS = TITLE_LANGUAGE_OPTIONS.map(({ label, value }) => ({ key: value, label }));
 
 const OFF = 'off';
 const SUBTITLE_OPTIONS: ChoiceOption<string>[] = [
@@ -65,12 +60,9 @@ export const PreferencesPage = ({ flow }: { flow: Flow }) => {
           <TabRow
             look="pill"
             testID="onboarding-title-language"
-            tabs={TITLES}
+            tabs={TITLE_TABS}
             value={titleLanguage}
-            onChange={(key) => {
-              setTitleLanguage(key as TitleLanguage);
-              flow.setScene({ titles: key as TitleLanguage });
-            }}
+            onChange={(key) => setTitleLanguage(key as TitleLanguage)}
           />
         </View>
         <View className="gap-2">
@@ -95,17 +87,16 @@ export const PreferencesPage = ({ flow }: { flow: Flow }) => {
   );
 };
 
-/** Automatic backups, Weekly picked as the page opens, and on Android the folder they go to */
+/** Automatic backups, Weekly picked as the page opens, and where a folder can be chosen, the one they go to */
 export const BackupPage = ({ flow }: { flow: Flow }) => {
   const backupFolderUri = usePreferencesStore((state) => state.backupFolderUri);
-  const [days, setDays] = useState(7);
-  const folder = supportsBackupFolder() && !isTV;
+  const [days, setDays] = useState(RECOMMENDED_BACKUP_DAYS);
+  const folder = supportsBackupFolder();
 
   const save = async () => {
-    // Without a folder Android's automatic backups wait, so one is asked for now
-    if (folder && needsBackupFolder({ autoBackupDays: days, backupFolderUri })) await chooseBackupFolder();
+    // Without a folder automatic backups wait, so one is asked for; closing the picker doesn't hold setup up
+    if (needsBackupFolder({ autoBackupDays: days, backupFolderUri })) await chooseBackupFolder();
     usePreferencesStore.getState().setAutoBackupDays(days);
-    // Asked here, so Home's card doesn't ask again
     useOnboardingStore.getState().setBackupCardAnswered(true);
     flow.next();
   };
@@ -122,11 +113,11 @@ export const BackupPage = ({ flow }: { flow: Flow }) => {
             key={value}
             testID="onboarding-backup-option"
             title={label}
-            description={value === 7 ? 'Recommended' : undefined}
+            description={value === RECOMMENDED_BACKUP_DAYS ? 'Recommended' : undefined}
             selected={days === value}
             onPress={() => {
               setDays(value);
-              flow.setScene({ backup: value ? label : 'Off' });
+              flow.setScene({ backup: value });
             }}
           />
         ))}
@@ -158,19 +149,23 @@ export const NetworkPage = ({ flow }: { flow: Flow }) => {
       body="Your network blocks TMDB, where uwumi gets film and show details. Encrypted DNS finds it another way."
       primary={{
         testID: 'onboarding-network-use',
-        label: 'Use Cloudflare',
+        label: `Use ${networkSummary(CLOUDFLARE)}`,
         onPress: () => {
-          useNetworkStore.getState().update({ dns: 'cloudflare', scope: 'meta' });
+          useNetworkStore.getState().update({ dns: CLOUDFLARE.dns, scope: 'meta' });
           flow.next();
         },
       }}
       secondary={{ testID: 'onboarding-network-skip', label: 'Not now', onPress: flow.next }}>
       <NativeList variant="card">
-        <NativeList.Item testID="onboarding-network-server" title="Encrypted DNS" description="Cloudflare · 1.1.1.1" />
+        <NativeList.Item
+          testID="onboarding-network-server"
+          title="Encrypted DNS"
+          description={`${networkSummary(CLOUDFLARE)} · ${serverAddress(CLOUDFLARE)}`}
+        />
         <NativeList.Item
           testID="onboarding-network-test"
           title="Test"
-          description="Reach TMDB through Cloudflare"
+          description={`Reach TMDB through ${networkSummary(CLOUDFLARE)}`}
           chevron={false}
           trailingLoading={test.state === 'checking'}
           onPress={() => void runTest()}

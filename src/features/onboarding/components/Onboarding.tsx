@@ -9,46 +9,23 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { isCompatibleEntry } from 'react-native-consumet/core';
 import { Button } from '@/components/ui/Button';
 import { IoniconsIcon } from '@/components/ui/Icons';
-import { choiceLabel } from '@/components/ui/ChoiceDialog';
-import { AUTO_BACKUP_OPTIONS } from '@/features/data/backup';
-import { isRecommended, offeredExtensions } from '@/features/extensions/extensions';
-import { useBackHandler } from '@/hooks/useBackHandler';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useShownWindowDimensions } from '@/hooks/useShownWindowDimensions';
-import { useExtensionStore } from '@/stores/useExtensionStore';
-import { useNetworkStore } from '@/stores/useNetworkStore';
-import { useOnboardingStore } from '@/stores/useOnboardingStore';
-import { usePreferencesStore } from '@/stores/usePreferencesStore';
-import { ENTER_EASING } from '@/utils/motion';
 import { ExtensionsPage } from './ExtensionsPage';
-import { ART_ASPECT, OnboardingArt, type SceneId, type SceneStates } from './OnboardingArt';
-import { OnboardingPage, PageLayoutContext, SetupCard, SetupRow, type Flow } from './OnboardingPage';
+import { ART_ASPECT, OnboardingArt, type SceneId } from './OnboardingArt';
+import { DonePage, PageLayoutContext, useSetupFlow, useSetupPosition, WelcomePage } from './OnboardingPage';
 import { BackupPage, NetworkPage, PreferencesPage } from './PreferencesPages';
 import { RepositoryPage } from './RepositoryPage';
 import { RestorePage } from './RestorePage';
 import { useTmdbBlocked } from '@/features/onboarding/hooks/useTmdbBlocked';
 
 const HEADER = 56;
-const TITLE_LABELS = { english: 'English', romaji: 'Romaji', native: 'Native' };
-
-/** How many extensions the extensions page starts with ticked, for its illustration before anything is touched */
-export const useRecommendedCount = () => {
-  const registry = useExtensionStore((state) => state.registry);
-  const extensions = registry.extensions.filter(isCompatibleEntry);
-  return (['anime', 'manga', 'movies'] as const)
-    .flatMap((category) => offeredExtensions(extensions, category))
-    .filter(isRecommended).length;
-};
 
 const Dot = ({ index, position }: { index: number; position: SharedValue<number> }) => {
   const theme = useCurrentTheme();
@@ -57,48 +34,6 @@ const Dot = ({ index, position }: { index: number; position: SharedValue<number>
     return { width: 6 + 14 * near, backgroundColor: interpolateColor(near, [0, 1], [theme.border, theme.accent]) };
   });
   return <Animated.View style={[{ height: 6, borderRadius: 3 }, style]} />;
-};
-
-/** The first page; TV has no restore (many boxes can't pick a file), so its second button skips setup */
-export const WelcomePage = ({ flow, tv = false }: { flow: Flow; tv?: boolean }) => (
-  <OnboardingPage
-    testID="onboarding-welcome"
-    title="Anime, manga, films and shows, in one place"
-    body="uwumi finds what to watch on AniList and TMDB, and plays it through extensions you choose."
-    primary={{ testID: 'onboarding-start', label: 'Get started', onPress: () => flow.goTo('repository') }}
-    secondary={
-      tv
-        ? { testID: 'onboarding-skip-setup', label: 'Skip', onPress: flow.finish }
-        : { testID: 'onboarding-have-backup', label: 'I have a backup', onPress: () => flow.goTo('restore') }
-    }
-  />
-);
-
-export const DonePage = ({ flow }: { flow: Flow }) => {
-  const theme = useCurrentTheme();
-  const installed = useExtensionStore((state) => Object.keys(state.installed).length);
-  const repositories = useExtensionStore((state) => state.repositories.length);
-  const autoBackupDays = usePreferencesStore((state) => state.autoBackupDays);
-  const titleLanguage = usePreferencesStore((state) => state.titleLanguage);
-  const tick = <IoniconsIcon name="checkmark" size={20} color={theme.success} />;
-  const backups = choiceLabel(AUTO_BACKUP_OPTIONS, autoBackupDays);
-  return (
-    <OnboardingPage
-      testID="onboarding-done"
-      title="You're all set"
-      body={
-        repositories ? "Here's what's ready." : 'Add a repository any time in Settings › Extensions to start playing.'
-      }
-      primary={{ testID: 'onboarding-finish', label: 'Start watching', onPress: flow.finish }}>
-      <SetupCard>
-        {installed > 0 && (
-          <SetupRow icon={tick} label={`${installed} ${installed === 1 ? 'extension' : 'extensions'} installed`} />
-        )}
-        {autoBackupDays > 0 && <SetupRow icon={tick} label={`Backups ${backups?.toLowerCase() ?? 'on'}`} />}
-        <SetupRow icon={tick} label={`Titles in ${TITLE_LABELS[titleLanguage]}`} last />
-      </SetupCard>
-    </OnboardingPage>
-  );
 };
 
 /**
@@ -110,16 +45,13 @@ export const Onboarding = () => {
   const insets = useSafeAreaInsets();
   const { width, height } = useShownWindowDimensions();
   const reducedMotion = useReducedMotion();
-  const position = useSharedValue(reducedMotion ? 0 : -0.5);
+  const { position, intro } = useSetupPosition();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const blocked = useTmdbBlocked();
-  const recommended = useRecommendedCount();
-  const dns = useNetworkStore((state) => state.dns);
   const [restored, setRestored] = useState(false);
   const [showNetwork, setShowNetwork] = useState(false);
   const [networkDecided, setNetworkDecided] = useState(false);
   const [index, setIndex] = useState(0);
-  const [scene, setScene] = useState<SceneStates>({});
   const [pageHeight, setPageHeight] = useState(0);
 
   const pages: SceneId[] = [
@@ -137,12 +69,6 @@ export const Onboarding = () => {
     if (index <= pages.indexOf('backup')) setShowNetwork(true);
   }
 
-  // The welcome scene builds in as setup first lays out, which is as the launch animation leaves (the root layout lets
-  // it go once setup shows), so one runs into the other
-  const intro = () => {
-    if (position.get() < 0) position.set(withDelay(150, withTiming(0, { duration: 900, easing: ENTER_EASING })));
-  };
-
   const onScroll = useAnimatedScrollHandler((event) => {
     if (width) position.set(event.contentOffset.x / width);
   });
@@ -154,25 +80,7 @@ export const Onboarding = () => {
   );
 
   const scrollTo = (target: number) => scrollRef.current?.scrollTo({ x: target * width, animated: !reducedMotion });
-  const flow: Flow = {
-    next: () => scrollTo(Math.min(index + 1, pages.length - 1)),
-    goTo: (step) => {
-      const target = pages.indexOf(step);
-      scrollTo(target >= 0 ? target : Math.min(index + 1, pages.length - 1));
-    },
-    setScene: (states) => setScene((current) => ({ ...current, ...states })),
-    // The root stack swaps setup for the app as the store says it's done
-    finish: () => useOnboardingStore.getState().finish(),
-  };
-
-  // Back steps through the pages. On the first it goes back to the app when setup was opened again from Settings;
-  // otherwise Android's own Back leaves the app, as setup is all there is
-  const replaying = useOnboardingStore((state) => state.replaying);
-  useBackHandler(index > 0 || replaying, () => {
-    if (index > 0) scrollTo(index - 1);
-    else flow.finish();
-    return true;
-  });
+  const { flow, states } = useSetupFlow(pages, index, scrollTo);
 
   const page = (step: SceneId) => {
     switch (step) {
@@ -195,21 +103,15 @@ export const Onboarding = () => {
     }
   };
 
-  // The illustration takes the width it can, up to 30% of the height on a short screen
   const artWidth = Math.min(width - 48, 380, (height * 0.3) / ART_ASPECT);
   const artHeight = artWidth * ART_ASPECT;
   const top = insets.top + HEADER + artHeight + 20;
-  const states: SceneStates = {
-    ...scene,
-    extensions: scene.extensions ?? { picked: recommended, installed: 0 },
-    network: dns === 'system' ? 'blocked' : 'working',
-  };
   const current = pages[index];
 
   return (
     <View testID="onboarding-screen" onLayout={intro} style={{ flex: 1, backgroundColor: theme.screenBackground }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <PageLayoutContext.Provider value={{ top, width, tv: false }}>
+        <PageLayoutContext.Provider value={{ top, width }}>
           <Animated.ScrollView
             ref={scrollRef}
             horizontal

@@ -3,14 +3,9 @@ import React, { useEffect, useEffectEvent, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { repositoryTransferModule } from '@/modules/repository-transfer/repositoryTransfer';
-import {
-  isSavedRepository,
-  missingRepositories,
-  useExtensionStore,
-  type RepositoryPreview,
-  type SavedRepository,
-} from '@/stores/useExtensionStore';
+import { checkRepository, repositoryName } from '@/features/extensions/extensions';
+import { readSentRepositories, repositoryTransferModule } from '@/modules/repository-transfer/repositoryTransfer';
+import { missingRepositories, type RepositoryPreview } from '@/stores/useExtensionStore';
 import { sendToTvLink } from '@/utils/routes';
 
 // The light border every QR code needs around it, in modules
@@ -55,28 +50,16 @@ const QrCode = ({ value, size }: { value: string; size: number }) => {
 /** What a phone sent, checked: the repositories to offer, and a line for each that couldn't be */
 export type Received = { previews: RepositoryPreview[]; failed: string[] };
 
-const messageOf = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
-
 /** Checks what a phone sent: each repository this TV doesn't have, fetched and verified with the keys the phone pinned */
 const checkReceived = async (body: string): Promise<Received> => {
-  let sent: unknown;
-  try {
-    sent = JSON.parse(body);
-  } catch {
-    return { previews: [], failed: ["What the phone sent isn't readable"] };
-  }
-  const list =
-    typeof sent === 'object' && sent !== null && Array.isArray((sent as { repositories?: unknown }).repositories)
-      ? ((sent as { repositories: unknown[] }).repositories.filter(isSavedRepository) as SavedRepository[])
-      : [];
+  const sent = readSentRepositories(body);
+  if (!sent) return { previews: [], failed: ["What the phone sent isn't readable"] };
   const previews: RepositoryPreview[] = [];
   const failed: string[] = [];
-  for (const { url, name, keys } of missingRepositories(list)) {
-    try {
-      previews.push(await useExtensionStore.getState().previewRepository(url, keys));
-    } catch (failure) {
-      failed.push(`${name ?? url}: ${messageOf(failure)}`);
-    }
+  for (const { url, name, keys } of missingRepositories(sent)) {
+    const result = await checkRepository(url, keys);
+    if ('error' in result) failed.push(`${repositoryName({ name, url })}: ${result.error}`);
+    else previews.push(result.preview);
   }
   return { previews, failed };
 };
