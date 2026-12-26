@@ -66,6 +66,15 @@ export const calendarDate = (value: unknown) => {
   return year ? partialDate({ year: Number(year), month: Number(month), day: Number(day) }) : undefined;
 };
 
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** `2026-12-26` on this device's clock */
+export const localDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+/** `14:05:09`, its parts joined by `separator` */
+export const localClock = (date: Date, separator: string) =>
+  [date.getHours(), date.getMinutes(), date.getSeconds()].map(pad).join(separator);
+
 /** "1 extension", "3 extensions": a count with its noun */
 export const countOf = (count: number, one: string, many = `${one}s`) =>
   `${count.toLocaleString()} ${count === 1 ? one : many}`;

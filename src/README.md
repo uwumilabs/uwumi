@@ -15,7 +15,13 @@ src/
 │   ├── updates/     app and OTA update checks and their dialogs
 │   ├── data/        Settings → Data and storage: backups, cache
 │   ├── favorites/   new-episode alerts for favorites
-│   └── network/     Settings → Network: encrypted DNS
+│   ├── network/     Settings → Network: encrypted DNS
+│   ├── extensions/  extensions and repositories, the first-run sheet, sending repositories to a TV
+│   ├── onboarding/  first-launch setup
+│   ├── search/      the search screen
+│   ├── settings/    Settings on TV: two panes
+│   ├── announcements/ news from the website: Home's card and the list
+│   └── more/        the More tab and its badges
 ├── api/           server data: every TanStack Query hook and fetcher
 ├── stores/        saved state (what a backup saves) and state several features share
 ├── components/    shared UI
@@ -26,7 +32,7 @@ src/
 │   └── native/      Compose and SwiftUI controls
 ├── hooks/         shared hooks
 ├── lib/           files that set up or wrap a library (MMKV, TanStack Query, fetch, files, sharing, haptics, notifications)
-├── utils/         pure helpers (TV, formatting, routes, media and episode fields, subtitles)
+├── utils/         pure helpers (TV, formatting, routes, media and episode fields, subtitles, app versions)
 ├── constants/     config and shared types
 ├── themes/        CSS themes and the generated theme.ts
 ├── modules/       native modules, one folder each (Kotlin, Swift and the TS wrapper)

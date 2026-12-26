@@ -11,9 +11,10 @@ import { showUndoToast } from '@/components/ui/UndoToast';
 import { HUXStack, HUYStack, ThemedView } from '@/components/ui/ui-primitives';
 import TVFocusWrapper from '@/components/tv/TVFocusWrapper';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
-import { APP_VERSION } from '@/features/updates/hooks/useUpdateChecker';
+import { APP_VERSION } from '@/utils/version';
 import { runningOtaVersion } from '@/features/updates/hooks/useOtaUpdates';
 import { clearErrorLog, restoreErrorLog, useErrorLogStore, type LogEntry } from '@/stores/useErrorLogStore';
+import { localClock, localDay } from '@/utils/format';
 import { isTV } from '@/utils/tv';
 
 // Longer than three lines of the row's text
@@ -22,12 +23,7 @@ const LONG_MESSAGE = 120;
 const TEXT_INSET = 14;
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
-const pad = (n: number) => String(n).padStart(2, '0');
-
-const timestamp = (at: number) => {
-  const date = new Date(at);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-};
+const timestamp = (at: number) => `${localDay(new Date(at))} ${localClock(new Date(at), ':')}`;
 
 const shortTime = (at: number) =>
   new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });

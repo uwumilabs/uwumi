@@ -9,8 +9,11 @@ export interface ListItemProps {
   testID?: string;
   description?: string;
   icon?: IoniconProps['name'];
-  /** A count before the chevron, such as source updates, in the theme's danger colours: iOS Settings' badge shape, Material's Badge on Android */
-  badge?: string;
+  /**
+   * A count (0 shows nothing) or a word before the chevron, such as source updates, in the theme's danger colours: iOS
+   * Settings' badge shape, Material's Badge on Android
+   */
+  badge?: string | number;
   /** Value at the end of the row, drawn natively. Pressable rows show a chevron when it's left out. */
   trailing?: string;
   /** A spinner in place of `trailing`, e.g. while checking */

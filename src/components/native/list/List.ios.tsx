@@ -127,7 +127,7 @@ const Item = ({
                 // Drawn over the row's padding rather than making the row taller than its neighbours
                 padding({ vertical: -2 }),
               ]}>
-              {badge}
+              {String(badge)}
             </Text>
           ) : null}
           <Trailing

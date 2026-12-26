@@ -34,9 +34,20 @@ interface RailItemProps {
   /** From TabTrigger: whether this is the current tab */
   isFocused?: boolean;
   onPress?: () => void;
+  badge?: number;
 }
 
-const RailItem = ({ label, testID, icon, glyph, expanded, itemRef, isFocused: selected, onPress }: RailItemProps) => {
+const RailItem = ({
+  label,
+  testID,
+  icon,
+  glyph,
+  expanded,
+  itemRef,
+  isFocused: selected,
+  onPress,
+  badge,
+}: RailItemProps) => {
   const theme = useCurrentTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -48,7 +59,7 @@ const RailItem = ({ label, testID, icon, glyph, expanded, itemRef, isFocused: se
       onBlur={() => setFocused(false)}
       accessibilityRole="tab"
       accessibilityState={{ selected }}
-      accessibilityLabel={label}
+      accessibilityLabel={badge ? `${label}, ${badge}` : label}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -62,11 +73,30 @@ const RailItem = ({ label, testID, icon, glyph, expanded, itemRef, isFocused: se
         borderWidth: 2,
         borderColor: focused ? theme.foreground : 'transparent',
       }}>
-      {glyph ? (
-        <IoniconsIcon name={glyph} size={28} color={theme.foreground} />
-      ) : (
-        <Image source={icon} style={{ width: 28, height: 28, tintColor: theme.foreground }} />
-      )}
+      <View>
+        {glyph ? (
+          <IoniconsIcon name={glyph} size={28} color={theme.foreground} />
+        ) : (
+          <Image source={icon} style={{ width: 28, height: 28, tintColor: theme.foreground }} />
+        )}
+        {!!badge && (
+          <View
+            style={{
+              position: 'absolute',
+              left: 14,
+              top: -10,
+              minWidth: 20,
+              height: 20,
+              borderRadius: 10,
+              paddingHorizontal: 5,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.danger,
+            }}>
+            <Text style={{ color: theme.dangerForeground, fontSize: 12, fontWeight: '700' }}>{badge}</Text>
+          </View>
+        )}
+      </View>
       {expanded && (
         <Text numberOfLines={1} style={{ color: theme.foreground, fontSize: 16, fontWeight: '700' }}>
           {label}
@@ -103,7 +133,13 @@ const RailBackHandler = ({ railFocused, focusTab }: { railFocused: boolean; focu
  * Android TV's tabs: a rail on the left, icons only, that widens to show labels while it has focus. Entering it
  * lands on the current tab, and OK switches tabs (moving through it doesn't). Phones keep NativeTabs.
  */
-export const TVTabs = () => {
+export const TVTabs = ({
+  badges = {},
+  settingsBadge,
+}: {
+  badges?: Partial<Record<string, number>>;
+  settingsBadge?: number;
+}) => {
   const theme = useCurrentTheme();
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
@@ -150,6 +186,7 @@ export const TVTabs = () => {
                   label={label}
                   testID={testID}
                   icon={icon}
+                  badge={badges[name]}
                   expanded={expanded}
                   itemRef={(view) => {
                     itemRefs.current[name] = view;
@@ -163,6 +200,7 @@ export const TVTabs = () => {
               label={SETTINGS_SCREENS.settings.title}
               testID="tab-settings"
               glyph="settings-outline"
+              badge={settingsBadge}
               expanded={expanded}
               itemRef={() => {}}
               onPress={() => router.push(SETTINGS_SCREENS.settings.href)}

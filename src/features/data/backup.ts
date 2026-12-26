@@ -25,6 +25,7 @@ import { UWUMI_DIR, ensureDirectory } from '@/lib/files';
 import { MediaType } from '@/constants/types';
 import type { ThemeName } from '@/themes/theme';
 import { backupFolderModule } from '@/modules/backup-folder/backupFolder';
+import { localClock, localDay } from '@/utils/format';
 import { isTV } from '@/utils/tv';
 import { useChapterFilterStore, useEpisodeFilterStore, type FilterStore } from '@/stores/useEpisodeFilterStore';
 
@@ -333,13 +334,9 @@ export const restoreBackup = async (
   };
 };
 
-const pad = (value: number) => String(value).padStart(2, '0');
-
 /** `uwumi_2026-11-02_14-30-05.json`, or `uwumi_auto_…` for an automatic one */
 export const backupFileName = (date: Date, auto = false) =>
-  `${auto ? AUTO_PREFIX : 'uwumi_'}${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(
-    date.getHours(),
-  )}-${pad(date.getMinutes())}-${pad(date.getSeconds())}.json`;
+  `${auto ? AUTO_PREFIX : 'uwumi_'}${localDay(date)}_${localClock(date, '-')}.json`;
 
 /** uwumi's own folder, where there's no folder to choose (Android TV, older iOS builds) */
 const appBackupFolder = () => ensureDirectory(`${UWUMI_DIR}/backups`);

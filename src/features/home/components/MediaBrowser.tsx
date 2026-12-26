@@ -37,6 +37,7 @@ import { continueWatchingEpisodeLabel } from '@/features/history/hooks/useHistor
 import { RippleButton, ThemedView } from '@/components/ui/ui-primitives';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { HomeHero } from './HomeHero';
+import { HomeAnnouncement } from '@/features/announcements/components/AnnouncementCard';
 import { AutoBackupCard } from '@/features/data/components/AutoBackupCard';
 import { useHomeHeroStore } from '@/features/home/stores/useHomeHeroStore';
 import { PerfProfiler } from '@/perf/perfHarness';
@@ -339,9 +340,10 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
         </RippleButton>
       </View>
 
+      <HomeAnnouncement />
       {!isTV && <AutoBackupCard />}
 
-      {/* Moves up into the room the backup card leaves as it goes */}
+      {/* Moves up into the room the cards above leave as they go */}
       <Animated.View className="gap-6" layout={closeGap}>
         {!isTV && <TrendingSpotlight mediaType={mediaType} />}
 

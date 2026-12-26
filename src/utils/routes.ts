@@ -154,6 +154,7 @@ export const SETTINGS_SCREENS = {
   repositories: { title: 'Repositories', href: '/(settings)/repositories' },
   history: { title: 'History', href: '/(settings)/history' },
   statistics: { title: 'Statistics', href: '/(settings)/statistics' },
+  announcements: { title: 'Announcements', href: '/(settings)/announcements' },
   data: { title: 'Data and storage', href: '/(settings)/data' },
   network: { title: 'Network', href: '/(settings)/network' },
   developer: { title: 'Developer', href: '/(settings)/developer' },

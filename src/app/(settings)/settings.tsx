@@ -145,7 +145,7 @@ const Settings = () => {
           testID="settings-row-extensions"
           icon={icon('extension-puzzle-outline' as const)}
           title={SETTINGS_SCREENS.extensions.title}
-          badge={IOS && sources.updates ? String(sources.updates) : undefined}
+          badge={IOS ? sources.updates : undefined}
           description={summary(extensions)}
           onPress={go('extensions')}
         />

@@ -30,6 +30,7 @@ export const EXTERNAL_LINKS = {
   PROJECT_WEBSITE: DASH_URL,
   PRIVACY_POLICY: `${DASH_URL}/privacy`,
   REPOSITORY_GUIDE: `${DASH_URL}/help/repositories`,
+  ANNOUNCEMENTS: `${DASH_URL}/announcements.json`,
   PLAY_LISTING: 'https://play.google.com/store/apps/details?id=com.x2004durgesh.uwumi',
   // Shared links open here: in the app where Android verified it (dash/public/.well-known), else on the dash's page
   SHARE_LINK_BASE: DASH_URL,
