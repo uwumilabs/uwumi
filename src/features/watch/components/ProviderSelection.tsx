@@ -39,7 +39,7 @@ const ProviderSelection = ({
   isDubbed?: string;
   /** `sm` beside the server panel's Try again */
   size?: 'sm' | 'md';
-  /** TV: take the focus as it mounts, as the server card's only way on while it waits */
+  /** TV: take the focus as it mounts */
   tvFocus?: boolean;
 }) => {
   const [open, setOpen] = useState(false);

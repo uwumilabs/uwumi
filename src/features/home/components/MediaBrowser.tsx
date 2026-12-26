@@ -33,7 +33,7 @@ import {
   useContinueWatchingItems,
   type ContinueWatchingFocus,
 } from '@/features/history/components/ContinueWatchingRow';
-import { continueWatchingEpisodeLabel } from '@/features/history/hooks/useHistory';
+import { continueWatchingStatus, continueWatchingTitle } from '@/features/history/hooks/useHistory';
 import { RippleButton, ThemedView } from '@/components/ui/ui-primitives';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { HomeHero } from './HomeHero';
@@ -295,12 +295,8 @@ const MediaBrowserView: React.FC<MediaBrowserProps> = ({ mediaType }) => {
     const info = cachedMediaInfo(queryClient, { ...entry.infoParams, mediaType: entry.mediaType });
     showHero(mediaType, {
       kicker: 'Continue watching',
-      title: entry.showTitle,
-      meta: isCompleted
-        ? ['Watched', 'next episode']
-        : [continueWatchingEpisodeLabel(entry), minutesLeft ? `${minutesLeft} min left` : undefined].filter(
-            (part): part is string => !!part,
-          ),
+      title: continueWatchingTitle(entry),
+      meta: [...continueWatchingStatus(entry, isCompleted), ...(minutesLeft ? [`${minutesLeft} min left`] : [])],
       description: info ? descriptionText(info.description) : entry.watchParams.title,
       image: info?.cover || entry.watchParams.poster || entry.showImage,
       holdHint: 'Go to show, mark watched, remove',

@@ -71,6 +71,26 @@ export const continueWatchingEpisodeLabel = ({ watchParams }: ContinueWatchingEn
       ? seasonEpisodeLabel(watchParams.seasonNumber, watchParams.episodeNumber)
       : watchParams.seasonNumber && `S${watchParams.seasonNumber}`;
 
+/** The show's title, or the episode's when the show's never loaded */
+export const continueWatchingTitle = (entry: ContinueWatchingEntry) => entry.showTitle || entry.watchParams.title || '';
+
+/** The episode's own title, unless it's what the entry's already called */
+export const continueWatchingEpisodeTitle = (entry: ContinueWatchingEntry) => {
+  const { title } = entry.watchParams;
+  return title !== continueWatchingTitle(entry) ? title : undefined;
+};
+
+/** Nothing's left after a finished movie or a show's last episode; a next episode not known yet still counts */
+export const leftToContinue = (entry: ContinueWatchingEntry, isCompleted: boolean) =>
+  !isCompleted || (!isMovieType(entry.watchParams.type) && entry.hasNextEpisode !== false);
+
+/** What the entry opens, in words: the episode where it was left, or the next one once it's finished */
+export const continueWatchingStatus = (entry: ContinueWatchingEntry, isCompleted: boolean) => {
+  if (isCompleted) return ['Watched', 'next episode'];
+  const label = continueWatchingEpisodeLabel(entry);
+  return label ? [label] : [];
+};
+
 export type MangaHistoryEntry = { key: string; progress: MangaProgress };
 
 /** The last chapter read, at the page it was left on */

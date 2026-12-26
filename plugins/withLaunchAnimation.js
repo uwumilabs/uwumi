@@ -19,9 +19,9 @@ const FILE = path.basename(ANIMATION);
 const TAG = 'uwumi-launch-animation';
 
 // lottie-react-native's own version, so the app and the library link one Lottie
-const lottieAndroidVersion = (projectRoot) => {
+const lottieAndroidVersion = () => {
   const gradle = fs.readFileSync(
-    path.join(projectRoot, 'node_modules/lottie-react-native/android/build.gradle'),
+    path.join(path.dirname(require.resolve('lottie-react-native/package.json')), 'android/build.gradle'),
     'utf8',
   );
   const version = gradle.match(/com\.airbnb\.android:lottie:([\d.]+)/)?.[1];
@@ -29,17 +29,17 @@ const lottieAndroidVersion = (projectRoot) => {
   return version;
 };
 
-const withAndroid = (config) => {
-  // Kotlin inline modules compile in the expo project, which lottie-react-native's dependency doesn't reach
-  config = withProjectBuildGradle(config, (config) => {
-    const lottie = `com.airbnb.android:lottie:${lottieAndroidVersion(config.modRequest.projectRoot)}`;
+// Kotlin inline modules compile in the expo project, which the app's dependencies don't reach, so a library one needs
+// goes in there. `library` is read as the Gradle file is written, not whenever the config loads (expo start, OTA exports)
+const withExpoProjectLibrary = (config, tag, library) =>
+  withProjectBuildGradle(config, (config) => {
     config.modResults.contents = mergeContents({
-      tag: TAG,
+      tag,
       src: config.modResults.contents,
       newSrc: [
         "project(':expo') {",
         "  pluginManager.withPlugin('com.android.library') {",
-        `    dependencies { implementation("${lottie}") }`,
+        `    dependencies { implementation("${library()}") }`,
         '  }',
         '}',
       ].join('\n'),
@@ -49,6 +49,9 @@ const withAndroid = (config) => {
     }).contents;
     return config;
   });
+
+const withAndroid = (config) => {
+  config = withExpoProjectLibrary(config, TAG, () => `com.airbnb.android:lottie:${lottieAndroidVersion()}`);
 
   config = withMainApplication(config, (config) => {
     config.modResults.contents = mergeContents({
@@ -152,3 +155,4 @@ const withIos = (config) => {
 };
 
 module.exports = (config) => withIos(withAndroid(config));
+module.exports.withExpoProjectLibrary = withExpoProjectLibrary;

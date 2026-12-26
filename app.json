@@ -182,6 +182,8 @@
       ],
       "./plugins/withCastDialogTheme",
       "./plugins/withLaunchAnimation",
+      "./plugins/withAppShortcuts",
+      "./plugins/withWatchNext",
       "./plugins/withNitroDns",
       "expo-document-picker",
       "expo-status-bar"

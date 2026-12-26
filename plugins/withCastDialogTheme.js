@@ -14,24 +14,33 @@ const BACKGROUND = `<?xml version="1.0" encoding="utf-8"?>
 </shape>
 `;
 
-const readThemes = (projectRoot) => {
+const themeSources = (projectRoot) => {
   const source = fs.readFileSync(path.join(projectRoot, 'src/themes/theme.ts'), 'utf8');
-  return [...source.matchAll(/'([\w-]+)': \{([^}]*)\}/g)].map(([, name, body]) => {
-    const color = (key) => {
+  return [...source.matchAll(/'([\w-]+)': \{([^}]*)\}/g)].map(([, name, body]) => ({
+    name,
+    color: (key) => {
       const value = body.match(new RegExp(`\\b${key}: '(#[0-9A-Fa-f]{6})'`))?.[1];
-      if (!value) throw new Error(`withCastDialogTheme: theme ${name} has no hex ${key}`);
+      if (!value) throw new Error(`src/themes/theme.ts: theme ${name} has no hex ${key}`);
       return value;
-    };
-    // The same colours as castDialogColors in src/modules/cast-dialog/castDialog.ts, which iOS uses
-    return {
-      name: name.replace(/-/g, '_'),
-      dark: name.endsWith('-dark'),
-      background: color('overlay'),
-      text: color('overlayForeground'),
-      secondaryText: color('muted'),
-      accent: color('accent'),
-    };
-  });
+    },
+  }));
+};
+
+const readThemes = (projectRoot) =>
+  // The same colours as castDialogColors in src/modules/cast-dialog/castDialog.ts, which iOS uses
+  themeSources(projectRoot).map(({ name, color }) => ({
+    name: name.replace(/-/g, '_'),
+    dark: name.endsWith('-dark'),
+    background: color('overlay'),
+    text: color('overlayForeground'),
+    secondaryText: color('muted'),
+    accent: color('accent'),
+  }));
+
+const themeColor = (projectRoot, theme, key) => {
+  const source = themeSources(projectRoot).find(({ name }) => name === theme);
+  if (!source) throw new Error(`src/themes/theme.ts has no theme ${theme}`);
+  return source.color(key);
 };
 
 const styles = (themes) =>
@@ -79,3 +88,4 @@ const withCastDialogTheme = (config) =>
   ]);
 
 module.exports = withCastDialogTheme;
+module.exports.themeColor = themeColor;

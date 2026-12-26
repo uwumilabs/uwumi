@@ -1,7 +1,11 @@
 import {
   continueWatchingEpisodeLabel,
+  continueWatchingEpisodeTitle,
   continueWatchingHref,
   continueWatchingInfoHref,
+  continueWatchingStatus,
+  continueWatchingTitle,
+  leftToContinue,
   mangaInfoHref,
   mangaPageLabel,
   mangaProgressHref,
@@ -98,14 +102,13 @@ const ContinueWatchingCard = memo(({ entry, width, preferredFocus, onFocus }: Co
   const restore = useContinueWatchingStore((state) => state.restore);
   const toggleWatched = useWatchProgressStore((state) => state.toggleWatched);
   const { toast } = useToast();
-  const { title: episodeTitle, poster } = entry.watchParams;
+  const { poster } = entry.watchParams;
   const episodeLabel = continueWatchingEpisodeLabel(entry);
-  const showTitle = entry.showTitle || episodeTitle || '';
+  const showTitle = continueWatchingTitle(entry);
 
   // "EP 3 · Black Guardian", or how long is left when the episode has no title of its own
-  const detail =
-    episodeTitle && episodeTitle !== entry.showTitle ? episodeTitle : minutesLeft ? `${minutesLeft}m left` : undefined;
-  const caption = isCompleted ? 'Watched · next episode' : [episodeLabel, detail].filter(Boolean).join(' · ');
+  const detail = continueWatchingEpisodeTitle(entry) ?? (minutesLeft ? `${minutesLeft}m left` : undefined);
+  const caption = [...continueWatchingStatus(entry, isCompleted), !isCompleted && detail].filter(Boolean).join(' · ');
 
   const actions: MenuAction[] = [
     ...(isCompleted
@@ -172,15 +175,9 @@ export const useContinueWatchingItems = (mediaType: MediaType) => {
       .map((entry) => entry.uniqueId)
       .join('|'),
   );
-  // Nothing left to continue after a finished movie or an anime's last episode
   return useMemo(() => {
     const finished = new Set(finishedKey.split('|'));
-    return history
-      .filter(
-        (entry) =>
-          !(finished.has(entry.uniqueId) && (isMovieType(entry.watchParams.type) || entry.hasNextEpisode === false)),
-      )
-      .slice(0, ROW.maxItems);
+    return history.filter((entry) => leftToContinue(entry, finished.has(entry.uniqueId))).slice(0, ROW.maxItems);
   }, [history, finishedKey]);
 };
 

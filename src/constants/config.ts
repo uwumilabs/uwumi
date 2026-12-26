@@ -17,6 +17,8 @@ export const OFFICIAL_REPOSITORY_URL =
 
 const GITHUB_REPO = 'uwumilabs/uwumi';
 const GITHUB_REPOSITORY = `https://github.com/${GITHUB_REPO}`;
+// app.json's scheme: the app's own links (`uwumi://watch/anime?…`)
+export const APP_SCHEME = 'uwumi';
 // The dash; app.json's Android intent filter repeats its host
 export const DASH_HOST = 'uwumi.vercel.app';
 const DASH_URL = `https://${DASH_HOST}`;

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { notOnProvider } from '@/utils/episodes';
 import { describeError } from '@/utils/errors';
+import { focusOnMount } from '@/utils/tv';
 import {
   ActivityIndicator,
   Pressable,
@@ -128,7 +129,8 @@ export const ServerStatusScreen = ({
   onRetry?: () => void;
   /** Opens the error log (Settings › Developer), where each server's own error is */
   onDetails?: () => void;
-  changeProvider: ReactNode;
+  /** Asked to take the TV focus when there's no Try again to take it */
+  changeProvider: (tvFocus: boolean) => ReactNode;
 }) => {
   const { accent } = useCurrentTheme();
   const current = chips.findIndex((chip) => chip.state === 'current');
@@ -224,11 +226,11 @@ export const ServerStatusScreen = ({
           )}
           <HUXStack className="flex-wrap items-center gap-2.5">
             {canRetry && (
-              <Button testID="server-status-retry" size="sm" variant="primary" hasTVPreferredFocus onPress={onRetry}>
+              <Button testID="server-status-retry" size="sm" variant="primary" ref={focusOnMount} onPress={onRetry}>
                 <Button.Label>Try again</Button.Label>
               </Button>
             )}
-            {changeProvider}
+            {changeProvider(!canRetry)}
             {onDetails && (phase === 'exhausted' || phase === 'unavailable') && (
               <Button testID="server-status-details" size="sm" variant="ghost" onPress={onDetails}>
                 <Button.Label>Details</Button.Label>

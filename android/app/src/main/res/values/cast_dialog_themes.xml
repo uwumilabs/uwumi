@@ -71,18 +71,18 @@
     <item name="android:colorBackground">#ece6f0</item>
     <item name="android:textColorPrimary">#1b1b22</item>
     <item name="android:textColorSecondary">#625f68</item>
-    <item name="android:textColorLink">#f38020</item>
-    <item name="android:colorAccent">#f38020</item>
-    <item name="android:colorControlActivated">#f38020</item>
-    <item name="colorAccent">#f38020</item>
-    <item name="colorControlActivated">#f38020</item>
-    <item name="colorPrimary">#f38020</item>
-    <item name="colorPrimaryDark">#f38020</item>
+    <item name="android:textColorLink">#dc6a0c</item>
+    <item name="android:colorAccent">#dc6a0c</item>
+    <item name="android:colorControlActivated">#dc6a0c</item>
+    <item name="colorAccent">#dc6a0c</item>
+    <item name="colorControlActivated">#dc6a0c</item>
+    <item name="colorPrimary">#dc6a0c</item>
+    <item name="colorPrimaryDark">#dc6a0c</item>
     <item name="android:borderlessButtonStyle">@style/UwumiCastDialogButton_cloudflare_light</item>
   </style>
   <!-- The app's Material 3 theme makes the dialog's buttons MaterialButtons, which ignore colorPrimary above -->
   <style name="UwumiCastDialogButton_cloudflare_light" parent="Widget.Material3.Button.TextButton">
-    <item name="android:textColor">#f38020</item>
+    <item name="android:textColor">#dc6a0c</item>
   </style>
   <style name="UwumiCastDialogOverlay_cloudflare_light">
     <item name="mediaRouteTheme">@style/UwumiCastDialog_cloudflare_light</item>
@@ -156,9 +156,9 @@
 
   <style name="UwumiCastDialog_doom_light" parent="Theme.MediaRouter.Light">
     <item name="android:windowBackground">@drawable/cast_dialog_background</item>
-    <item name="android:colorBackground">#ece6f0</item>
+    <item name="android:colorBackground">#2b2930</item>
     <item name="android:textColorPrimary">#ffffff</item>
-    <item name="android:textColorSecondary">#433f47</item>
+    <item name="android:textColorSecondary">#dddddd</item>
     <item name="android:textColorLink">#ff0000</item>
     <item name="android:colorAccent">#ff0000</item>
     <item name="android:colorControlActivated">#ff0000</item>
@@ -288,9 +288,9 @@
 
   <style name="UwumiCastDialog_matrix_light" parent="Theme.MediaRouter.Light">
     <item name="android:windowBackground">@drawable/cast_dialog_background</item>
-    <item name="android:colorBackground">#ece6f0</item>
+    <item name="android:colorBackground">#2b2930</item>
     <item name="android:textColorPrimary">#ffffff</item>
-    <item name="android:textColorSecondary">#3e3a42</item>
+    <item name="android:textColorSecondary">#d9d9d9</item>
     <item name="android:textColorLink">#00ff00</item>
     <item name="android:colorAccent">#00ff00</item>
     <item name="android:colorControlActivated">#00ff00</item>

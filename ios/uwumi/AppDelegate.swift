@@ -17,6 +17,15 @@ class AppDelegate: ExpoAppDelegate, ExpoReactNativeFactoryProvider {
 
   var reactNativeDelegate: ExpoReactNativeFactoryDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
+// @generated begin uwumi-app-shortcuts - expo prebuild (DO NOT MODIFY) sync-92dae02b9c40e2abdbc18f835f9bd1fdd1cad6ec
+  public override func application(
+    _ application: UIApplication,
+    performActionFor shortcutItem: UIApplicationShortcutItem,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    completionHandler(AppShortcuts.receive(shortcutItem))
+  }
+// @generated end uwumi-app-shortcuts
 
   public override func application(
     _ application: UIApplication,

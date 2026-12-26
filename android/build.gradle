@@ -45,3 +45,10 @@ project(':expo') {
   }
 }
 // @generated end uwumi-launch-animation
+// @generated begin uwumi-watch-next - expo prebuild (DO NOT MODIFY) sync-cdb3df0a9bb91e3e645acdf025784a2924cd5063
+project(':expo') {
+  pluginManager.withPlugin('com.android.library') {
+    dependencies { implementation("androidx.tvprovider:tvprovider:1.0.0") }
+  }
+}
+// @generated end uwumi-watch-next

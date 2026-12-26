@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useCurrentTheme } from '@/hooks/useCurrentTheme';
 import { useOtaUpdates } from '@/features/updates/hooks/useOtaUpdates';
 import { useEpisodeAlertTaps } from '@/features/favorites/episodeAlerts';
+import { useAppShortcutLinks } from '@/modules/app-shortcuts/appShortcuts';
 import { HEADER_OVER_PAGE, useNativeHeaderOptions } from '@/hooks/useNativeHeaderOptions';
 import { TopBannerContext } from '@/hooks/useScreenTopInset';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
@@ -79,6 +80,7 @@ const AppContent = () => {
   const headerOptions = useNativeHeaderOptions();
   useOtaUpdates();
   useEpisodeAlertTaps();
+  useAppShortcutLinks();
 
   const currentTheme = useCurrentTheme();
   const { isDark } = currentTheme;

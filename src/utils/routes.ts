@@ -1,7 +1,7 @@
 import { useLocalSearchParams, type Href } from 'expo-router';
 import type { MediaFormat, TvType } from 'react-native-consumet/core';
 import type { MediaFeedType, MediaType } from '@/constants/types';
-import { EXTERNAL_LINKS } from '@/constants/config';
+import { APP_SCHEME, EXTERNAL_LINKS } from '@/constants/config';
 import { episodeImage, episodeNumber, episodeSeason, type EpisodeContext, type EpisodeItem } from './episodes';
 import { META_PROVIDERS } from './media';
 
@@ -25,6 +25,26 @@ export type InfoParams = ShowParams & {
   season?: string;
 };
 
+/**
+ * A route as the app's own link (`uwumi://watch/anime?…`), for the system to open it: app shortcuts, TV's Watch Next.
+ * Groups like `(settings)` aren't part of a link.
+ */
+export const appLink = (href: string | { pathname: string; params: Record<string, string | undefined> }) => {
+  const pathname = typeof href === 'string' ? href : href.pathname;
+  const params = typeof href === 'string' ? {} : href.params;
+  const inPath = new Set<string>();
+  const path = pathname
+    .replace(/\[(\w+)\]/g, (_, key: string) => {
+      inPath.add(key);
+      return encodeURIComponent(params[key] ?? '');
+    })
+    .replace(/\/\([^/]+\)/g, '');
+  const query = queryString(
+    routeParams(Object.fromEntries(Object.entries(params).filter(([key]) => !inPath.has(key)))),
+  );
+  return `${APP_SCHEME}:/${path}${query ? `?${query}` : ''}`;
+};
+
 /** The values that are set, as strings: route params, and what's saved to open a route again */
 const routeParams = <T extends object>(values: T) =>
   Object.fromEntries(
@@ -32,6 +52,11 @@ const routeParams = <T extends object>(values: T) =>
       value === undefined || value === null || value === '' ? [] : [[key, String(value)]],
     ),
   ) as { [K in keyof T]: string };
+
+const queryString = (params: Record<string, string>) =>
+  Object.entries(params)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&');
 
 /** Continue watching and downloads save these to open the episode again */
 export type WatchParams = ShowParams & {
@@ -90,11 +115,7 @@ export const infoShareLink = ({
   season?: string | number;
 }) => {
   // The dash reads metaProvider to know where to look the title up
-  const query = Object.entries(
-    routeParams({ id, metaProvider: META_PROVIDERS[mediaType], type, title, episode, season }),
-  )
-    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
-    .join('&');
+  const query = queryString(routeParams({ id, metaProvider: META_PROVIDERS[mediaType], type, title, episode, season }));
   return `${EXTERNAL_LINKS.SHARE_LINK_BASE}/info/${mediaType}?${query}`;
 };
 
@@ -193,7 +214,6 @@ export const sendToTvHref = (to?: string, code?: string): Href => ({
  * (`app/+native-intent.tsx` hands them to the route as parameters).
  */
 export const sendToTvLink = (to: string, code: string) =>
-  `${EXTERNAL_LINKS.SHARE_LINK_BASE}/send-to-tv#to=${encodeURIComponent(to)}&code=${encodeURIComponent(code)}`;
+  `${EXTERNAL_LINKS.SHARE_LINK_BASE}/send-to-tv#${queryString({ to, code })}`;
 
-/** The Downloads screen as a deep link, for the download notification */
-export const DOWNLOADS_LINK = `uwumi:/${SETTINGS_SCREENS.downloads.href}`;
+export const DOWNLOADS_LINK = appLink(SETTINGS_SCREENS.downloads.href);

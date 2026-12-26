@@ -6,6 +6,7 @@ import { applyTheme, followDeviceTheme, useThemeStore } from '@/stores/useThemeS
 import { useDownloadStore } from '@/features/downloads/stores/useDownloadStore';
 import { clearCacheOnLaunch } from '@/features/data/cache';
 import { startEpisodeAlerts } from '@/features/favorites/episodeAlerts';
+import { startContinueWatchingElsewhere } from '@/features/history/continueWatchingElsewhere';
 import { runAutoBackupIfDue } from '@/features/data/backup';
 import { watchNetwork } from '@/lib/network';
 import { checkExtensionUpdates } from '@/features/extensions/autoUpdate';
@@ -50,6 +51,7 @@ launch(
   () => useDownloadStore.getState().initialize(),
   clearCacheOnLaunch,
   startEpisodeAlerts,
+  startContinueWatchingElsewhere,
   runAutoBackupIfDue,
   watchNetwork,
   checkExtensionUpdates,

@@ -15,6 +15,7 @@ import { Progress } from '@/components/native/progress/Progress';
 import {
   clearWatchHistory,
   continueWatchingEpisodeLabel,
+  continueWatchingTitle,
   mangaPageLabel,
   openContinueWatchingEntry,
   openMangaProgress,
@@ -142,7 +143,7 @@ const EpisodeHistoryRow = memo(({ entry }: { entry: ContinueWatchingEntry }) => 
   const { isCompleted, percent } = useEntryProgress(entry.uniqueId);
   return (
     <HistoryRow
-      title={entry.showTitle || entry.watchParams.title}
+      title={continueWatchingTitle(entry)}
       caption={[continueWatchingEpisodeLabel(entry), timeFormat.format(entry.updatedAt)].filter(Boolean).join(' · ')}
       image={entry.watchParams.poster || entry.showImage}
       imageStyle={EPISODE_THUMB}

@@ -718,14 +718,9 @@ const Watch = () => {
               : rotation.retryAll
           }
           onDetails={openDetails}
-          changeProvider={
-            <ProviderSelection
-              mediaType={mediaType}
-              isDubbed={params.isDubbed}
-              size="sm"
-              tvFocus={phase === 'finding' || phase === 'missing'}
-            />
-          }
+          changeProvider={(tvFocus) => (
+            <ProviderSelection mediaType={mediaType} isDubbed={params.isDubbed} size="sm" tvFocus={tvFocus} />
+          )}
         />
         {leavingCover}
       </ThemedView>
