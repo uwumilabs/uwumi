@@ -744,9 +744,6 @@ const Watch = () => {
           poster: { source: { uri: poster }, resizeMode: 'contain' },
           autoEnterPictureInPicture: !isTV && focused && isPlaying && autoPip,
         }}
-        setup={(video) => {
-          video.mixAudioMode = 'mixWithOthers';
-        }}
         events={{
           onProgress: handleProgress,
           onError: (error) => {
