@@ -15,7 +15,7 @@ const PRESETS: Record<Exclude<DnsServer, 'system' | 'custom'>, Preset> = {
 };
 
 // TMDB's API and its images
-const META_DOMAINS = ['themoviedb.org', 'tmdb.org'];
+export const META_DOMAINS = ['themoviedb.org', 'tmdb.org'];
 
 /** The Network screen's footnote */
 export const NETWORK_NOTE =
@@ -110,7 +110,7 @@ export const serverUrl = (settings: Pick<NetworkSettings, 'dns' | 'custom'>) => 
 };
 
 /** What to send lookups through: null for the network's own DNS, else the server for TMDB only or for everything */
-export const dnsServers = (settings: NetworkSettings): string[] | null => {
+export const dnsServers = (settings: Pick<NetworkSettings, 'dns' | 'scope' | 'custom'>): string[] | null => {
   const url = serverUrl(settings);
   if (url === 'system') return null;
   return settings.scope === 'everything' ? [url] : [...META_DOMAINS.map((domain) => `/${domain}/${url}`), 'system'];
@@ -123,11 +123,16 @@ export const serverAddress = (settings: Pick<NetworkSettings, 'dns' | 'custom'>)
   return PRESETS[settings.dns].ip;
 };
 
-/** Settings' Network row: "System DNS", "Cloudflare", "Custom · dns.example.com" */
-export const networkSummary = (settings: Pick<NetworkSettings, 'dns' | 'custom'>) => {
+const dnsSummary = (settings: Pick<NetworkSettings, 'dns' | 'custom'>) => {
   if (settings.dns === 'system') return 'System DNS';
   if (settings.dns === 'custom') return settings.custom ? `Custom · ${customServerName(settings.custom)}` : 'Custom';
   return PRESETS[settings.dns].label;
+};
+
+/** Settings' Network row: "System DNS", "Cloudflare", "Custom · dns.example.com", "Cloudflare · Tor", "Tor" */
+export const networkSummary = (settings: Pick<NetworkSettings, 'dns' | 'custom'> & { tor?: boolean }) => {
+  if (!settings.tor) return dnsSummary(settings);
+  return settings.dns === 'system' ? 'Tor' : `${dnsSummary(settings)} · Tor`;
 };
 
 /** The DNS server row's summary: "Cloudflare · 1.1.1.1 · encrypted" */

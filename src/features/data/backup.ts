@@ -161,8 +161,8 @@ const SETTINGS = {
   ),
   network: field<Partial<NetworkSettings>>(
     () => {
-      const { dns, scope, custom } = useNetworkStore.getState();
-      return { dns, scope, custom };
+      const { dns, scope, custom, tor, torScope } = useNetworkStore.getState();
+      return { dns, scope, custom, tor, torScope };
     },
     (settings) => useNetworkStore.getState().update(settings),
     isObject,

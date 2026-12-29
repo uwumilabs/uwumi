@@ -17,22 +17,24 @@ const NOTIFICATION_ICON_RES = 'app/src/main/res/drawable-xxxhdpi/notification_ic
 // Downloads live in the app's files (DOWNLOADS_DIR; uwumi-dev in debug builds). Android's
 // backup stops for an app over 25 MB, so episodes would also cost the extensions and settings their backup; they stay
 // out of it, as iOS keeps them out of iCloud. fullBackupContent covers Android 11 and older, dataExtractionRules 12+
-const DOWNLOAD_EXCLUDES = ['uwumi/downloads', 'uwumi-dev/downloads']
-  .map((dir) => `    <exclude domain="file" path="${dir}" />`)
-  .join('\n');
+// Tor's folder (TorService's getDir) stays out too: it's rebuilt on the next start, and its relays are this device's own
+const BACKUP_EXCLUDES = [
+  ...['uwumi/downloads', 'uwumi-dev/downloads'].map((dir) => `    <exclude domain="file" path="${dir}" />`),
+  '    <exclude domain="root" path="app_TorService" />',
+].join('\n');
 const BACKUP_RULES = {
   backup_rules: `<?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-${DOWNLOAD_EXCLUDES.replace(/^ {2}/gm, '')}
+${BACKUP_EXCLUDES.replace(/^ {2}/gm, '')}
 </full-backup-content>
 `,
   data_extraction_rules: `<?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
   <cloud-backup>
-${DOWNLOAD_EXCLUDES}
+${BACKUP_EXCLUDES}
   </cloud-backup>
   <device-transfer>
-${DOWNLOAD_EXCLUDES}
+${BACKUP_EXCLUDES}
   </device-transfer>
 </data-extraction-rules>
 `,

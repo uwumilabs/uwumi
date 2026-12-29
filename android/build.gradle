@@ -38,6 +38,17 @@ allprojects {
 
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"
+// @generated begin uwumi-tor - expo prebuild (DO NOT MODIFY) sync-9df019da8745860163096c1546ccb2089ba2c3f3
+project(':expo') {
+  pluginManager.withPlugin('com.android.library') {
+    dependencies { implementation("info.guardianproject:tor-android:0.4.9.18.1") }
+    androidComponents.finalizeDsl { ext ->
+      def major = ext.compileSdk
+      ext.compileSdk { version = release(major) { minorApiLevel = 2 } }
+    }
+  }
+}
+// @generated end uwumi-tor
 // @generated begin uwumi-launch-animation - expo prebuild (DO NOT MODIFY) sync-0f7fc78e48b371882125480b386875100787ed67
 project(':expo') {
   pluginManager.withPlugin('com.android.library') {

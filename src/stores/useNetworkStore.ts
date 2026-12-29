@@ -25,9 +25,12 @@ export interface NetworkSettings {
   dns: DnsServer;
   scope: DnsScope;
   custom: CustomDns | null;
+  /** Sends the app's requests through Tor (Android) */
+  tor: boolean;
+  torScope: DnsScope;
 }
 
-const DEFAULTS: NetworkSettings = { dns: 'system', scope: 'meta', custom: null };
+const DEFAULTS: NetworkSettings = { dns: 'system', scope: 'meta', custom: null, tor: false, torScope: 'everything' };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const oneOf = <T extends string>(values: readonly T[], value: unknown): value is T => values.includes(value as T);
@@ -42,7 +45,7 @@ const parseCustom = (value: unknown): CustomDns | null =>
     : null;
 
 /** The settings in `value` that have the right shape, the defaults for the rest (a saved value, or a backup's) */
-const parseNetworkSettings = (value: unknown, base: NetworkSettings = DEFAULTS): NetworkSettings => {
+export const parseNetworkSettings = (value: unknown, base: NetworkSettings = DEFAULTS): NetworkSettings => {
   if (!isObject(value)) return base;
   const custom = 'custom' in value ? parseCustom(value.custom) : base.custom;
   const dns = oneOf(DNS_SERVERS, value.dns) ? value.dns : base.dns;
@@ -51,6 +54,8 @@ const parseNetworkSettings = (value: unknown, base: NetworkSettings = DEFAULTS):
     dns: dns === 'custom' && !custom ? 'system' : dns,
     scope: oneOf(DNS_SCOPES, value.scope) ? value.scope : base.scope,
     custom,
+    tor: typeof value.tor === 'boolean' ? value.tor : base.tor,
+    torScope: oneOf(DNS_SCOPES, value.torScope) ? value.torScope : base.torScope,
   };
 };
 
@@ -66,12 +71,12 @@ interface NetworkState extends NetworkSettings {
   update: (settings: Partial<NetworkSettings>) => void;
 }
 
-/** Encrypted DNS (Settings → Network) */
+/** Encrypted DNS and Tor (Settings → Network) */
 export const useNetworkStore = create<NetworkState>()((set, get) => ({
   ...saved(),
   update: (settings) => {
-    const { dns, scope, custom } = get();
-    const next = parseNetworkSettings(settings, { dns, scope, custom });
+    const { dns, scope, custom, tor, torScope } = get();
+    const next = parseNetworkSettings(settings, { dns, scope, custom, tor, torScope });
     storage.set(NETWORK_KEY, JSON.stringify(next));
     set(next);
   },

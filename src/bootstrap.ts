@@ -11,6 +11,7 @@ import { runAutoBackupIfDue } from '@/features/data/backup';
 import { watchNetwork } from '@/lib/network';
 import { checkExtensionUpdates } from '@/features/extensions/autoUpdate';
 import { startDns } from '@/features/network/dns';
+import { startTor } from '@/features/network/stores/useTorStore';
 import { captureIssues, IGNORED_LOGS } from '@/stores/useErrorLogStore';
 
 // What the app does as it starts, once per JS load. The root layout imports it after the stylesheet, which the theme
@@ -46,6 +47,7 @@ launch(
   captureIssues,
   // Before anything asks for an address
   startDns,
+  startTor,
   () => applyTheme(useThemeStore.getState().themeName, useThemeStore.getState().mode),
   followDeviceTheme,
   () => useDownloadStore.getState().initialize(),

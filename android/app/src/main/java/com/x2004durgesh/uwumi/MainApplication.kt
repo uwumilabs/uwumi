@@ -32,12 +32,20 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+// @generated begin uwumi-tor - expo prebuild (DO NOT MODIFY) sync-8827beffc5d9532a331143c49d2fbc7229da16ea
+    com.x2004durgesh.uwumi.modules.TorProxy.install()
+// @generated end uwumi-tor
+// @generated begin uwumi-nitro-dns - expo prebuild (DO NOT MODIFY) sync-deff6f8dd247a57b8bde6a654f39cda4f4391d04
+    com.facebook.react.modules.network.OkHttpClientProvider.setOkHttpClientFactory {
+      com.nitrodns.NitroOkHttpClientFactory().createNewNetworkModuleClient().newBuilder()
+        .connectionPool(com.x2004durgesh.uwumi.modules.TorProxy.connectionPool)
+        .addNetworkInterceptor(com.x2004durgesh.uwumi.modules.TorProxy.guard)
+        .build()
+    }
+// @generated end uwumi-nitro-dns
 // @generated begin uwumi-launch-animation - expo prebuild (DO NOT MODIFY) sync-275f3b1bda391d1853476a10cfbfd4f69c8941f4
     com.x2004durgesh.uwumi.modules.LaunchAnimation.preload(this)
 // @generated end uwumi-launch-animation
-// @generated begin uwumi-nitro-dns - expo prebuild (DO NOT MODIFY) sync-6530c058418702c4d4cfb7dfa7b0a119c67e26b7
-    com.facebook.react.modules.network.OkHttpClientProvider.setOkHttpClientFactory(com.nitrodns.NitroOkHttpClientFactory())
-// @generated end uwumi-nitro-dns
     DefaultNewArchitectureEntryPoint.releaseLevel = try {
       ReleaseLevel.valueOf(BuildConfig.REACT_NATIVE_RELEASE_LEVEL.uppercase())
     } catch (e: IllegalArgumentException) {
