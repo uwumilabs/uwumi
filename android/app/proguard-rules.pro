@@ -22,4 +22,7 @@
 -keep class com.arthenica.ffmpegkit.** { *; }
 # react-native-nitro-dns calls its Rust resolver through JNI by these classes' names
 -keep class com.nitrodns.** { *; }
+# tor-android's native code sets TorService's fields and its control connection is found by name
+-keep class org.torproject.jni.** { *; }
+-keep class net.freehaven.tor.control.** { *; }
 # @generated end expo-build-properties

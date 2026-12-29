@@ -143,6 +143,7 @@
     "@commitlint/config-conventional": "^19.7.1",
     "@react-native-community/cli": "latest",
     "@react-native-tvos/config-tv": "^0.1.5",
+    "@react-native/jest-preset": "0.88.1",
     "@react-native/metro-config": "^0.81.1",
     "@release-it/conventional-changelog": "^12.0.2",
     "@tanstack/eslint-plugin-query": "^5.60.1",

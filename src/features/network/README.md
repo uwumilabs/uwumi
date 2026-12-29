@@ -1,8 +1,11 @@
 # network
 
-Settings → Network: encrypted DNS, for networks that block movie and show info (Jio blocks TMDB). The route is `app/(settings)/network.tsx`; TV shows `components/NetworkTV.tsx` in Settings' right pane, with rows the D-pad rings.
+Settings → Network: Tor (Android) and encrypted DNS, for privacy and for networks that block movie and show info (Jio blocks TMDB). The route is `app/(settings)/network.tsx`; TV shows `components/NetworkTV.tsx` in Settings' right pane, with rows the D-pad rings.
 
 - `servers.ts`: the presets (Cloudflare, Google, Quad9, each by IP with its TLS name after `#`), custom server checks, and `dnsServers()`, which turns the saved setting into react-native-nitro-dns's server list: TMDB's domains routed to the server and `system` for the rest, or the server for everything.
 - `dns.ts`: `startDns()` (from `bootstrap.ts`) applies the saved setting and follows it as it changes.
 - `hooks/useDnsTest.ts`: Test looks `api.themoviedb.org` up through the chosen server with a resolver of its own, so the custom sheet can test before it saves.
 - The setting lives in `stores/useNetworkStore.ts` (backed up), and `lib/dns.ts` wraps the library. A build without the native module hides the Network row and the "Try encrypted DNS" button `ErrorState` shows for a site that didn't answer.
+- Tor (Android only; hidden where `TorModule` is missing, so iOS and older binaries): `src/modules/tor/` runs tor-android's `TorService` in the app's process (`TorModule.kt`) and makes `TorProxy` the process's default `ProxySelector` (`plugins/withTor.js`, from `MainApplication`), so every OkHttp client and `HttpURLConnection` sends the hosts Tor carries to its SOCKS port, host names and all. It fails closed: while Tor starts, those requests wait for its port (up to 30 s); with no port (Tor off mid-request, or failed) they go to a closed one, never out directly. React Native's factory clients share `TorProxy`'s connection pool (dropped on every change) and a guard that refuses a request on a connection opened without Tor. FFmpeg, WebView and Cast don't go through it.
+  - `tor.ts`: the pure part (tested in `tor.test.ts`): bootstrap events parsed, native events reduced to a `TorStatus`, which hosts Tor carries (`torHosts`), and the rows' wording.
+  - `stores/useTorStore.ts`: the live status and the Check result; `startTor()` (from `bootstrap.ts`) follows `useNetworkStore`'s `tor` and `torScope`, and catches up with a Tor that outlived a JS reload (`TorModule.events()`).

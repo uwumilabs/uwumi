@@ -90,7 +90,7 @@ android {
     ndkVersion rootProject.ext.ndkVersion
 
     buildToolsVersion rootProject.ext.buildToolsVersion
-    compileSdk rootProject.ext.compileSdkVersion
+    compileSdk { version = release(rootProject.ext.compileSdkVersion) { minorApiLevel = 2 } }
 
     namespace 'com.x2004durgesh.uwumi'
 
